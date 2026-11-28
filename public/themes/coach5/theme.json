@@ -2,7 +2,7 @@
   "name": "Oscar",
   "board": {
     "light": "#F3F1EC",
-    "dark": "#94A5DE"
+    "dark": "#A09991"
   },
   "pieces": {
     "folder": "pieces",
@@ -15,7 +15,7 @@
       },
       "black": {
         "fill": "#282420",
-        "line": "#282420"
+        "line": "#FFFFFF"
       }
     }
   },
@@ -26,9 +26,9 @@
     "check": "rgba(220, 30, 30, 0.85)"
   },
   "coach": {
-    "accent": "#3659CF",
-    "accentStrong": "#3659CF",
-    "accentSoft": "#E4EBFF"
+    "accent": "#7F571D",
+    "accentStrong": "#282420",
+    "accentSoft": "#ECE6DD"
   },
   "portraits": {
     "folder": "portraits",
