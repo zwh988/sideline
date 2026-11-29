@@ -430,13 +430,27 @@ LLM-drafted at writing time per course and coach (deeper for Moss and Ardea), e.
 ### ⬜ 6.5 Openings in games (to discuss with the user first)
 Proposed, not agreed: in a live game, when the opponent leaves a course you've learned, the coach asks "They've left the book: which principle applies?"; in Review a moment "left your repertoire" ("you played 4.Bc4, your course plays 4.Ng5"); suggestions from the openings met in your games (1.7b data: "you faced the Caro-Kann in 9 of your last 20 games").
 
-### ⬜ 6.6 Courses taught through the sideline tree (design with the user first)
-The user's idea (Nov 30): our edge over step-by-step courses (Lichess-style "play the next move") is the sideline screen. Teach a course **as one big tree in the Lines chart** instead of one line per lesson: the course's main line, the common replies at the coach's rating (with shares) and the traps as branches, explored freely, the coach wording every move (`lineexplain.ts`, `opening-words.ts`) and the chart showing when you leave the course. Start the next chat by designing it (no code first), then split into build tasks. Questions to settle:
-- What the player sees first: the whole tree, or a path that opens branch by branch? Who picks the next branch (the player, or the coach by share)?
-- How 6.2b's rules carry over: the player sets the pace, the goal before the question, a reason for a wrong move, the player plays the course move themselves.
-- How the course moves show apart from engine lanes (Best/Great/Good/Other): a course move that isn't the engine's top move, a trap line, a reply below the share cut.
-- What "learned" means in a tree (a node answered? a branch walked to its end?) and how it feeds Drill (6.3) cards; whether the course page and lesson mode (`OPENING`) stay, change or go.
-- Phone: a big tree in the side column under the board.
+### ✅ 6.6 Courses taught through the sideline tree (Nov 30; STATE decision 61)
+The user's idea (Nov 30): our edge over step-by-step courses (Lichess-style "play the next move") is the sideline screen. A course is taught **as one tree in the Lines chart** instead of one line per lesson.
+
+**Agreed design**
+- **The same chart, no new chart.** The course runs in the sideline screen as it is: lanes Best / Excellent / Good / Other, cursor, stepper, faded Lines off the cursor's path. The user chose this over a "course map" layout (one row per line): players already know the chart, and a second vocabulary is not worth it. The course page's list of lines is the overview (learned / next / trap); a line there opens the tree at that line.
+- **The fork** is the position after the course's defining moves, one pill ("Vienna"); the chart holds what was opened in this visit, so it grows as the player explores.
+- **Their move:** the course's replies at the coach's tier are the options at the cursor (ghosts), each with its share under it ("35%"). The player taps one, or Next.
+- **Your move:** no ghost for the course move: that is the question. The bubble states the goal first (`goalQuestion`); the engine's own options stay hidden unless asked for (as in "Try it yourself").
+- **Next ›** follows the coach's route: the most common reply with an unlearned move below it; at the end of a branch it goes back to the nearest fork with an unlearned branch and says so ("Back to 3.f4. The other common reply: 3…Nc6, 16%"). Only pressing Next gives the old lesson walk; tapping anything leaves the route. Tap on the board = Next while it waits (decision 56).
+- **A wrong move** becomes a real Line (purple, "you"), rated by the engine, worded with `compareWords` (and the sideline's words for a mistake); the player can step into it to see what goes wrong; the cursor then goes back and the coach asks again. After two wrong tries the course move is shown with an arrow and the player plays it (6.2b).
+- **Authors:** course moves get their own colour (beside gray game, amber engine, purple you). Leaving the course (a move not in it, for either side) turns the path purple and the coach says once that it has left the course; a reply below the share cut: "Few players at this level play that." From there it is an ordinary sideline.
+- **Ratings cost no search:** lanes come from the course file's `loss` / `eval`. A course move that is not the engine's top move sits in its honest lane (rule 2). Traps sit in Other with their badge and the trap beat (`trapWords`); the punishment follows.
+- **Words:** course moves use `opening-words.ts` (`shownWords`, `foundSentence`, `branchWords`, `trapWords`, `punishWords`) and the 6.2c arrows; off-course moves use the sideline's (`Coach.lineNote`).
+- **Learned** stays per move (decision 40): your course move found without a hint, and before it was shown. A tick on learned moves. Unreached moves of yours are not drawn (no spoilers). Drill (6.3) is unchanged.
+- **The course page stays** (intro, progress, Drill, Learn / Continue opens the tree at the route's next step); the one-line lesson walk goes. The fork cap applies only to the player's own Lines, not the course's.
+- Phone: the sideline layout as it is (coach strip, board, stepper, chart below, scrolling sideways with the cursor in view).
+- To watch: a column with many opened replies (the Vienna's 4.e5 has 6, mostly traps) makes a lane tall; if so, fold finished Lines off the path into a "+n" stub (not built now).
+
+**Split**
+- ✅ **6.6a** Course route, pure: `coach/opening-route.ts` (the course's children at a node with shares, the route's next step from a node, the nearest fork with an unlearned branch, branch done), the course node ↔ `LineTree` node mapping, ratings from `loss`/`eval`; tests on the real Vienna and Caro-Kann files.
+- ✅ **6.6b** The course in the sideline screen: Learn opens the tree, ghosts with shares, the question at your move, Next's route, wrong moves as Lines, the course colour, ticks, leaving the course, the lesson saved for Continue; the old lesson walk removed (Drill keeps its walk). Checked in the browser at 375×650 (Cheese, Vienna White) and desktop (Mortimer, Caro-Kann Black). Built with a gray casing for the course's moves instead of an author colour, and no tap-the-board Next in the tree (STATE known issues).
 
 ## Phase 7: Higher levels
 - ⬜ 7.1 Levels 4–6 content and patterns, with input from stronger players.

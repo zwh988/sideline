@@ -5,7 +5,7 @@
 // hue (the row, and the lane's badge symbol). The Line the cursor is on is drawn bold; every other Line
 // is faded. The grey path is the game itself. A small triangle says who is better after a move.
 // Drawing only: the state is a `LineTree`, the engine work is in ui.ts.
-import { LANES, LANE_NAME, badgeOf, verdictOf, type Lane, type LineNode, type LineTree, type Option } from './linetree';
+import { LANES, LANE_NAME, badgeOf, verdictOf, type CourseMark, type Lane, type LineNode, type LineTree, type Option } from './linetree';
 import { LABEL_INFO, type MoveLabel } from '../coach/movelabels';
 
 const NS = 'http://www.w3.org/2000/svg';
@@ -35,6 +35,11 @@ const MIN_WIDTH = 300;
 export function pillWidth(labels: string[]): number {
   const longest = Math.max(0, ...labels.map((l) => l.length));
   return Math.max(MIN_PILL_W, Math.ceil(longest * LABEL_FONT * 0.55 + 10));
+}
+
+/** A course reply's share after its move ("3…Nf6 35%"), so the chart says how often it is played (task 6.6). */
+export function courseLabel(label: string, mark?: CourseMark): string {
+  return mark?.share !== undefined ? `${label} ${Math.max(1, Math.round(mark.share * 100))}%` : label;
 }
 
 /** Column centre for a move `depth` moves after the fork. */
@@ -81,7 +86,9 @@ export function drawChart(svg: SVGSVGElement, input: ChartInput, on: ChartHandle
   const cursor = tree.cursor;
   svg.replaceChildren();
   const nodes = tree.all();
-  PILL_W = pillWidth([...nodes.map((n) => n.label), ...ghosts.map((g) => g.san)]);
+  const nodeText = (n: LineNode) => courseLabel(n.label, n.course);
+  const ghostText = (g: Option) => courseLabel(g.san, g.course);
+  PILL_W = pillWidth([...nodes.map(nodeText), ...ghosts.map(ghostText)]);
   // Moves that share a column and a lane stack: a lane grows to fit the busiest column.
   type Item = { key: object; lane: Lane; depth: number; loss: number };
   const items: Item[] = [
@@ -130,6 +137,8 @@ export function drawChart(svg: SVGSVGElement, input: ChartInput, on: ChartHandle
   const faded = (n: LineNode) => !tree.onCursorPath(n);
   const colourOf = (n: LineNode) => (n.author === 'game' ? GAME_COLOUR : LANE_COLOUR[n.rating?.lane ?? 'other']);
   for (const n of [...nodes].sort((a, b) => Number(faded(b)) - Number(faded(a)))) {
+    // An opening course's moves sit on a gray casing, the course's own line (like the game's): a move off it has none.
+    if (n.author === 'course') curve(from(n.parent!), { x: pos(n).x - PILL_W / 2, y: pos(n).y }, { stroke: GAME_COLOUR, 'stroke-width': faded(n) ? 6 : 16, opacity: faded(n) ? 0.25 : 0.45 });
     curve(from(n.parent!), { x: pos(n).x - PILL_W / 2, y: pos(n).y }, {
       stroke: colourOf(n),
       'stroke-width': faded(n) ? 2 : 10,
@@ -141,7 +150,7 @@ export function drawChart(svg: SVGSVGElement, input: ChartInput, on: ChartHandle
     curve(from(cursor), { x: x - PILL_W / 2, y }, { stroke: LANE_COLOUR[g.lane], 'stroke-width': 2, 'stroke-dasharray': '3 4', opacity: 0.8 });
   }
 
-  const pill = (x: number, y: number, label: string, o: { black: boolean; stroke: string; selected?: boolean; faded?: boolean; ghost?: boolean; pending?: boolean; better?: 'you' | 'them' | 'level'; badge?: MoveLabel; common?: boolean; aria: string; click: () => void }) => {
+  const pill = (x: number, y: number, label: string, o: { black: boolean; stroke: string; selected?: boolean; faded?: boolean; ghost?: boolean; pending?: boolean; better?: 'you' | 'them' | 'level'; badge?: MoveLabel; common?: boolean; learned?: boolean; aria: string; click: () => void }) => {
     const g = el(svg, 'g', { class: 'chart-node', transform: `translate(${x} ${y})`, role: 'button', tabindex: 0, 'aria-label': o.aria, opacity: o.pending ? 0.5 : o.faded ? 0.45 : 1 });
     if (o.selected) {
       el(g, 'rect', { x: -PILL_W / 2 - 4, y: -PILL_H / 2 - 4, width: PILL_W + 8, height: PILL_H + 8, rx: (PILL_H + 8) / 2, fill: 'none', stroke: 'var(--text)', 'stroke-width': 2 });
@@ -169,6 +178,13 @@ export function drawChart(svg: SVGSVGElement, input: ChartInput, on: ChartHandle
       const by = -PILL_H / 2;
       const d = o.better === 'you' ? `M${bx - 4.5} ${by + 3.5} L${bx + 4.5} ${by + 3.5} L${bx} ${by - 4}Z` : o.better === 'them' ? `M${bx - 4.5} ${by - 3.5} L${bx + 4.5} ${by - 3.5} L${bx} ${by + 4}Z` : `M${bx - 4.5} ${by - 1.2} h9 v2.4 h-9Z`;
       el(g, 'path', { d, fill: 'var(--text)', stroke: 'var(--panel)', 'stroke-width': 1.2, 'stroke-linejoin': 'round' });
+    }
+    if (o.learned) {
+      // A move of yours learned in the course: a tick at the bottom left.
+      const t = el(g, 'g', { transform: `translate(${-PILL_W / 2 + 3} ${PILL_H / 2})` });
+      el(t, 'circle', { r: 6, fill: 'var(--q-best)', stroke: 'var(--panel)', 'stroke-width': 1.5 });
+      el(t, 'path', { d: 'M-2.6 0.2 L-0.7 2.1 L2.8 -1.8', fill: 'none', stroke: 'var(--on-accent)', 'stroke-width': 1.7, 'stroke-linecap': 'round', 'stroke-linejoin': 'round' });
+      el(t, 'title', {}, 'Learned');
     }
     if (o.common) {
       const c = el(g, 'circle', { cx: PILL_W / 2 - 4, cy: PILL_H / 2, r: 3.5, fill: 'var(--panel)', stroke: 'var(--text)', 'stroke-width': 1.5 });
@@ -198,7 +214,7 @@ export function drawChart(svg: SVGSVGElement, input: ChartInput, on: ChartHandle
   for (const n of nodes) {
     const v = n.rating ? verdictOf(n.rating.evalCp).side : undefined;
     const lane = n.rating ? LANE_NAME[n.rating.lane] : 'not rated yet';
-    pill(pos(n).x, pos(n).y, n.label, {
+    pill(pos(n).x, pos(n).y, nodeText(n), {
       black: n.color === 'b',
       stroke: colourOf(n),
       selected: n === cursor,
@@ -207,18 +223,20 @@ export function drawChart(svg: SVGSVGElement, input: ChartInput, on: ChartHandle
       better: v,
       badge: badgeOf(n.rating),
       common: n.rating?.common,
-      aria: `${n.label}, ${lane}${badgeOf(n.rating) ? `, ${LABEL_INFO[badgeOf(n.rating)!].name}` : ''}${n.author === 'game' ? ', played in the game' : ''}${n.rating?.common ? ', common at your level' : ''}`,
+      learned: n.course?.learned,
+      aria: `${nodeText(n)}, ${lane}${badgeOf(n.rating) ? `, ${LABEL_INFO[badgeOf(n.rating)!].name}` : ''}${n.author === 'game' ? ', played in the game' : ''}${n.author === 'course' ? ', in the course' : ''}${n.course?.learned ? ', learned' : ''}${n.rating?.common ? ', common at your level' : ''}`,
       click: () => on.node(n),
     });
   }
   for (const { g, x, y } of ghostPos) {
-    pill(x, y, g.san, {
+    pill(x, y, ghostText(g), {
       black: false,
+      learned: g.course?.learned,
       stroke: LANE_COLOUR[g.lane],
       ghost: true,
       badge: badgeOf(g),
       common: g.common,
-      aria: `Option: ${g.san}, ${LANE_NAME[g.lane]}${g.common ? ', common at your level' : ''}`,
+      aria: `${g.course ? 'In the course' : 'Option'}: ${ghostText(g)}, ${LANE_NAME[g.lane]}${g.course?.trap ? ', a trap' : ''}${g.common ? ', common at your level' : ''}`,
       click: () => on.ghost(g),
     });
   }

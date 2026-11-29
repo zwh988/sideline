@@ -28,9 +28,10 @@ import { CATALOG, courseTitle, loadCourse, loadIndex } from './openingcatalog';
 import { OpeningProgress } from './openingstore';
 import { PracticeDeck, isDue as cardDue, newCard } from './practice';
 import { deckKeys, drillPath, drillSteps, openingCardId } from '../coach/opening-drill';
-import { courseLines, isCourseMove, judgeAlternative, lessonSteps, lineStatuses, nextLine, pathKey, quizNodes, sanOf, type CourseLine, type LessonStep } from '../coach/opening-lesson';
-import type { CourseTree } from '../coach/opening-tree';
-import { branchWords, compareWords, definingText, foundSentence, foundTags, goalQuestion, goalShapes, shownTags, tagShapes, type IdeaShape, ideaHint, ideaSentence, introWords, lineAfterReply, lineText, nodeLabel, punishWords, shownWords, trapWords } from '../coach/opening-words';
+import { childrenAt, courseLines, isCourseMove, lineStatuses, pathKey, quizNodes, sanOf, shareAt, type CourseLine, type LessonStep } from '../coach/opening-lesson';
+import type { CourseNode, CourseTree } from '../coach/opening-tree';
+import { backToForkWords, courseChild, courseRating, forkNode, nearestOpenFork, openingPoint, pathTo, replyWords, repliesByShare, routeReply, toMove } from '../coach/opening-route';
+import { branchWords, compareWords, foundSentence, foundTags, goalQuestion, goalShapes, shownTags, tagShapes, type IdeaShape, ideaHint, ideaSentence, introWords, lineAfterReply, lineText, nodeLabel, punishWords, shownWords, trapWords } from '../coach/opening-words';
 import { PuzzleRun, judgeOther, puzzleHint, solvedWords } from './puzzle';
 import { STAGE_SIZE, choosePuzzle, isMastered, nextLevel, pickTheme, stageFloor, stageOf, stageProgress, startLevel } from './puzzlechoice';
 import { POOL_BANDS, POOL_THEMES, bandsFor, loadBand, themeName, type Puzzle } from './puzzlepool';
@@ -89,6 +90,9 @@ function saveSettings(s: Settings): void {
 function drawShape(s: Shape): DrawShape {
   return { orig: s.orig as Key, dest: s.dest as Key | undefined, brush: s.brush, label: s.label ? { text: s.label } : undefined };
 }
+
+/** An idea's arrow or circle (opening-words.ts) in chessground's form. */
+const ideaDraw = (s: IdeaShape): DrawShape => ({ orig: s.orig as Key, dest: s.dest as Key | undefined, brush: s.brush });
 
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
@@ -328,6 +332,22 @@ interface LessonSession {
   shown?: boolean;
   /** "Skip to my move": the shown moves play without waiting for Next until the next question. */
   skip?: boolean;
+  /** Learn (task 6.6): the course as one tree in the Lines chart. A drill has none. */
+  course?: CourseRun;
+}
+
+/** A course being learned as a tree in the sideline screen (task 6.6, STATE decision 61). */
+interface CourseRun {
+  /** The end of the defining moves: the chart's fork. */
+  fork: CourseNode;
+  /** The course node of each move opened as the course's (`LineNode.id`). */
+  nodeOf: Map<number, CourseNode>;
+  /** What the board draws at a move (the ideas the words name, the goal, a hint). */
+  shapes: Map<number, DrawShape[]>;
+  /** A question (the move before your move): wrong tries, the course move shown, hint steps. */
+  asks: Map<number, { tries: number; shown: boolean; hint: number }>;
+  /** "We've left the course" was said. */
+  leftSaid: boolean;
 }
 
 interface DrillRun {
@@ -593,6 +613,7 @@ export class App {
           <div id="sideline-bar" class="sidelinebar" hidden>
             <div id="chart-wrap" class="chart-wrap"><svg id="chart" role="group" aria-label="Lines: moves in lanes by quality"></svg></div>
             <div class="sideline-buttons">
+              <button id="sideline-hint" hidden>Hint</button>
               <button id="sideline-arrows" aria-pressed="false">Show engine moves</button>
               <button id="sideline-undo">Remove move</button>
               <button id="sideline-exit" class="primary">Back to game</button>
@@ -629,7 +650,7 @@ export class App {
         </aside>
       </main>`;
 
-    for (const id of ['board', 'promotion', 'bubble', 'bubble-box', 'mood', 'portrait', 'choices', 'status', 'moves', 'level', 'mode', 'color', 'takeback', 'hint', 'board-area', 'viewbar', 'viewtext', 'nav-start', 'nav-back', 'nav-forward', 'nav-live', 'back-to-game', 'cap-top', 'cap-bottom', 'board-note', 'ask', 'ask-menu', 'sideline', 'sideline-bar', 'chart', 'chart-wrap', 'sideline-arrows', 'sideline-undo', 'sideline-exit', 'history', 'history-open', 'history-close', 'history-note', 'history-list', 'rail-play', 'rail-settings', 'newgame', 'ng-level', 'ng-mode', 'plain', 'sound', 'ng-color', 'ng-cancel', 'ng-start', 'settings-screen', 'settings-close', 'review-bar', 'review-text', 'review-strip', 'review-dots', 'review-timeline', 'review-next', 'review-play', 'review-exit', 'import-open', 'backup', 'restore', 'restore-file', 'rail-puzzles', 'puzzles-screen', 'puzzles-close', 'puzzles-note', 'puzzles-list', 'puzzle-bar', 'puzzle-text', 'puzzle-skip', 'puzzle-exit', 'rail-openings', 'openings-screen', 'openings-close', 'openings-note', 'openings-list', 'openings-title', 'lesson-bar', 'lesson-text', 'lesson-exit']) {
+    for (const id of ['board', 'promotion', 'bubble', 'bubble-box', 'mood', 'portrait', 'choices', 'status', 'moves', 'level', 'mode', 'color', 'takeback', 'hint', 'board-area', 'viewbar', 'viewtext', 'nav-start', 'nav-back', 'nav-forward', 'nav-live', 'back-to-game', 'cap-top', 'cap-bottom', 'board-note', 'ask', 'ask-menu', 'sideline', 'sideline-bar', 'chart', 'chart-wrap', 'sideline-arrows', 'sideline-undo', 'sideline-exit', 'sideline-hint', 'history', 'history-open', 'history-close', 'history-note', 'history-list', 'rail-play', 'rail-settings', 'newgame', 'ng-level', 'ng-mode', 'plain', 'sound', 'ng-color', 'ng-cancel', 'ng-start', 'settings-screen', 'settings-close', 'review-bar', 'review-text', 'review-strip', 'review-dots', 'review-timeline', 'review-next', 'review-play', 'review-exit', 'import-open', 'backup', 'restore', 'restore-file', 'rail-puzzles', 'puzzles-screen', 'puzzles-close', 'puzzles-note', 'puzzles-list', 'puzzle-bar', 'puzzle-text', 'puzzle-skip', 'puzzle-exit', 'rail-openings', 'openings-screen', 'openings-close', 'openings-note', 'openings-list', 'openings-title', 'lesson-bar', 'lesson-text', 'lesson-exit']) {
       this.el[id] = this.root.querySelector(`#${id}`)!;
     }
     const level = this.el.level as HTMLSelectElement;
@@ -737,9 +758,13 @@ export class App {
     this.el['sideline-undo'].addEventListener('click', () => this.sidelineUndo());
     this.el['sideline-arrows'].addEventListener('click', () => {
       this.arrowsOn = !this.arrowsOn;
+      // In a course the engine is asked only when its moves are wanted.
+      const sl = this.sideline;
+      if (sl && this.arrowsOn && this.optionsAt?.nodeId !== sl.cursor.id) void this.loadOptions(sl, this.sidelineToken);
       this.renderSideline();
     });
-    this.el['sideline-exit'].addEventListener('click', () => this.exitSideline());
+    this.el['sideline-exit'].addEventListener('click', () => (this.lesson?.course ? void this.exitLesson() : this.exitSideline()));
+    this.el['sideline-hint'].addEventListener('click', () => this.courseHint());
 
     this.importDialog = new ImportDialog(this.root, {
       store: this.store,
@@ -1226,7 +1251,10 @@ export class App {
     if (e.altKey || e.ctrlKey || e.metaKey || e.shiftKey) return;
     if (e.target instanceof Element && e.target.closest('select, input, textarea')) return;
     if (this.sideline) {
-      if (e.key === 'Escape') this.exitSideline();
+      if (e.key === 'Escape') {
+        if (this.lesson?.course) void this.exitLesson();
+        else this.exitSideline();
+      }
       const steps: Record<string, 'start' | 'back' | 'forward' | 'end'> = { ArrowLeft: 'back', ArrowRight: 'forward', Home: 'start', End: 'end' };
       if (steps[e.key]) {
         e.preventDefault();
@@ -3068,12 +3096,12 @@ export class App {
     meta.className = 'p-meta';
     meta.textContent = `${done} / ${total} moves learned · ${lines.length} lines`;
     prog.append(this.progressBar(done, total), meta);
-    const next = nextLine(tree, lines, learned);
+    // Learn opens the course as a tree at the route's next question (task 6.6); a line below opens it at that line.
     const go = document.createElement('button');
     go.type = 'button';
     go.className = 'primary p-start';
-    if (next) go.dataset.oline = next.key;
-    go.textContent = status.includes('next') ? (done ? 'Next line' : 'Start the first line') : 'Practise the first line';
+    go.dataset.oline = '';
+    go.textContent = status.includes('next') ? (done ? 'Continue learning' : 'Start learning') : 'Explore the course';
     focus.append(hero, prog, go);
     const deck = this.drillDeck(id, tier);
     if (deck.keys.length) {
@@ -3120,7 +3148,7 @@ export class App {
     });
     const head = document.createElement('h4');
     head.className = 'o-group';
-    head.textContent = 'Every line, most common first';
+    head.textContent = 'Every line, most common first (tap one to open the tree there)';
     box.replaceChildren(this.coachPicker(chosen, mine, 'opick'), focus, head, list);
   }
 
@@ -3153,11 +3181,19 @@ export class App {
     const cur = this.openingProgress.current;
     if (!cur) return;
     const ls = this.lesson;
-    if (ls && ls.tree.id === cur.course && ls.line.key === cur.line && ls.level.level === cur.tier) return this.showScreen('play');
+    if (ls?.course && ls.tree.id === cur.course && ls.level.level === cur.tier) return this.showScreen('play');
     await this.startLesson(cur.course, cur.tier, cur.line);
   }
 
-  /** Starts a lesson: one line of a course with a coach (the line given, else the most common one not learned yet). */
+  // --- Learn: the course as one tree in the Lines chart (task 6.6, STATE decision 61) ------------------
+  // The course opens in the sideline screen at the end of its defining moves. Their replies are the options
+  // at the cursor, with their shares; your move is asked with no option shown (the goal first). › follows
+  // the coach's route (the most common branch with a move of yours to learn, then back to the nearest fork
+  // with one left); any move can be tapped instead. A wrong move is a real Line to step into; a move off the
+  // course turns it into an ordinary sideline. Ratings come from the course file, so nothing is searched
+  // unless the engine's moves are asked for.
+
+  /** Opens a course as a tree with a coach: at the route's next question, or at a line of the course page (`lineKey`). */
   private async startLesson(courseId: string, tier: number, lineKey?: string): Promise<void> {
     let tree: CourseTree;
     try {
@@ -3168,30 +3204,258 @@ export class App {
     }
     const level = levelInfo(tier);
     const lines = courseLines(tree, tier);
-    const learned = (k: string) => this.openingProgress.isLearned(courseId, k);
-    const line = (lineKey ? lines.find((l) => l.key === lineKey) : undefined) ?? nextLine(tree, lines, learned);
-    if (!line) return;
-    const { steps, practice } = lessonSteps(tree, line, tier, learned);
-    const ls: LessonSession = { tree, level, lines, line, steps, index: 0, practice, phase: 'auto', hintStep: 0, learnedNow: 0, found: 0, asked: steps.filter((s) => s.kind === 'quiz').length };
-    const token = this.lessonOnBoard(ls);
+    if (!lines.length) return;
+    const fork = forkNode(tree);
+    const run: CourseRun = { fork, nodeOf: new Map(), shapes: new Map(), asks: new Map(), leftSaid: false };
+    const ls: LessonSession = { tree, level, lines, line: lines[0], steps: [], index: 0, practice: false, phase: 'auto', hintStep: 0, learnedNow: 0, found: 0, asked: 0, course: run };
+    this.lessonOnBoard(ls);
     this.openingView = courseId;
-    this.openingProgress.setCurrent({ course: courseId, tier, line: line.key, at: Date.now() });
-    const n = lines.indexOf(line);
-    // The first line steps through the defining moves with their ideas; later lines set them up at once.
-    let start = '';
-    if (n > 0) {
-      while (ls.steps[ls.index]?.node.defining) this.game.play(ls.steps[ls.index++].node.uci);
-      this.sync();
-      start = `It starts ${definingText(tree)}, the ${tree.opening}. `;
+    for (const n of pathTo(tree, fork)) this.game.play(n.uci);
+    this.thinking = false;
+    const learned = this.courseLearned(ls);
+    const point = openingPoint(tree, tier, learned, lineKey || undefined);
+    const shapes: DrawShape[] = [];
+    const how = 'This is the whole course as a tree. Their replies are the dashed moves, with how often players at my level choose them: tap one, or › to follow me. When it is your move, find it on the board.';
+    const intro = `${introWords(tree, tier)} ${how} ${this.courseNext(ls, fork, shapes)}`;
+    void this.openSideline(this.game.fen, intro, this.game.moves.length, [], true);
+    const sl = this.sideline;
+    if (!sl) return;
+    run.shapes.set(sl.root.id, shapes);
+    let node = sl.root;
+    for (const n of pathTo(tree, point).slice(pathTo(tree, fork).length)) node = this.openCourseNode(ls, node, n, 'shown');
+    sl.goto(node);
+    this.say({ kind: 'phase', text: introWords(tree, tier), mood: 'neutral', cue: 'lessonStart' });
+    this.cursorMoved(sl);
+    this.status(`${courseTitle(courseId)} with ${level.coach.name}.`);
+  }
+
+  /** Whether a move of the course is learned (by its path key). */
+  private courseLearned(ls: LessonSession): (key: string) => boolean {
+    return (k) => this.openingProgress.isLearned(ls.tree.id, k);
+  }
+
+  /** The course node at a move of the chart: one opened as the course's, or the fork; undefined off the course. */
+  private courseAt(ls: LessonSession | undefined, node: LineNode): CourseNode | undefined {
+    const run = ls?.course;
+    const sl = this.sideline;
+    if (!run || !sl) return undefined;
+    return run.nodeOf.get(node.id) ?? (node === sl.root ? run.fork : undefined);
+  }
+
+  /** What comes after `cn`, in words (and drawn into `shapes`): your move asked with its goal, their replies, or the end of a branch. */
+  private courseNext(ls: LessonSession, cn: CourseNode, shapes: DrawShape[]): string {
+    const { tree } = ls;
+    const tier = ls.level.level;
+    const who = toMove(tree, cn, tier);
+    if (who === 'player') {
+      const mine = childrenAt(tree, cn, tier)[0];
+      if (this.courseLearned(ls)(pathKey(tree, mine))) return 'You know your answer here: tap › to see it.';
+      shapes.push(...goalShapes(cn.fen, mine).map(ideaDraw));
+      return goalQuestion(cn.fen, mine); // a trap's own words already say to punish it
     }
-    const intro = n === 0 ? `${introWords(tree, tier)} ` : '';
-    const what = practice
-      ? "You know this line, so let's practise it: I'll ask every move again."
-      : `Line ${n + 1} of ${lines.length}. ${start}Tap Next or the board to go through the moves; when it is your turn I'll tell you what is needed and you find the move.`;
-    this.say({ kind: 'phase', text: `${intro}${what}`, mood: 'neutral', cue: 'lessonStart' });
-    this.status('');
-    if (!(await this.waitNext(ls, token, 'Start', false))) return;
-    await this.walkLesson(ls, token);
+    if (who === 'opponent') return 'Their replies are the dashed moves: tap one, or › for the most common.';
+    if (!nearestOpenFork(tree, cn, tier, this.courseLearned(ls))) return "That's the end of this line, and you know every line of this course with me now. Drill keeps them fresh; a stronger coach adds more.";
+    return "That's the end of this line. Tap › for the next one.";
+  }
+
+  /** Opens a move of the course from `parent` (or finds it open), with its words: `found` when the player just played it. */
+  private openCourseNode(ls: LessonSession, parent: LineNode, cn: CourseNode, how: 'shown' | 'found'): LineNode {
+    const run = ls.course!;
+    const sl = this.sideline!;
+    const { tree } = ls;
+    const tier = ls.level.level;
+    const ln = sl.open(parent, cn.uci, 'course', courseRating(cn));
+    run.nodeOf.set(ln.id, cn);
+    const share = cn.who === 'opponent' && !cn.defining ? (shareAt(cn, tier) ?? undefined) : undefined;
+    ln.course = { share, trap: cn.trap, learned: cn.who === 'player' && this.courseLearned(ls)(pathKey(tree, cn)) };
+    if (how === 'found' || !ln.notes.length) this.courseWords(ls, parent, ln, cn, how);
+    return ln;
+  }
+
+  /** The coach's words at a course move, and what the board draws there. A move of yours found without help is learned. */
+  private courseWords(ls: LessonSession, parent: LineNode, ln: LineNode, cn: CourseNode, how: 'shown' | 'found'): void {
+    const run = ls.course!;
+    const { tree } = ls;
+    const tier = ls.level.level;
+    const to = cn.uci.slice(2, 4) as Square;
+    const shapes: DrawShape[] = [];
+    let text: string;
+    ln.phrase = undefined;
+    if (cn.who === 'opponent') {
+      text = replyWords(tree, cn, tier);
+      shapes.push(...tagShapes(shownTags(cn, tier), to, cn.fen, 'red').map(ideaDraw));
+    } else if (how === 'shown') {
+      text = shownWords(tree, { node: cn }, tier);
+      shapes.push(...tagShapes(shownTags(cn, tier), to, cn.fen, 'green').map(ideaDraw));
+    } else {
+      const prev = tree.nodes[cn.parent];
+      const key = pathKey(tree, cn);
+      const ask = run.asks.get(parent.id);
+      const hinted = !!ask && (ask.hint > 0 || ask.shown);
+      const idea = foundSentence(cn.tags, tier);
+      text = `Right: ${nodeLabel(tree, cn)}.${idea ? ` ${idea}` : ''}`;
+      const punish = prev.trap ? punishWords(tree, prev, cn) : '';
+      if (punish) text += ` ${punish}`;
+      else if (!prev.trap && tier >= 4) {
+        const more = lineAfterReply(prev, cn, tier >= 6 ? 4 : 2);
+        if (more) text += ` The engine's line goes on ${more}.`;
+      }
+      if (!this.openingProgress.isLearned(tree.id, key)) {
+        if (!hinted) {
+          this.openingProgress.learn(tree.id, key, tier, cn.tier);
+          this.deck.add(openingCardId(tree.id, key));
+          ls.learnedNow++;
+          ln.course = { ...ln.course, learned: true };
+          ln.phrase = this.voice.next(this.boardCoach?.coach.id ?? '', 'lessonRight', { plain: this.settings.plain });
+        } else text += ask!.shown ? ' I showed you this one, so it comes back next time.' : ' You had a hint, so this move comes back next time.';
+      }
+      shapes.push(...tagShapes(foundTags(cn.tags, tier), to, cn.fen, 'green').map(ideaDraw), ...defends(prev.fen, cn.uci).map((p) => ({ orig: p.square as Key, brush: 'green' })));
+    }
+    text += ` ${this.courseNext(ls, cn, shapes)}`;
+    ln.notes = [text.trim()];
+    run.shapes.set(ln.id, shapes);
+  }
+
+  /** A move on the board at a course move: the course's (found, or their reply), a wrong move of yours, or a move off the course. */
+  private async courseMove(ls: LessonSession, sl: LineTree, uci: string): Promise<void> {
+    const run = ls.course!;
+    const { tree } = ls;
+    const tier = ls.level.level;
+    const at = sl.cursor;
+    const cn = this.courseAt(ls, at)!;
+    const child = courseChild(tree, cn, tier, uci);
+    if (child) {
+      const ln = this.openCourseNode(ls, at, child, child.who === 'player' ? 'found' : 'shown');
+      sl.goto(ln);
+      this.sound.board(ln.san);
+      return this.cursorMoved(sl);
+    }
+    if (!sl.canOpen(at, uci)) {
+      this.status('That is as many Lines as fit on one chart. Remove a move, or go back to the course.');
+      return this.sync();
+    }
+    const who = toMove(tree, cn, tier);
+    const ln = sl.open(at, uci, 'you');
+    sl.goto(ln);
+    this.sound.board(ln.san);
+    this.cursorMoved(sl);
+    let pre: string;
+    if (who === 'player') {
+      // Not the course move: what it does against what was needed; the question is asked again at the move before.
+      const mine = childrenAt(tree, cn, tier)[0];
+      const ask = run.asks.get(at.id) ?? { tries: 0, shown: false, hint: 0 };
+      ask.tries++;
+      run.asks.set(at.id, ask);
+      const previous = cn.parent >= 0 ? { to: cn.uci.slice(2, 4) as Square, captured: cn.san.includes('x') } : undefined;
+      pre = compareWords(at.fen, uci, mine, tier, previous);
+      const shapes = (run.shapes.get(at.id) ?? []).filter((s) => s.brush !== 'green');
+      let again: string;
+      if (ask.tries >= 2 || ask.shown) {
+        ask.shown = true;
+        const idea = foundSentence(mine.tags, tier);
+        again = `This course plays ${nodeLabel(tree, mine)}.${idea ? ` ${idea}` : ''} Play it on the board.`;
+        shapes.push({ orig: mine.uci.slice(0, 2) as Key, dest: mine.uci.slice(2, 4) as Key, brush: 'green' });
+      } else again = `Try again. ${goalQuestion(cn.fen, mine)}`;
+      at.notes = [at.notes[0], again];
+      run.shapes.set(at.id, shapes);
+      pre += ask.shown ? " Tap ‹ to go back: I've drawn the course move." : ' Tap ‹ to go back and try again, or play on to see what happens.';
+    } else {
+      pre = who === 'opponent' ? 'That is not in this course: few players at this level play it here.' : 'The course ends here.';
+      if (!run.leftSaid) {
+        run.leftSaid = true;
+        pre += " We've left the course, so from here it's an ordinary sideline: Show engine moves brings the engine's options.";
+      }
+    }
+    await this.noteFor(sl, ln, true);
+    ln.notes = [pre, ...ln.notes];
+    if (this.sideline === sl) this.sync();
+  }
+
+  /** › at a course move: the route's next move (your known answer, their most common reply to learn), or back to the nearest open fork. */
+  private courseForward(ls: LessonSession, sl: LineTree, cn: CourseNode): void {
+    const { tree } = ls;
+    const tier = ls.level.level;
+    const learned = this.courseLearned(ls);
+    const cur = sl.cursor;
+    const go = (ln: LineNode) => {
+      sl.goto(ln);
+      this.sound.board(ln.san);
+      this.cursorMoved(sl);
+    };
+    const who = toMove(tree, cn, tier);
+    if (who === 'player') {
+      const mine = childrenAt(tree, cn, tier)[0];
+      const open = cur.kids.find((k) => k.uci === mine.uci);
+      if (open) return go(open);
+      if (learned(pathKey(tree, mine))) return go(this.openCourseNode(ls, cur, mine, 'shown'));
+      return void this.status('Your move: find it on the board, or tap Hint.');
+    }
+    if (who === 'opponent') {
+      const pref = sl.nextOf(cur);
+      if (pref && ls.course!.nodeOf.has(pref.id)) return go(pref);
+      const reply = routeReply(tree, cn, tier, learned) ?? repliesByShare(tree, cn, tier)[0];
+      return go(this.openCourseNode(ls, cur, reply, 'shown'));
+    }
+    const back = nearestOpenFork(tree, cn, tier, learned);
+    if (!back) return void this.status('You know every line of this course with me.');
+    let forkLn: LineNode = sl.root;
+    for (let n: LineNode | undefined = cur; n; n = n.parent) {
+      if (this.courseAt(ls, n) === back.fork) {
+        forkLn = n;
+        break;
+      }
+    }
+    if (back.reply.who === 'player') {
+      sl.goto(forkLn);
+      return this.cursorMoved(sl);
+    }
+    const ln = this.openCourseNode(ls, forkLn, back.reply, 'shown');
+    const words = backToForkWords(tree, back.fork);
+    if (!ln.notes[0]?.startsWith('Back to')) ln.notes = [`${words} ${ln.notes[0] ?? ''}`.trim(), ...ln.notes.slice(1)];
+    go(ln);
+  }
+
+  /** The options at a course move: their replies (with shares), or your move once it is learned (never before: that is the question). */
+  private courseOptions(ls: LessonSession, cn: CourseNode): Option[] {
+    const { tree } = ls;
+    const tier = ls.level.level;
+    const opt = (c: CourseNode, mark: Option['course']): Option => ({ uci: c.uci, san: c.san, ...courseRating(c), course: mark });
+    const who = toMove(tree, cn, tier);
+    if (who === 'opponent') return repliesByShare(tree, cn, tier).map((c) => opt(c, { share: shareAt(c, tier) ?? undefined, trap: c.trap }));
+    if (who === 'player') {
+      const mine = childrenAt(tree, cn, tier)[0];
+      return this.courseLearned(ls)(pathKey(tree, mine)) ? [opt(mine, { learned: true })] : [];
+    }
+    return [];
+  }
+
+  /** Hint at a question of the course: the piece first (a ring), then the move (an arrow). It is then not learned this time. */
+  private courseHint(): void {
+    const ls = this.lesson;
+    const sl = this.sideline;
+    if (!ls?.course || !sl) return;
+    const cn = this.courseAt(ls, sl.cursor);
+    if (!cn || toMove(ls.tree, cn, ls.level.level) !== 'player') return;
+    const run = ls.course;
+    const mine = childrenAt(ls.tree, cn, ls.level.level)[0];
+    const ask = run.asks.get(sl.cursor.id) ?? { tries: 0, shown: false, hint: 0 };
+    ask.hint = Math.min(ask.hint + 1, 2);
+    run.asks.set(sl.cursor.id, ask);
+    const from = mine.uci.slice(0, 2) as Square;
+    const p = new Chess(cn.fen).get(from);
+    const shapes = (run.shapes.get(sl.cursor.id) ?? []).filter((s) => s.brush !== 'green');
+    let text: string;
+    if (ask.hint === 1 && p) {
+      text = `The piece to move is your ${PIECE_NAME[p.type]} on ${from}.`;
+      shapes.push({ orig: from as Key, brush: 'green' });
+    } else {
+      ask.hint = 2;
+      text = `This course plays ${nodeLabel(ls.tree, mine)}. Play it on the board.`;
+      shapes.push({ orig: from as Key, dest: mine.uci.slice(2, 4) as Key, brush: 'green' });
+    }
+    sl.cursor.notes = [sl.cursor.notes[0], text];
+    run.shapes.set(sl.cursor.id, shapes);
+    this.renderSideline();
   }
 
   /** Puts a lesson or drill on the board from the start position (the game in progress waits in storage). Returns its token. */
@@ -3227,9 +3491,8 @@ export class App {
     return token;
   }
 
-  /** Plays the lesson's steps from `index` until the next move to ask, or the end of the line. */
+  /** A drill plays its steps from `index` until the next move to ask, or the end of the run. */
   private async walkLesson(ls: LessonSession, token: number): Promise<void> {
-    if (!ls.drill) return this.stepLesson(ls, token);
     const live = () => token === this.lessonToken && this.lesson === ls;
     const tier = ls.level.level;
     while (live() && ls.index < ls.steps.length) {
@@ -3250,117 +3513,20 @@ export class App {
       this.sync();
       ls.index++;
     }
-    if (live()) this.lessonDone(ls);
+    if (live()) this.drillDone(ls);
   }
 
-  /**
-   * A lesson's walk (the Learn rework): each shown move plays when the player taps Next, with a sentence on what
-   * it does (and for their move, how often it is played); their move just before a question is worded with it.
-   */
-  private async stepLesson(ls: LessonSession, token: number): Promise<void> {
-    const live = () => token === this.lessonToken && this.lesson === ls;
-    const tier = ls.level.level;
-    let pending = '';
-    let pendingShapes: IdeaShape[] = [];
-    while (live() && ls.index < ls.steps.length) {
-      const step = ls.steps[ls.index];
-      if (step.kind === 'quiz') return this.askLessonMove(ls, pending, pendingShapes);
-      ls.phase = 'auto';
-      this.thinking = true;
-      await sleep(ls.skip ? 200 : 350);
-      if (!live()) return;
-      this.played(this.game.play(step.node.uci));
-      this.board.setAutoShapes([]);
-      this.sync();
-      ls.index++;
-      const words = shownWords(ls.tree, step, tier);
-      // The board draws what the words say: red for their move's ideas, green for yours.
-      const shapes = tagShapes(shownTags(step.node, tier), step.node.uci.slice(2, 4) as Square, step.node.fen, step.node.who === 'player' ? 'green' : 'red');
-      if (ls.steps[ls.index]?.kind === 'quiz' && step.node.who === 'opponent') {
-        pending = words;
-        pendingShapes = shapes;
-        continue;
-      }
-      pending = '';
-      pendingShapes = [];
-      if (ls.skip) continue;
-      this.say({ kind: 'phase', text: words, mood: step.trap ? 'surprised' : 'neutral', shapes });
-      this.status('');
-      if (ls.index < ls.steps.length && !(await this.waitNext(ls, token))) return;
-    }
-    if (live()) this.lessonDone(ls);
-  }
-
-  /** Waits for Next (or Enter / Space, or a tap on the board). "Skip to my move" plays the shown moves without waiting until the next question. */
-  private waitNext(ls: LessonSession, token: number, label = 'Next ›', skip = true): Promise<boolean> {
-    const live = () => token === this.lessonToken && this.lesson === ls;
-    this.thinking = false;
-    this.sync();
-    const box = this.el.choices;
-    const more = skip && ls.steps.slice(ls.index).some((s) => s.kind === 'quiz');
-    box.innerHTML = (more ? '<button data-choice="skip">Skip to my move</button>' : '') + `<button data-choice="next" class="primary">${label}</button>`;
-    box.hidden = false;
-    return new Promise((resolve) => {
-      const board = this.el.board;
-      const unlisten = () => {
-        board.removeEventListener('pointerdown', down, true);
-        board.removeEventListener('pointerup', up, true);
-      };
-      const done = () => {
-        box.hidden = true;
-        box.onclick = null;
-        document.removeEventListener('keydown', key);
-        unlisten();
-        resolve(live());
-      };
-      // A tap on the board is Next too. Only a tap that starts after the wait began counts: the tap that played
-      // the move just before must not run on into the next step.
-      let armed = false;
-      const down = () => (armed = true);
-      const up = () => {
-        if (!live()) return unlisten();
-        if (armed && !this.sideline) done();
-      };
-      board.addEventListener('pointerdown', down, true);
-      board.addEventListener('pointerup', up, true);
-      const key = (e: KeyboardEvent) => {
-        if (!live()) return document.removeEventListener('keydown', key);
-        if ((e.key === 'Enter' || e.key === ' ') && !(e.target instanceof Element && e.target.closest('button, select, input, textarea'))) {
-          e.preventDefault();
-          done();
-        }
-      };
-      document.addEventListener('keydown', key);
-      box.onclick = (e) => {
-        const c = (e.target as HTMLElement).closest('button')?.dataset.choice;
-        if (!c) return;
-        if (c === 'skip') ls.skip = true;
-        done();
-      };
-    });
-  }
-
-  /** The player's turn: in a lesson, the goal first (what is needed, from the course move's board facts); in practice and drills, asked cold. */
-  private askLessonMove(ls: LessonSession, pending = '', pendingShapes: IdeaShape[] = []): void {
+  /** The player's turn in a drill: asked cold. */
+  private askLessonMove(ls: LessonSession): void {
     ls.phase = 'quiz';
     ls.hintStep = 0;
     ls.tries = 0;
     ls.shown = false;
-    ls.skip = false;
     if (ls.drill) ls.drill.missed = false;
     this.thinking = false;
     this.sync();
     const tier = ls.level.level;
     const prev = ls.steps[ls.index - 1]?.node;
-    if (!ls.drill) {
-      const node = ls.steps[ls.index].node;
-      const ask = ls.practice ? 'What would you play here?' : goalQuestion(this.game.fen, node);
-      const text = `${pending ? `${pending} ` : ''}${prev?.trap ? 'Punish it. ' : ''}${ask}`;
-      const shapes = [...pendingShapes, ...(ls.practice ? [] : goalShapes(this.game.fen, node))];
-      this.say({ kind: 'phase', text, mood: 'thinking', shapes });
-      this.status(`Your move${ls.practice ? ' (practice)' : ''}.`);
-      return;
-    }
     let text = '';
     if (prev?.who === 'opponent' && !prev.defining && !prev.trap && tier >= 3) {
       const idea = ideaSentence(prev.tags, tier, nodeLabel(ls.tree, prev));
@@ -3368,7 +3534,7 @@ export class App {
     }
     text += prev?.trap ? 'Your move: punish it.' : 'What would you play here?';
     this.say({ kind: 'phase', text, mood: 'thinking' });
-    this.status(`Your move${ls.drill ? ' (drill)' : ls.practice ? ' (practice)' : ''}.`);
+    this.status('Your move (drill).');
   }
 
   private async onLessonMove(from: Square, to: Square): Promise<void> {
@@ -3391,136 +3557,9 @@ export class App {
     if (isCourseMove(fenBefore, uci, node)) {
       this.played(this.game.play(node.uci));
       this.sync();
-      return this.lessonFound(ls, token);
+      return this.drillFound(ls, token);
     }
-    if (ls.drill) return this.drillMiss(ls, fenBefore, uci);
-    const move = this.played(this.game.play(uci));
-    const ply = this.game.moves.length;
-    ls.phase = 'auto';
-    this.thinking = true;
-    this.status('Thinking…');
-    this.sync();
-    const coach = await this.coach;
-    let alt: Awaited<ReturnType<Coach['rateMove']>> | undefined;
-    let course: typeof alt;
-    try {
-      alt = await coach.rateMove(fenBefore, uci);
-      course = await coach.rateMove(fenBefore, node.uci);
-    } catch {
-      /* no engine: treated as "try again" below */
-    }
-    if (!live()) return;
-    const verdict = alt && course ? judgeAlternative(alt.lossCp, course.lossCp) : undefined;
-    if (verdict !== 'mistake') {
-      // Not the course move: what it does against what was needed, the engine's view, then the player plays the course move.
-      this.game.takeback();
-      this.log.truncate(this.game.moves.length);
-      ls.phase = 'quiz';
-      this.thinking = false;
-      this.sync();
-      const parent = ls.tree.nodes[node.parent];
-      const previous = parent.parent >= 0 ? { to: parent.uci.slice(2, 4) as Square, captured: parent.san.includes('x') } : undefined;
-      const cmp = compareWords(fenBefore, uci, node, ls.level.level, previous);
-      const eng = !alt ? '' : verdict === 'fine' ? ' The engine is fine with it too.' : ` The engine rates it ${(alt.lossCp / 100).toFixed(1)} pawns worse than its best move here.`;
-      this.retryOrShow(ls, `${cmp}${eng}`);
-      return;
-    }
-    // A mistake: what goes wrong (the engine's answer as a ghost line), then Try again or Explore (a sideline).
-    ls.phase = 'wrong';
-    const played = { from, to, promotion: (promotion || undefined) as LineMoveLike['promotion'], uci, san: move.san, mine: true };
-    const [judged, ev] = await Promise.all([
-      coach.judgeSidelineMove(fenBefore, played).catch(() => undefined),
-      this.analyst.then((a) => a.evaluate(this.game.fen, 1)).catch(() => undefined),
-    ]);
-    if (!live()) return;
-    this.thinking = false;
-    const answer = (ev?.lines[0]?.pv ?? []).slice(0, 4);
-    const remark: Remark = { kind: 'line', text: `Not this one. ${judged?.text ?? ''}`.trim(), mood: 'concerned', severity: 'mistake', marks: [{ square: to, kind: 'bad' }] };
-    this.say(remark);
-    this.setMood('concerned', 'mistake');
-    if (answer.length) {
-      this.demo = { fenAfter: this.game.fen, ucis: answer, remark, running: false };
-      void this.playDemo();
-    }
-    this.sync();
-    this.status('Try again, or explore why it fails.');
-    let choice = await this.askPuzzleRetry();
-    while (choice === 'explore') {
-      await this.openSideline(fenBefore, 'This is the lesson position. The gray line is your move and the reply; play any move to try another idea. Tap Back to game to return to the lesson.', ply - 1, [{ label: 'What happened', ucis: [uci, ...answer] }], true);
-      if (!live()) return;
-      this.status('Try again, or explore why it fails.');
-      choice = await this.askPuzzleRetry();
-    }
-    if (!live()) return;
-    this.stopDemo();
-    this.game.takeback();
-    this.log.truncate(this.game.moves.length);
-    ls.phase = 'quiz';
-    this.board.setAutoShapes([]);
-    this.sync();
-    this.retryOrShow(ls, '');
-  }
-
-  /** After a wrong try: try again (with the goal repeated), or after two tries the course move is shown and the player plays it. */
-  private retryOrShow(ls: LessonSession, why: string): void {
-    const node = ls.steps[ls.index].node;
-    ls.tries = (ls.tries ?? 0) + 1;
-    if (ls.tries >= 2 || ls.shown) {
-      ls.shown = true;
-      const idea = foundSentence(node.tags, ls.level.level);
-      this.say({ kind: 'line', text: `${why ? `${why} ` : ''}This course plays ${nodeLabel(ls.tree, node)}. ${idea} Play it on the board.`.trim(), mood: 'thinking', shapes: [{ orig: node.uci.slice(0, 2) as Square, dest: node.uci.slice(2, 4) as Square, brush: 'green' }] });
-      this.status('Your move: play the arrow.');
-      return;
-    }
-    const goal = ls.practice ? '' : ` ${goalQuestion(this.game.fen, node)}`;
-    this.say({ kind: 'line', text: `${why ? `${why} ` : ''}Try again.${goal}`.trim(), mood: 'thinking' });
-    this.status('Your move. Try again.');
-  }
-
-  /**
-   * The course move is on the board (found, or played after another fine move `altSan`): the coach names its
-   * idea (and after a trap, what the punishment wins). Found without a hint, it is learned.
-   */
-  private async lessonFound(ls: LessonSession, token: number, altSan?: string): Promise<void> {
-    if (ls.drill) return this.drillFound(ls, token);
-    const tree = ls.tree;
-    const tier = ls.level.level;
-    const node = ls.steps[ls.index].node;
-    const prev = tree.nodes[node.parent];
-    const label = nodeLabel(tree, node);
-    const idea = foundSentence(node.tags, tier);
-    const hinted = ls.hintStep > 0 || !!ls.shown;
-    let text = altSan ? `${altSan} works too, but this course plays ${label}.` : `Right: ${label}.`;
-    if (idea) text += ` ${idea}`;
-    const punish = prev.trap ? punishWords(tree, prev, node) : '';
-    if (punish) text += ` ${punish}`;
-    else if (!prev.trap && tier >= 4) {
-      const more = lineAfterReply(prev, node, tier >= 6 ? 4 : 2);
-      if (more) text += ` The engine's line goes on ${more}.`;
-    }
-    if (!altSan && !hinted) {
-      ls.found++;
-      if (!this.openingProgress.isLearned(tree.id, pathKey(tree, node))) {
-        this.openingProgress.learn(tree.id, pathKey(tree, node), tier, node.tier);
-        this.deck.add(openingCardId(tree.id, pathKey(tree, node)));
-        ls.learnedNow++;
-      }
-    } else if (!ls.practice) text += altSan ? ' Play the course move next time to learn it.' : ls.shown ? ' I showed you this one, so it comes back next time.' : ' You had a hint, so this move comes back next time.';
-    // What the move does, drawn: green arrows to what it attacks, circles on the centre squares and on what it defends.
-    const shapes = [
-      ...tagShapes(foundTags(node.tags, tier), node.uci.slice(2, 4) as Square, node.fen, 'green'),
-      ...defends(prev.fen, node.uci).map((p) => ({ orig: p.square, brush: 'green' as const })),
-    ];
-    this.say({ kind: 'praise', text, mood: altSan ? 'neutral' : 'pleased', marks: [{ square: node.uci.slice(2, 4) as Square, kind: 'good' }], shapes, cue: altSan || hinted ? undefined : 'lessonRight' });
-    if (!altSan) this.setMood('pleased');
-    ls.phase = 'auto';
-    this.thinking = true;
-    ls.index++;
-    this.sync();
-    this.status('');
-    if (ls.index < ls.steps.length && !(await this.waitNext(ls, token))) return;
-    if (token !== this.lessonToken || this.lesson !== ls) return;
-    await this.walkLesson(ls, token);
+    return this.drillMiss(ls, fenBefore, uci);
   }
 
   private lessonHint(): void {
@@ -3528,46 +3567,9 @@ export class App {
     if (!ls || ls.phase !== 'quiz') return;
     const node = ls.steps[ls.index].node;
     ls.hintStep = Math.min(ls.hintStep + 1, 2);
-    const from = node.uci.slice(0, 2) as Square;
-    const p = new Chess(this.game.fen).get(from);
-    // A lesson already said the goal: the first hint is the piece. Drills ask cold: the first hint is the idea.
-    if (ls.hintStep === 1 && !ls.drill && p) this.say({ kind: 'hint', text: `The piece to move is your ${PIECE_NAME[p.type]} on ${from}.`, mood: 'thinking', shapes: [{ orig: from, brush: 'green' }] });
-    else if (ls.hintStep === 1) this.say({ kind: 'hint', text: ideaHint(node.tags), mood: 'thinking' });
+    // A drill asks cold: the first hint is the idea, then the move.
+    if (ls.hintStep === 1) this.say({ kind: 'hint', text: ideaHint(node.tags), mood: 'thinking' });
     else this.say({ kind: 'hint', text: `This course plays ${nodeLabel(ls.tree, node)}.`, mood: 'thinking', shapes: [{ orig: node.uci.slice(0, 2) as Square, dest: node.uci.slice(2, 4) as Square, brush: 'green' }] });
-  }
-
-  /** The end of the line: what was learned, then Next line / Back to the course. */
-  private lessonDone(ls: LessonSession): void {
-    if (ls.drill) return this.drillDone(ls);
-    ls.phase = 'done';
-    this.thinking = false;
-    this.openingProgress.setCurrent(undefined);
-    const tree = ls.tree;
-    const tier = ls.level.level;
-    const learned = (k: string) => this.openingProgress.isLearned(tree.id, k);
-    const status = lineStatuses(tree, ls.lines, learned);
-    const total = new Set(ls.lines.flatMap((l) => quizNodes(l).map((n) => n.id))).size;
-    const count = Math.min(total, this.openingProgress.countFor(tree.id, tier));
-    let text: string;
-    if (ls.practice) text = `That's the line. You found ${ls.found} of ${ls.asked} move${ls.asked === 1 ? '' : 's'} without a hint.`;
-    else text = `That's the end of this line. ${ls.learnedNow ? `You learned ${ls.learnedNow} new move${ls.learnedNow === 1 ? '' : 's'}` : 'No new moves learned this time'}: ${count} / ${total} for this course with me.`;
-    if (!status.includes('next')) text += ' You know every line of this course at my level now. Replay any of them, or pick a stronger coach for more.';
-    this.say({ kind: 'praise', text, mood: 'pleased', cue: 'lessonDone' });
-    this.status('Line done.');
-    this.sync();
-    const nextIdx = status.indexOf('next');
-    const next = nextIdx >= 0 ? ls.lines[nextIdx] : ls.lines[(ls.lines.indexOf(ls.line) + 1) % ls.lines.length];
-    const box = this.el.choices;
-    box.innerHTML = `<button data-choice="course">Back to course</button><button data-choice="next" class="primary">${nextIdx >= 0 ? 'Next line' : 'Practise the next line'}</button>`;
-    box.hidden = false;
-    box.onclick = (e) => {
-      const c = (e.target as HTMLElement).closest('button')?.dataset.choice;
-      if (!c) return;
-      box.hidden = true;
-      box.onclick = null;
-      if (c === 'next') void this.startLesson(tree.id, tier, next.key);
-      else void this.exitLesson();
-    };
   }
 
   /** Back to the course page: the game comes back underneath (Continue on the tab brings the lesson back). */
@@ -3771,8 +3773,7 @@ export class App {
       return;
     }
     this.el['lesson-exit'].textContent = 'Back to course';
-    const n = ls.lines.indexOf(ls.line);
-    this.el['lesson-text'].textContent = [courseTitle(ls.tree.id), ls.level.coach.name, `line ${n + 1} of ${ls.lines.length}`, ls.practice ? 'practice' : ''].filter(Boolean).join(' · ');
+    this.el['lesson-text'].textContent = [courseTitle(ls.tree.id), ls.level.coach.name].join(' · ');
   }
 
   // --- Lines (task 1.9) ---------------------------------------------------
@@ -3903,6 +3904,9 @@ export class App {
 
   /** After the cursor moved: redraw, and rank the options for the new position. */
   private cursorMoved(sl: LineTree): void {
+    const ls = this.lesson;
+    const cn = this.courseAt(ls, sl.cursor);
+    if (ls && cn) this.openingProgress.setCurrent({ course: ls.tree.id, tier: ls.level.level, line: pathKey(ls.tree, cn), at: Date.now() });
     this.sidelineToken++;
     this.optionsAt = undefined;
     this.sync();
@@ -3917,6 +3921,8 @@ export class App {
     else if (to === 'back') sl.prev();
     else if (to === 'end') sl.end();
     else {
+      const cn = this.courseAt(this.lesson, sl.cursor);
+      if (cn) return this.courseForward(this.lesson!, sl, cn);
       const next = sl.nextOf(sl.cursor);
       if (next) sl.goto(next);
       else {
@@ -3933,6 +3939,12 @@ export class App {
   private async loadOptions(sl: LineTree, token: number): Promise<void> {
     const node = sl.cursor;
     if (sl.result.over) return;
+    if (this.courseAt(this.lesson, node) && !this.arrowsOn) {
+      // A course move: its options are the course's own (no search) until the engine's moves are asked for.
+      this.sidelineBusy = false;
+      this.renderSideline();
+      return;
+    }
     this.sidelineBusy = true;
     this.renderSideline();
     let options: Option[] = [];
@@ -3954,6 +3966,14 @@ export class App {
 
   /** The options at the cursor that are not opened yet. */
   private ghosts(sl: LineTree): Option[] {
+    const ls = this.lesson;
+    const cn = this.courseAt(ls, sl.cursor);
+    if (cn) {
+      const opened = (u: string) => sl.cursor.kids.some((k) => k.uci === u);
+      const course = this.courseOptions(ls!, cn).filter((o) => !opened(o.uci));
+      const engine = this.arrowsOn && this.optionsAt?.nodeId === sl.cursor.id ? this.optionsAt.options.filter((o) => !opened(o.uci) && !courseChild(ls!.tree, cn, ls!.level.level, o.uci)) : [];
+      return [...course, ...engine];
+    }
     if (this.optionsAt?.nodeId !== sl.cursor.id || !this.arrowsOn) return [];
     return this.optionsAt.options.filter((o) => !sl.cursor.kids.some((k) => k.uci === o.uci));
   }
@@ -3962,6 +3982,14 @@ export class App {
   private openOption(o: Option): void {
     const sl = this.sideline;
     if (!sl) return;
+    const cn = o.course ? this.courseAt(this.lesson, sl.cursor) : undefined;
+    const child = cn ? courseChild(this.lesson!.tree, cn, this.lesson!.level.level, o.uci) : undefined;
+    if (child) {
+      const ln = this.openCourseNode(this.lesson!, sl.cursor, child, 'shown');
+      sl.goto(ln);
+      this.sound.board(ln.san);
+      return this.cursorMoved(sl);
+    }
     if (!sl.canOpen(sl.cursor, o.uci)) return void this.status('That is as many Lines as fit on one chart. Remove a move, or go back to the game.');
     const node = sl.open(sl.cursor, o.uci, o.lane === 'other' ? 'you' : 'engine', o);
     sl.goto(node);
@@ -3978,6 +4006,7 @@ export class App {
     if (sl.isPromotion(from, to)) promotion = await this.askPromotion(sl.turn);
     if (this.sideline !== sl) return;
     const uci = from + to + promotion;
+    if (this.courseAt(this.lesson, sl.cursor)) return this.courseMove(this.lesson!, sl, uci);
     if (!sl.canOpen(sl.cursor, uci)) {
       this.status('That is as many Lines as fit on one chart. Remove a move, or go back to the game.');
       this.sync();
@@ -4061,7 +4090,15 @@ export class App {
     const arrows: DrawShape[] = [...ghosts].reverse().map((g) => ({ orig: g.uci.slice(0, 2) as Key, dest: g.uci.slice(2, 4) as Key, brush: `q-${g.lane}` }));
     const badge = cur === sl.root ? undefined : badgeOf(cur.rating);
     const badgeMark: DrawShape[] = badge ? [labelShape(cur.uci.slice(2, 4), badge)] : [];
-    this.board.setAutoShapes([...reasonShapes, ...arrows, ...badgeMark]);
+    const ls = this.lesson;
+    const cn = this.courseAt(ls, cur);
+    const courseShapes = ls?.course?.shapes.get(cur.id) ?? [];
+    this.board.setAutoShapes([...reasonShapes, ...courseShapes, ...arrows, ...badgeMark]);
+    const who = cn ? toMove(ls!.tree, cn, ls!.level.level) : undefined;
+    const mine = cn && who === 'player' ? childrenAt(ls!.tree, cn, ls!.level.level)[0] : undefined;
+    const question = !!mine && !cur.kids.some((k) => k.uci === mine.uci) && !this.courseLearned(ls!)(pathKey(ls!.tree, mine));
+    this.el['sideline-hint'].hidden = !question;
+    this.el['sideline-exit'].textContent = ls?.course ? 'Back to course' : 'Back to game';
     const opts = this.el['sideline-arrows'];
     opts.classList.toggle('on', this.arrowsOn);
     opts.setAttribute('aria-pressed', String(this.arrowsOn));
@@ -4069,7 +4106,9 @@ export class App {
     (this.el['sideline-undo'] as HTMLButtonElement).disabled = cur === sl.root;
     (this.el['nav-start'] as HTMLButtonElement).disabled = cur === sl.root;
     (this.el['nav-back'] as HTMLButtonElement).disabled = cur === sl.root;
-    (this.el['nav-forward'] as HTMLButtonElement).disabled = !sl.nextOf(cur) && !ghosts.length;
+    (this.el['nav-forward'] as HTMLButtonElement).disabled = cn
+      ? question || (who === 'end' && !nearestOpenFork(ls!.tree, cn, ls!.level.level, this.courseLearned(ls!)))
+      : !sl.nextOf(cur) && !ghosts.length;
     (this.el['nav-live'] as HTMLButtonElement).disabled = !sl.nextOf(cur);
     this.el.viewbar.hidden = true;
     this.el['board-area'].classList.remove('viewing');

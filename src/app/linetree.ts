@@ -17,8 +17,17 @@ export const LANES: Lane[] = ['best', 'great', 'good', 'other'];
 /** The lane `great` is shown as Excellent: "Great" is the move label for the only move that holds (`movelabels.ts`). */
 export const LANE_NAME: Record<Lane, string> = { best: 'Best', great: 'Excellent', good: 'Good', other: 'Other' };
 
-/** Who proposed a move: the game itself, the engine (an engine option the player opened), or the player. */
-export type Author = 'game' | 'engine' | 'you';
+/** Who proposed a move: the game itself, the engine (an engine option the player opened), the player, or an opening course (task 6.6). */
+export type Author = 'game' | 'engine' | 'you' | 'course';
+
+/** What an opening course adds to a move in the chart (task 6.6): how often it is played, a trap, a move of yours learned. */
+export interface CourseMark {
+  /** Their reply's share at the coach's level (0–1). */
+  share?: number;
+  trap?: boolean;
+  /** A move of yours already learned in this course. */
+  learned?: boolean;
+}
 
 /** A move worth this much less than the engine's best (centipawns) is still "Best": ties and noise. */
 export const BEST_CP = 10;
@@ -88,6 +97,8 @@ function brilliantOf(fen: string, uci: string, lossCp: number, bestCp: number, v
 export interface Option extends Rating {
   uci: string;
   san: string;
+  /** A move of the opening course being taught (task 6.6). */
+  course?: CourseMark;
 }
 
 /** An engine line as the options need it (a `Line` from stockfish.ts has more). */
@@ -163,6 +174,8 @@ export interface LineNode {
   phrase?: string;
   /** What stands out in the position after this move, with the squares to light up. */
   reason?: { text: string; squares: string[] };
+  /** A move of the opening course being taught (author `course`). */
+  course?: CourseMark;
   kids: LineNode[];
 }
 
@@ -223,10 +236,16 @@ export class LineTree {
     return this.chess().moves({ square: from, verbose: true }).some((m) => m.to === to && m.promotion);
   }
 
-  /** The number of forks so far (a move with a second way to go on counts once more). */
+  /**
+   * The number of forks so far (a move with a second way to go on counts once more). An opening course's own
+   * moves don't count: the cap is for the player's Lines, and a course's replies are as many as it teaches.
+   */
   get forks(): number {
     let n = 0;
-    for (const node of this.all(true)) n += Math.max(0, node.kids.length - 1);
+    for (const node of this.all(true)) {
+      const own = node.kids.filter((k) => k.author !== 'course').length;
+      n += Math.max(0, own - (node.kids.length > own ? 0 : 1));
+    }
     return n;
   }
 
@@ -253,8 +272,8 @@ export class LineTree {
   }
 
   /** Whether a move from `parent` can be opened: it exists already, or it fits the fork cap (a Line may be as long as the game). */
-  canOpen(parent: LineNode, uci: string): boolean {
-    if (parent.kids.some((k) => k.uci === uci)) return true;
+  canOpen(parent: LineNode, uci: string, course = false): boolean {
+    if (course || parent.kids.some((k) => k.uci === uci)) return true;
     return parent.kids.length === 0 || this.forks < MAX_FORKS;
   }
 
