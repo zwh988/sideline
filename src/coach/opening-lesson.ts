@@ -1,16 +1,12 @@
-// Learning a course (task 6.2): the course's lines for a coach, the order a
-// lesson walks one line in, and how the player's answer is checked. Pure
-// logic over the course file (`CourseTree`, task 6.1); the screen is in
-// ui.ts and the words in opening-words.ts.
+// A course's lines for a coach (task 6.2), the steps a drill walks (6.3) and
+// how a move is matched to the course's. Pure logic over the course file
+// (`CourseTree`, task 6.1); the screen is in ui.ts and the words in
+// opening-words.ts. Learn itself is the tree of task 6.6 (opening-route.ts).
 //
 // A line is one path from the start to the end of a branch at the coach's
-// tier. A lesson = one line: the defining moves and the moves already learned
-// play by themselves; the player's other moves are asked. A line whose moves
-// are all learned is practice: every player move after the defining ones is
-// asked again (and a miss there does not unlearn it).
+// tier; the course page lists them and opens the tree at one.
 import { Chess } from 'chess.js';
 import type { CourseNode, CourseTree } from './opening-tree';
-import { PREFER_SLACK_CP } from './opening-tree';
 
 export interface CourseLine {
   /** The nodes from the first move to the end of the branch (the root is left out). */
@@ -74,29 +70,6 @@ export interface LessonStep {
   trap?: boolean;
 }
 
-/**
- * The steps of a lesson on `line`. `learned` holds path keys of player moves learned before. When every move of
- * the line is learned, the lesson is practice and asks them all again.
- */
-export function lessonSteps(tree: CourseTree, line: CourseLine, tier: number, learned: (key: string) => boolean): { steps: LessonStep[]; practice: boolean } {
-  const quiz = quizNodes(line);
-  const practice = quiz.every((n) => learned(pathKey(tree, n)));
-  const steps = line.nodes.map((node): LessonStep => {
-    if (node.who === 'opponent') {
-      const step: LessonStep = { node, kind: 'auto' };
-      if (!node.defining) {
-        const kids = childrenAt(tree, tree.nodes[node.parent], tier);
-        if (kids.length > 1) step.branch = kids;
-        if (node.trap) step.trap = true;
-      }
-      return step;
-    }
-    const asked = !node.defining && (practice || !learned(pathKey(tree, node)));
-    return { node, kind: asked ? 'quiz' : 'auto' };
-  });
-  return { steps, practice };
-}
-
 /** The status of a line on the course page. */
 export type LineStatus = 'learned' | 'next' | 'new';
 
@@ -124,20 +97,6 @@ export function sanOf(fen: string, uci: string): string | undefined {
 
 /** Is this the course's move? Compared as SAN, so castling written either way matches. */
 export const isCourseMove = (fenBefore: string, uci: string, node: CourseNode): boolean => sanOf(fenBefore, uci) === node.san;
-
-/** A move this much worse than the best is a mistake (the Lines chart's Other lane, linecheck's "refuted"). */
-export const LESSON_MISTAKE_CP = 150;
-
-/**
- * Another move than the course's, judged by the engine at runtime (losses against the best move, centipawns):
- * fine when within the course's slack (as close to the best as the build allowed a system move, or no worse
- * than the course's own move), a mistake past `LESSON_MISTAKE_CP`, else weaker (playable, try again).
- */
-export function judgeAlternative(altLossCp: number, courseLossCp: number): 'fine' | 'weaker' | 'mistake' {
-  if (altLossCp <= Math.max(PREFER_SLACK_CP, courseLossCp)) return 'fine';
-  if (altLossCp > LESSON_MISTAKE_CP) return 'mistake';
-  return 'weaker';
-}
 
 /** The first line a lesson should take: the "next" one, else (all learned) the most common. */
 export function nextLine(tree: CourseTree, lines: CourseLine[], learned: (key: string) => boolean): CourseLine | undefined {

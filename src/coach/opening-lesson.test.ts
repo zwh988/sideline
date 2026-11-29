@@ -3,7 +3,15 @@
 import { describe, expect, it } from 'vitest';
 import { Chess } from 'chess.js';
 import type { CourseTree } from './opening-tree';
-import { courseLines, isCourseMove, judgeAlternative, lessonSteps, lineStatuses, nextLine, pathKey, playerNodes, quizNodes, type CourseLine } from './opening-lesson';
+import { childrenAt, courseLines, isCourseMove, lineStatuses, nextLine, pathKey, playerNodes, quizNodes, type CourseLine } from './opening-lesson';
+import type { CourseNode } from './opening-tree';
+
+/** A line's moves as the words take them: their move with the other replies at a branch, a trap marked. */
+const stepsOf = (tree: CourseTree, l: CourseLine, tier: number) =>
+  l.nodes.map((node: CourseNode) => {
+    const kids = node.who === 'opponent' && !node.defining ? childrenAt(tree, tree.nodes[node.parent], tier) : [];
+    return { node, branch: kids.length > 1 ? kids : undefined, trap: node.trap && !node.defining ? true : undefined };
+  });
 import { branchWords, compareWords, definingText, foundTags, goalQuestion, goalShapes, shownTags, tagShapes, ideaHint, ideaSentence, introWords, moveLabel, punishWords, shownWords, trapWords } from './opening-words';
 import { defends, openingIdeas } from './opening-ideas';
 import { OpeningProgress } from '../app/openingstore';
@@ -51,40 +59,7 @@ describe('course lines', () => {
   });
 });
 
-describe('lesson walk', () => {
-  const none = () => false;
-
-  it('shows the defining moves and theirs, asks yours, and gives the shares at a branch', () => {
-    const l = find(vienna, 1, 'e4 e5 Nc3 Nf6 f4 exf4 e5 Ng8 Nf3');
-    const { steps, practice } = lessonSteps(vienna, l, 1, none);
-    expect(practice).toBe(false);
-    expect(steps.map((s) => `${s.node.san}:${s.kind}`)).toEqual(['e4:auto', 'e5:auto', 'Nc3:auto', 'Nf6:auto', 'f4:quiz', 'exf4:auto', 'e5:quiz', 'Ng8:auto', 'Nf3:quiz']);
-    // 2…Nf6 is one of three replies taught at tier 1 (Nf6, Nc6, Bc5); the defining 1…e5 is no branch.
-    expect(steps[3].branch?.map((n) => n.san).sort()).toEqual(['Bc5', 'Nc6', 'Nf6']);
-    expect(steps[1].branch).toBeUndefined();
-  });
-
-  it('plays learned moves by itself, so the next line asks only what is new', () => {
-    const l = find(vienna, 1, 'e4 e5 Nc3 Nf6 f4 exf4 e5 Ng4 Qxg4');
-    const learned = new Set(['e2e4 e7e5 b1c3 g8f6 f2f4', 'e2e4 e7e5 b1c3 g8f6 f2f4 e5f4 e4e5']);
-    const { steps } = lessonSteps(vienna, l, 1, (k) => learned.has(k));
-    expect(steps.filter((s) => s.kind === 'quiz').map((s) => s.node.san)).toEqual(['Qxg4']);
-    const trap = steps.find((s) => s.trap)!;
-    expect(trap.node.san).toBe('Ng4');
-    // The trap's punishment is the next step.
-    expect(steps[steps.indexOf(trap) + 1].node.san).toBe('Qxg4');
-  });
-
-  it('asks every move again on a line already learned (practice)', () => {
-    const l = courseLines(caro, 1)[0];
-    const keys = new Set(quizNodes(l).map((n) => pathKey(caro, n)));
-    const { steps, practice } = lessonSteps(caro, l, 1, (k) => keys.has(k));
-    expect(practice).toBe(true);
-    expect(steps.filter((s) => s.kind === 'quiz').map((s) => s.node.san)).toEqual(['d5', 'cxd5']);
-    // 1…c6 is defining: never asked.
-    expect(steps[1]).toMatchObject({ kind: 'auto' });
-  });
-
+describe('the course page', () => {
   it('marks learned and next lines, and Next line starts the most common unlearned one', () => {
     const lines = courseLines(caro, 1);
     const keys = new Set(quizNodes(lines[0]).map((n) => pathKey(caro, n)));
@@ -109,15 +84,6 @@ describe('answer checking', () => {
     const castle = vienna.nodes.find((n) => n.who === 'player' && n.san === 'O-O')!;
     expect(isCourseMove(vienna.nodes[castle.parent].fen, 'e1g1', castle)).toBe(true);
   });
-
-  it('judges another move by the engine: fine within the slack, weaker, or a mistake', () => {
-    expect(judgeAlternative(20, 0)).toBe('fine');
-    expect(judgeAlternative(50, 10)).toBe('fine');
-    // A gambit's own course move gives away 70: anything as good is fine too.
-    expect(judgeAlternative(65, 70)).toBe('fine');
-    expect(judgeAlternative(90, 25)).toBe('weaker');
-    expect(judgeAlternative(151, 25)).toBe('mistake');
-  });
 });
 
 describe('the coach’s words', () => {
@@ -137,7 +103,7 @@ describe('the coach’s words', () => {
 
   it('gives the shares at a branch, and a trap its own beat', () => {
     const l = find(vienna, 1, 'e4 e5 Nc3 Nf6 f4 exf4 e5 Ng4 Qxg4');
-    const steps = lessonSteps(vienna, l, 1, () => false).steps;
+    const steps = stepsOf(vienna, l, 1);
     const words = branchWords(vienna, steps[3], 1);
     expect(words).toMatch(/^At this level, the most common reply is 2…Nf6 \(35%\); some play 2…Nc6 \(\d+%\) or 2…Bc5 \(\d+%\)\. This lesson follows 2…Nf6\./);
     const trap = steps.find((s) => s.trap)!;
@@ -227,8 +193,7 @@ describe('goal first (the Learn rework)', () => {
 
   it('words every shown move', () => {
     const l = find(vienna, 1, 'e4 e5 Nc3 Nf6 f4 exf4 e5 Ng8 Nf3');
-    const learned = new Set(['e2e4 e7e5 b1c3 g8f6 f2f4']);
-    const { steps } = lessonSteps(vienna, l, 1, (k) => learned.has(k));
+    const steps = stepsOf(vienna, l, 1);
     expect(shownWords(vienna, steps[0], 1)).toMatch(/^1\.e4 /);
     expect(shownWords(vienna, steps[4], 1)).toMatch(/^You know this one\. 3\.f4 offers a pawn/);
     expect(shownWords(vienna, steps[5], 1)).toMatch(/^3…exf4 takes the pawn\. At this level, most players reply 3…exf4 \(52%\)/);

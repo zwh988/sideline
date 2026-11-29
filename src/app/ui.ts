@@ -28,7 +28,7 @@ import { CATALOG, courseTitle, loadCourse, loadIndex } from './openingcatalog';
 import { OpeningProgress } from './openingstore';
 import { PracticeDeck, isDue as cardDue, newCard } from './practice';
 import { deckKeys, drillPath, drillSteps, openingCardId } from '../coach/opening-drill';
-import { childrenAt, courseLines, isCourseMove, lineStatuses, pathKey, quizNodes, sanOf, shareAt, type CourseLine, type LessonStep } from '../coach/opening-lesson';
+import { childrenAt, courseLines, isCourseMove, lineStatuses, pathKey, playerNodes, quizNodes, sanOf, shareAt, type CourseLine, type LessonStep } from '../coach/opening-lesson';
 import type { CourseNode, CourseTree } from '../coach/opening-tree';
 import { backToForkWords, courseChild, courseRating, nearestOpenFork, openingPoint, pathTo, replyWords, repliesByShare, routeReply, toMove } from '../coach/opening-route';
 import { branchWords, compareWords, foundSentence, foundTags, goalQuestion, goalShapes, shownTags, tagShapes, type IdeaShape, ideaHint, ideaSentence, introWords, lineAfterReply, lineText, nodeLabel, punishWords, shownWords, trapWords } from '../coach/opening-words';
@@ -348,6 +348,9 @@ interface CourseRun {
   asks: Map<number, { tries: number; shown: boolean; hint: number }>;
   /** "We've left the course" was said. */
   leftSaid: boolean;
+  /** At a question: what is asked (the goal, then "Try again" or the course move), shown first; and the words on their move, after it. */
+  ask: Map<number, string>;
+  about: Map<number, string>;
 }
 
 interface DrillRun {
@@ -3206,7 +3209,7 @@ export class App {
     const lines = courseLines(tree, tier);
     if (!lines.length) return;
     const start = tree.nodes[0];
-    const run: CourseRun = { start, nodeOf: new Map(), shapes: new Map(), asks: new Map(), leftSaid: false };
+    const run: CourseRun = { start, nodeOf: new Map(), shapes: new Map(), asks: new Map(), leftSaid: false, ask: new Map(), about: new Map() };
     const ls: LessonSession = { tree, level, lines, line: lines[0], steps: [], index: 0, practice: false, phase: 'auto', hintStep: 0, learnedNow: 0, found: 0, asked: 0, course: run };
     this.lessonOnBoard(ls);
     this.openingView = courseId;
@@ -3230,7 +3233,6 @@ export class App {
     sl.goto(at);
     this.say({ kind: 'phase', text: introWords(tree, tier), mood: 'neutral', cue: 'lessonStart' });
     this.cursorMoved(sl);
-    this.status(`${courseTitle(courseId)} with ${level.coach.name}.`);
   }
 
   /** Whether a move of the course is learned (by its path key). */
@@ -3244,6 +3246,13 @@ export class App {
     const sl = this.sideline;
     if (!run || !sl) return undefined;
     return run.nodeOf.get(node.id) ?? (node === sl.root ? run.start : undefined);
+  }
+
+  /** The move of yours asked after `cn`: the course's next move when it is yours, not defining and not learned yet. */
+  private courseQuestion(ls: LessonSession, cn: CourseNode): CourseNode | undefined {
+    if (toMove(ls.tree, cn, ls.level.level) !== 'player') return undefined;
+    const mine = childrenAt(ls.tree, cn, ls.level.level)[0];
+    return mine.defining || this.courseLearned(ls)(pathKey(ls.tree, mine)) ? undefined : mine;
   }
 
   /** What comes after `cn`, in words (and drawn into `shapes`): your move asked with its goal, their replies, or the end of a branch. */
@@ -3317,8 +3326,13 @@ export class App {
       }
       shapes.push(...tagShapes(foundTags(cn.tags, tier), to, cn.fen, 'green').map(ideaDraw), ...defends(prev.fen, cn.uci).map((p) => ({ orig: p.square as Key, brush: 'green' })));
     }
-    text += ` ${this.courseNext(ls, cn, shapes)}`;
-    ln.notes = [text.trim()];
+    const next = this.courseNext(ls, cn, shapes);
+    if (this.courseQuestion(ls, cn)) {
+      // The question first: on a phone the bubble shows about three lines, and the goal is what the player needs.
+      run.ask.set(ln.id, next);
+      run.about.set(ln.id, text);
+      ln.notes = [next, text];
+    } else ln.notes = [`${text} ${next}`.trim()];
     run.shapes.set(ln.id, shapes);
   }
 
@@ -3362,14 +3376,15 @@ export class App {
         again = `This course plays ${nodeLabel(tree, mine)}.${idea ? ` ${idea}` : ''} Play it on the board.`;
         shapes.push({ orig: mine.uci.slice(0, 2) as Key, dest: mine.uci.slice(2, 4) as Key, brush: 'green' });
       } else again = `Try again. ${goalQuestion(cn.fen, mine)}`;
-      at.notes = [at.notes[0], again];
+      run.ask.set(at.id, again);
+      at.notes = [again, run.about.get(at.id) ?? ''].filter(Boolean);
       run.shapes.set(at.id, shapes);
       pre += ask.shown ? " Tap ‹ to go back: I've drawn the course move." : ' Tap ‹ to go back and try again, or play on to see what happens.';
     } else {
       pre = who === 'opponent' ? 'That is not in this course: few players at this level play it here.' : 'The course ends here.';
       if (!run.leftSaid) {
         run.leftSaid = true;
-        pre += " We've left the course, so from here it's an ordinary sideline: Show engine moves brings the engine's options.";
+        pre += " We've left the course, so from here it's an ordinary sideline.";
       }
     }
     await this.noteFor(sl, ln, true);
@@ -3460,7 +3475,7 @@ export class App {
       text = `This course plays ${nodeLabel(ls.tree, mine)}. Play it on the board.`;
       shapes.push({ orig: from as Key, dest: mine.uci.slice(2, 4) as Key, brush: 'green' });
     }
-    sl.cursor.notes = [sl.cursor.notes[0], text];
+    sl.cursor.notes = [run.ask.get(sl.cursor.id) ?? '', text, run.about.get(sl.cursor.id) ?? ''].filter(Boolean);
     run.shapes.set(sl.cursor.id, shapes);
     this.renderSideline();
   }
@@ -3917,6 +3932,12 @@ export class App {
     this.sidelineToken++;
     this.optionsAt = undefined;
     this.sync();
+    if (ls?.course) {
+      // How far the course is learned with this coach, always in view while learning.
+      const total = playerNodes(ls.tree, ls.level.level).length;
+      const done = Math.min(total, this.openingProgress.countFor(ls.tree.id, ls.level.level));
+      this.status(`${courseTitle(ls.tree.id)} with ${ls.level.coach.name} · ${done} / ${total} learned`);
+    }
     void this.loadOptions(sl, this.sidelineToken);
   }
 
@@ -3946,8 +3967,8 @@ export class App {
   private async loadOptions(sl: LineTree, token: number): Promise<void> {
     const node = sl.cursor;
     if (sl.result.over) return;
-    if (this.courseAt(this.lesson, node) && !this.arrowsOn) {
-      // A course move: its options are the course's own (no search) until the engine's moves are asked for.
+    if (this.lesson?.course) {
+      // A course: its options are the course's own (no search); the engine's moves are not offered in openings.
       this.sidelineBusy = false;
       this.renderSideline();
       return;
@@ -3978,8 +3999,7 @@ export class App {
     if (cn) {
       const opened = (u: string) => sl.cursor.kids.some((k) => k.uci === u);
       const course = this.courseOptions(ls!, cn).filter((o) => !opened(o.uci));
-      const engine = this.arrowsOn && this.optionsAt?.nodeId === sl.cursor.id ? this.optionsAt.options.filter((o) => !opened(o.uci) && !courseChild(ls!.tree, cn, ls!.level.level, o.uci)) : [];
-      return [...course, ...engine];
+      return course;
     }
     if (this.optionsAt?.nodeId !== sl.cursor.id || !this.arrowsOn) return [];
     return this.optionsAt.options.filter((o) => !sl.cursor.kids.some((k) => k.uci === o.uci));
@@ -4102,9 +4122,10 @@ export class App {
     const courseShapes = ls?.course?.shapes.get(cur.id) ?? [];
     this.board.setAutoShapes([...reasonShapes, ...courseShapes, ...arrows, ...badgeMark]);
     const who = cn ? toMove(ls!.tree, cn, ls!.level.level) : undefined;
-    const mine = cn && who === 'player' ? childrenAt(ls!.tree, cn, ls!.level.level)[0] : undefined;
-    const question = !!mine && !mine.defining && !cur.kids.some((k) => k.uci === mine.uci) && !this.courseLearned(ls!)(pathKey(ls!.tree, mine));
+    const mine = cn ? this.courseQuestion(ls!, cn) : undefined;
+    const question = !!mine && !cur.kids.some((k) => k.uci === mine.uci);
     this.el['sideline-hint'].hidden = !question;
+    this.el['sideline-arrows'].hidden = !!ls?.course; // no engine moves in openings: the course is the content
     this.el['sideline-exit'].textContent = ls?.course ? 'Back to course' : 'Back to game';
     const opts = this.el['sideline-arrows'];
     opts.classList.toggle('on', this.arrowsOn);

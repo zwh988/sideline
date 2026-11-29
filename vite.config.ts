@@ -2,6 +2,7 @@ import { createHash } from 'node:crypto';
 import { readdirSync, readFileSync, statSync, writeFileSync } from 'node:fs';
 import { join, relative, resolve } from 'node:path';
 import { defineConfig, type Plugin } from 'vite';
+import { configDefaults } from 'vitest/config';
 import { renderSw, type BuiltFile } from './src/pwa/build';
 
 /** Writes dist/sw.js from scripts/sw-template.js, listing the files the build produced (see src/pwa/build.ts). */
@@ -80,6 +81,8 @@ export default defineConfig({
     // chessground is left unbundled in dev so the knight-arrow patch (a transform) applies to it.
     exclude: ['onnxruntime-web', '@lichess-org/chessground'],
   },
+  // Other sessions' worktrees live in .claude/worktrees: their tests are not this checkout's.
+  test: { exclude: [...configDefaults.exclude, '.claude/**'] },
   build: {
     rollupOptions: {
       input: {
