@@ -29,8 +29,43 @@ function serviceWorker(): Plugin {
   };
 }
 
+/**
+ * Chessground draws every arrow straight. A knight's move reads better as an L (long leg first, then the
+ * short one), so its arrow renderer is patched where the module is loaded. Fails the build if chessground's
+ * code no longer matches, so an upgrade can't silently drop the patch.
+ */
+function knightArrows(): Plugin {
+  const from = `return setAttributes(createElement('line'), {`;
+  const to = `const kdx = to[0] - from[0], kdy = to[1] - from[1];
+        if (Math.abs(Math.round(kdx)) * Math.abs(Math.round(kdy)) === 2 && Math.abs(Math.abs(kdx) - Math.abs(kdy)) > 0.5) {
+            const corner = Math.abs(kdx) > Math.abs(kdy) ? [to[0], from[1]] : [from[0], to[1]];
+            const ka = Math.atan2(to[1] - corner[1], to[0] - corner[0]);
+            const ex = to[0] - Math.cos(ka) * m, ey = to[1] - Math.sin(ka) * m;
+            return setAttributes(createElement('path'), {
+                stroke: isHilite ? hilite.color : brush.color,
+                'stroke-width': lineWidth(brush, current) * (isHilite ? 1.14 : 1),
+                'stroke-linecap': 'round',
+                'stroke-linejoin': 'round',
+                fill: 'none',
+                'marker-end': \`url(#arrowhead-\${isHilite ? hilite.key : brush.key})\`,
+                opacity: s.modifiers?.hilite && !pendingErase ? 1 : opacity(brush, current, pendingErase),
+                d: \`M\${from[0]},\${from[1]} L\${corner[0]},\${corner[1]} L\${ex},\${ey}\`,
+            });
+        }
+        ${from}`;
+  return {
+    name: 'sideline-knight-arrows',
+    enforce: 'pre',
+    transform(code, id) {
+      if (!/chessground[\\/]dist[\\/]svg\.js$/.test(id.split('?')[0])) return;
+      if (!code.includes(from)) throw new Error('knight arrows: chessground svg.js changed, update the patch in vite.config.ts');
+      return code.replace(from, to);
+    },
+  };
+}
+
 export default defineConfig({
-  plugins: [serviceWorker()],
+  plugins: [knightArrows(), serviceWorker()],
   // Relative asset paths, so the build works on GitHub Pages under /<repo-name>/.
   base: './',
   resolve: {
@@ -42,7 +77,8 @@ export default defineConfig({
     ],
   },
   optimizeDeps: {
-    exclude: ['onnxruntime-web'],
+    // chessground is left unbundled in dev so the knight-arrow patch (a transform) applies to it.
+    exclude: ['onnxruntime-web', '@lichess-org/chessground'],
   },
   build: {
     rollupOptions: {

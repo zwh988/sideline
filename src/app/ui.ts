@@ -354,6 +354,8 @@ export class App {
   /** Bumped on every new game, so work for an old game is dropped. */
   private gameId = 0;
   private thinking = false;
+  /** The coach is choosing its reply in a plain game: the player may queue a premove. */
+  private waitingReply = false;
   private nav = new Navigation();
   private log = new RemarkLog();
   private voice = new Voice();
@@ -606,6 +608,7 @@ export class App {
             </div>
             <div class="review-buttons">
               <button id="review-next" class="primary">Next moment ›</button>
+              <button id="review-play" title="Start a new game against the coach from the position on the board">Play from here</button>
               <button id="review-exit">Back to game</button>
             </div>
           </div>
@@ -626,7 +629,7 @@ export class App {
         </aside>
       </main>`;
 
-    for (const id of ['board', 'promotion', 'bubble', 'bubble-box', 'mood', 'portrait', 'choices', 'status', 'moves', 'level', 'mode', 'color', 'takeback', 'hint', 'board-area', 'viewbar', 'viewtext', 'nav-start', 'nav-back', 'nav-forward', 'nav-live', 'back-to-game', 'cap-top', 'cap-bottom', 'board-note', 'ask', 'ask-menu', 'sideline', 'sideline-bar', 'chart', 'chart-wrap', 'sideline-arrows', 'sideline-undo', 'sideline-exit', 'history', 'history-open', 'history-close', 'history-note', 'history-list', 'rail-play', 'rail-settings', 'newgame', 'ng-level', 'ng-mode', 'plain', 'sound', 'ng-color', 'ng-cancel', 'ng-start', 'settings-screen', 'settings-close', 'review-bar', 'review-text', 'review-strip', 'review-dots', 'review-timeline', 'review-next', 'review-exit', 'import-open', 'backup', 'restore', 'restore-file', 'rail-puzzles', 'puzzles-screen', 'puzzles-close', 'puzzles-note', 'puzzles-list', 'puzzle-bar', 'puzzle-text', 'puzzle-skip', 'puzzle-exit', 'rail-openings', 'openings-screen', 'openings-close', 'openings-note', 'openings-list', 'openings-title', 'lesson-bar', 'lesson-text', 'lesson-exit']) {
+    for (const id of ['board', 'promotion', 'bubble', 'bubble-box', 'mood', 'portrait', 'choices', 'status', 'moves', 'level', 'mode', 'color', 'takeback', 'hint', 'board-area', 'viewbar', 'viewtext', 'nav-start', 'nav-back', 'nav-forward', 'nav-live', 'back-to-game', 'cap-top', 'cap-bottom', 'board-note', 'ask', 'ask-menu', 'sideline', 'sideline-bar', 'chart', 'chart-wrap', 'sideline-arrows', 'sideline-undo', 'sideline-exit', 'history', 'history-open', 'history-close', 'history-note', 'history-list', 'rail-play', 'rail-settings', 'newgame', 'ng-level', 'ng-mode', 'plain', 'sound', 'ng-color', 'ng-cancel', 'ng-start', 'settings-screen', 'settings-close', 'review-bar', 'review-text', 'review-strip', 'review-dots', 'review-timeline', 'review-next', 'review-play', 'review-exit', 'import-open', 'backup', 'restore', 'restore-file', 'rail-puzzles', 'puzzles-screen', 'puzzles-close', 'puzzles-note', 'puzzles-list', 'puzzle-bar', 'puzzle-text', 'puzzle-skip', 'puzzle-exit', 'rail-openings', 'openings-screen', 'openings-close', 'openings-note', 'openings-list', 'openings-title', 'lesson-bar', 'lesson-text', 'lesson-exit']) {
       this.el[id] = this.root.querySelector(`#${id}`)!;
     }
     const level = this.el.level as HTMLSelectElement;
@@ -725,6 +728,7 @@ export class App {
       this.importDialog.open();
     });
     this.el['review-exit'].addEventListener('click', () => void this.exitReview());
+    this.el['review-play'].addEventListener('click', () => void this.playFromReview());
     this.el['review-next'].addEventListener('click', () => this.gotoMoment((this.reviewing?.index ?? -1) + 1));
     this.el.backup.addEventListener('click', () => this.backup());
     this.el.restore.addEventListener('click', () => this.el['restore-file'].click());
@@ -770,7 +774,8 @@ export class App {
       coordinates: true,
       animation: { enabled: !matchMedia('(prefers-reduced-motion: reduce)').matches, duration: 200 },
       highlight: { lastMove: true, check: true },
-      premovable: { enabled: false },
+      // A move can be queued while the coach is choosing its reply (`waitingReply`); it plays as soon as the reply lands.
+      premovable: { enabled: true, showDests: true },
       draggable: { showGhost: true },
       movable: {
         free: false,
@@ -855,12 +860,15 @@ export class App {
     this.screenCoach();
   }
 
-  /** Starts a new game, or (with `resume`) carries on a saved one exactly where it stopped. */
-  /** Starts a game (from `fromFen` when given: a pasted FEN), or resumes a saved one. */
-  private async newGame(resume?: SavedGame, fromFen?: string): Promise<void> {
+  /**
+   * Starts a game (from `fromFen` when given: a pasted FEN; from `playOn`: a reviewed game's moves up to a
+   * position, the player keeping their side), or resumes a saved one exactly where it stopped.
+   */
+  private async newGame(resume?: SavedGame, fromFen?: string, playOn?: { startFen: string; moves: string[]; color: Color }): Promise<void> {
     this.parkPuzzle();
     this.endLesson();
     const id = ++this.gameId;
+    this.waitingReply = false;
     this.reviewing?.abort?.abort();
     this.reviewing = undefined;
     this.puzzling = undefined;
@@ -873,10 +881,12 @@ export class App {
     this.onSidelineClosed = undefined;
     // A pasted FEN or `?fen=` starts from a position, playing the side to move
     // (`?fen=` is for testing, and later for starting games from repertoire positions).
-    const startFen = resume?.startFen ?? fromFen ?? new URLSearchParams(location.search).get('fen') ?? undefined;
+    const startFen = resume?.startFen ?? playOn?.startFen ?? fromFen ?? new URLSearchParams(location.search).get('fen') ?? undefined;
     const color: Color = resume
       ? resume.playerColor
-      : startFen
+      : playOn
+        ? playOn.color
+        : startFen
         ? startFen.split(' ')[1] === 'b'
           ? 'black'
           : 'white'
@@ -896,6 +906,7 @@ export class App {
       game = new Game(color); // invalid FEN: normal start
     }
     if (resume) for (const uci of resume.moves) game.play(uci); // throws on a damaged record: the caller starts fresh
+    if (playOn) for (const uci of playOn.moves) game.play(uci);
     this.game = game;
     this.store.setCurrent(undefined); // until this game has a move, a reload starts fresh
     this.record = resume ?? {
@@ -949,11 +960,12 @@ export class App {
       return;
     }
     const side = color === 'white' ? 'White' : 'Black';
+    const start = playOn ? `Let's play on from here! You're ${side}` : `Let's play! You're ${side}`;
     if (this.game.isPlayerTurn) {
-      this.say({ kind: 'phase', text: `Let's play! You're ${side}, so you go first.`, mood: 'neutral', cue: 'start' });
+      this.say({ kind: 'phase', text: `${start}, so you go ${playOn ? 'next' : 'first'}.`, mood: 'neutral', cue: 'start' });
       await this.startPlayerTurn(id);
     } else {
-      this.say({ kind: 'phase', text: `Let's play! You're ${side}, so I'll start.`, mood: 'neutral', cue: 'start' });
+      this.say({ kind: 'phase', text: `${start}, so I'll ${playOn ? 'move' : 'start'}.`, mood: 'neutral', cue: 'start' });
       await this.opponentMove(id);
     }
   }
@@ -996,12 +1008,15 @@ export class App {
     const last = shown.lastMove;
     // Viewing the past: the board is read-only.
     const canMove = !this.reviewing && !nav.viewing && g.isPlayerTurn && !g.result.over && !this.thinking && (!this.puzzling || this.puzzling.phase === 'solving') && (!this.lesson || this.lesson.phase === 'quiz');
+    // While the coach picks its reply in a plain game, the player may queue a move (a premove).
+    const canPremove = !canMove && this.waitingReply && !this.reviewing && !nav.viewing && !this.puzzling && !this.lesson && !g.result.over;
+    if (!canMove && !canPremove) this.board.cancelPremove();
     this.board.set({
       fen: shown.fen,
       turnColor: shown.turn,
       check: shown.inCheck ? shown.turn : false,
       lastMove: last ? [last.from as Key, last.to as Key] : undefined,
-      movable: { color: canMove ? g.playerColor : undefined, dests: canMove ? (g.dests as Map<Key, Key[]>) : new Map() },
+      movable: { color: canMove || canPremove ? g.playerColor : undefined, dests: canMove ? (g.dests as Map<Key, Key[]>) : new Map() },
     });
     // Arrows from the remark said at a viewed position; back to the live ones after.
     if (nav.viewing) {
@@ -1577,6 +1592,7 @@ export class App {
     if (this.checkGameOver()) return;
 
     this.thinking = true;
+    this.waitingReply = true; // a premove may be queued from now on
     this.sync();
     this.status('Thinking…');
 
@@ -1591,6 +1607,12 @@ export class App {
       let choice: 'takeback' | 'play-on' | 'show' = 'play-on';
       const moment = remark.moment ? this.record?.moments.at(-1) : undefined;
       this.react(remark, fenBefore, moment);
+      // The coach stops the game (a takeback offer, a ghost line on the board): no move is queued past that.
+      if ((remark.offerTakeback && this.mode.takebacks) || this.demo) {
+        this.waitingReply = false;
+        this.board.cancelPremove();
+        this.board.set({ movable: { color: undefined, dests: new Map() } }); // not sync(): a ghost line may be playing
+      }
       if (remark.offerTakeback && this.mode.takebacks) {
         choice = await this.askTakeback();
         // "Show me": the coach plays its answer in a sideline; afterwards the choice is offered again.
@@ -1632,6 +1654,8 @@ export class App {
     this.sync();
     this.status('Thinking…');
 
+    this.waitingReply = true;
+    this.sync();
     const opponent = await this.opponent;
     const [uci] = await Promise.all([reply ?? opponent.chooseMove(this.game), sleep(MIN_THINK_MS)]);
     if (id !== this.gameId) return; // a new game started meanwhile
@@ -1641,10 +1665,16 @@ export class App {
     const lastMove = prev && prev.color === this.game.playerColor ? { san: prev.san, to: prev.to } : undefined;
     const move = this.played(this.game.play(uci));
     this.thinking = false;
+    const premoved = !!this.board.state.premovable.current;
     this.board.setAutoShapes([]);
     this.el['bubble-box'].classList.add('stale');
     this.sync();
+    this.waitingReply = false;
     if (this.checkGameOver()) return;
+    // A queued move plays at once (chessground checks it is legal now); the coach's thoughts on its own move
+    // and the new position are skipped, as the player has already moved.
+    if (premoved && this.board.playPremove()) return;
+    this.board.cancelPremove();
     await this.startPlayerTurn(id, `I played ${move.san}.${this.game.inCheck ? ' Check!' : ''} Your move.`, {
       fenBefore,
       uci,
@@ -1736,6 +1766,7 @@ export class App {
     this.parkPuzzle();
     this.endLesson();
     ++this.gameId; // drops whatever the live game was waiting for
+    this.waitingReply = false;
     this.puzzling = undefined;
     this.thinking = false;
     this.sideline = undefined;
@@ -1838,6 +1869,19 @@ export class App {
     if (this.sideline) this.exitSideline();
     const current = this.store.current();
     await this.newGame(current && current.moves.length ? current : undefined);
+  }
+
+  /**
+   * Review → a new game against the current coach from the position on the board: the reviewed game's moves up
+   * to there (so the move list and opening carry over), the player keeping their side. The reviewed game is unchanged.
+   */
+  private async playFromReview(): Promise<void> {
+    if (!this.reviewing) return;
+    const g = this.game;
+    const moves = g.moves.slice(0, this.nav.ply).map((m) => m.uci);
+    this.reviewing.abort?.abort();
+    if (this.sideline) this.exitSideline();
+    await this.newGame(undefined, undefined, { startFen: g.startFen, moves, color: g.playerColor });
   }
 
   /** The coach has asked its question at this position and the answer is not shown yet. */
@@ -1948,6 +1992,7 @@ export class App {
       : reviewBarText(r.index, r.moments.length, revealed, m);
     this.renderDots(r, !!busy);
     (this.el['review-next'] as HTMLButtonElement).disabled = !!busy || r.index >= r.moments.length - 1;
+    (this.el['review-play'] as HTMLButtonElement).disabled = new Chess(this.game.positionAt(this.nav.ply).fen).isGameOver();
     this.renderStrip();
     if (busy) {
       box.hidden = true;
@@ -2432,6 +2477,7 @@ export class App {
     const pz = this.puzzling;
     if (!pz) return;
     const id = ++this.gameId;
+    this.waitingReply = false;
     this.retryCleanup?.();
     const run = new PuzzleRun(p);
     Object.assign(pz, { run, line: [], attempt: { solved: false, misses: 0, hints: 0 }, hintStep: 0, phase: 'intro', recorded: false });
@@ -2720,6 +2766,7 @@ export class App {
     this.save(); // the game in progress stays as it is
     this.endLesson();
     ++this.gameId;
+    this.waitingReply = false;
     this.reviewing?.abort?.abort();
     this.reviewing = undefined;
     this.puzzling = pz;
@@ -3154,6 +3201,7 @@ export class App {
     if (this.sideline) this.exitSideline();
     this.endLesson();
     ++this.gameId;
+    this.waitingReply = false;
     const token = ++this.lessonToken;
     this.mode = OPENING;
     void this.showCoach(level);

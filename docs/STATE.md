@@ -1,6 +1,6 @@
 # Project state
 
-Last updated: 2026-11-29, after the import fixes: a pasted PGN without a result now shows up in Game review, and a pasted FEN starts a game from that position.
+Last updated: 2026-11-30, after the user's four reports: the review coach no longer goes quiet on an opponent's blunder that your next move punished, knight arrows draw as an L, premoves, and Play from here in Review.
 
 ## Summary
 
@@ -11,6 +11,7 @@ Roadmap phase 1 (coached game MVP) is about half done. You can play a full game 
 | Commit | What |
 |---|---|
 | (after phone test) | Phone layout fixes from the user's phone test: the coach row in Puzzles and Openings (tab and course page) keeps its scroll when a coach is picked and brings the chosen coach into view (`keepPickerScroll`; Puzzles now uses the shared `coachPicker`); 12px between the header and the coach; a bottom tab bar on phones instead of the ☰ menu (decision 55); 494 tests |
+| (four reports) | From the user's notes: (1) Review: an opponent's blunder folded into your reply's moment left its own move silent ("I didn't say anything" on a ?? move); it now gets a remark at its move, not counted as a moment (`answered` on the moment: "Bot played 3…Nf6, which allowed checkmate. You found the answer on your next move: Qxf7#."), and a blunder that allows mate says so instead of "910 pawns worse"; `REVIEW_VERSION` 6. (2) Arrows for a knight's move draw as an L (long leg first): chessground's `renderArrow` is patched by a Vite plugin (`knightArrows` in `vite.config.ts`, fails the build if chessground changes; chessground is excluded from dep pre-bundling so dev gets it too). (3) Premoves in a plain game: from your move until the coach's reply lands (`waitingReply`), a queued move plays at once; cancelled when the coach stops the game (takeback offer, ghost line), on viewing the past, and in Review, puzzles, lessons and sidelines. The coach's thoughts on its own move are skipped when a premove plays. (4) Review: Play from here starts a new game against the current coach with the reviewed game's moves up to the shown position, the player keeping their side. Checked in the browser (test PGN 1.e4 e5 2.Bc4 Nc6 3.Qh5 Nf6 4.Qxf7#; e4 then Nf3 premoved; two L arrows); 502 tests |
 | (import fixes) | Game import: a pasted PGN with no result (no headers, or `*`) was saved but Game review hid it (`reviewableGames` kept finished games only); imported games are now listed finished or not, the card's chip says "no result". Games from Chess.com/Lichess that can't be read are counted in the dialog instead of dropped silently; the Analyse button says "Say which side you were first" when no side is known. Pasting a FEN (decision 59) starts a game from it; 506 tests |
 | `1edfd35` | Scaffold: Vite + TypeScript + chess.js |
 | `1bf22ac` | Feasibility test 1: Stockfish WASM |

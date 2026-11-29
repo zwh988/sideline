@@ -148,8 +148,19 @@ export function momentWords(m: Moment, ply: number, ctx: WordsContext): { text: 
       break;
     }
     case 'their-blunder': {
-      sentences.push(`${cap(opp)} played ${label}, which the engine rates about ${pawns(m.lossCp ?? 0)} pawns worse than ${m.better ? sans(m.fen, [m.better]) : 'the best move'}.`);
-      if (m.line?.length) {
+      const allowsMate = !!m.line?.length && endsInMate(fenAfter, m.line);
+      sentences.push(
+        allowsMate
+          ? `${cap(opp)} played ${label}, which allowed checkmate.`
+          : `${cap(opp)} played ${label}, which the engine rates about ${pawns(m.lossCp ?? 0)} pawns worse than ${m.better ? sans(m.fen, [m.better]) : 'the best move'}.`,
+      );
+      if (m.answered && m.line?.length) {
+        sentences.push(
+          m.answered === 'found'
+            ? `You found the answer on your next move: ${sans(fenAfter, m.line)}${allowsMate ? '' : wins(fenAfter, m.line)}.`
+            : `The answer was ${sans(fenAfter, m.line)}${allowsMate ? '' : wins(fenAfter, m.line)}. Your next move is the moment to look at.`,
+        );
+      } else if (m.line?.length) {
         sentences.push(`You could have punished it with ${sans(fenAfter, m.line)}${wins(fenAfter, m.line)}.`);
         const c = concepts(fenAfter, m.line);
         sentences.push(...c.texts);

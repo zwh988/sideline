@@ -124,6 +124,9 @@ cg-board square.selected { background-color: ${h.selected}; }
 cg-board square.move-dest { background: radial-gradient(${h.moveDot} 19%, transparent 20%); }
 cg-board square.oc.move-dest { background: radial-gradient(transparent 79%, ${h.moveDot} 80%); }
 cg-board square.move-dest:hover { background: ${h.moveDot}; }
+cg-board square.premove-dest { background: radial-gradient(rgba(70, 90, 160, 0.55) 19%, transparent 20%); }
+cg-board square.oc.premove-dest { background: radial-gradient(transparent 79%, rgba(70, 90, 160, 0.55) 80%); }
+cg-board square.current-premove { background-color: rgba(70, 90, 160, 0.5); }
 cg-board square.check { background: radial-gradient(ellipse at center, ${h.check} 0%, transparent 75%); }
 ${pieces}`;
 

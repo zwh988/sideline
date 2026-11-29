@@ -1407,6 +1407,9 @@ button.primary {
   grid-template-columns: 1.4fr 1fr;
   gap: 6px;
 }
+#review-bar .review-buttons {
+  grid-template-columns: 1.3fr 1fr 1fr;
+}
 
 /* The board and its promotion picker: the picker covers the board only */
 .board-stack {
