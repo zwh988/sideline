@@ -2867,16 +2867,27 @@ export class App {
 
     const metas = new Map<string, HTMLElement>();
     const boards = new Map<string, HTMLElement>();
-    for (const side of CATALOG) {
+    // Three levels, each its own look (user's pick, Nov 29): the side as a big header with its king,
+    // each first move in a box with the coach's accent bar, a reply sub-group under a muted label and a divider.
+    CATALOG.forEach((side, si) => {
+      const sec = document.createElement('section');
+      sec.className = 'o-sidebox';
       const h = document.createElement('h3');
       h.className = 'o-side';
-      h.textContent = side.title;
-      focus.append(h);
+      const king = document.createElement('img');
+      king.alt = '';
+      king.src = this.pieceUrl(si === 0 ? 'wK' : 'bK');
+      h.append(king, side.title);
+      sec.append(h);
+      focus.append(sec);
       for (const g of side.groups) {
+        const gbox = document.createElement('div');
+        gbox.className = 'o-groupbox';
+        sec.append(gbox);
         const gh = document.createElement('h4');
         gh.className = 'o-group';
         gh.textContent = g.title;
-        focus.append(gh);
+        gbox.append(gh);
         for (const row of g.rows) {
           if (row.label) {
             const p = document.createElement('p');
@@ -2887,7 +2898,7 @@ export class App {
               n.textContent = ` ${row.note}`;
               p.append(n);
             }
-            focus.append(p);
+            gbox.append(p);
           }
           const grid = document.createElement('div');
           grid.className = 'o-cards';
@@ -2912,10 +2923,10 @@ export class App {
             boards.set(c.id, board);
             grid.append(b);
           }
-          focus.append(grid);
+          gbox.append(grid);
         }
       }
-    }
+    });
 
     const cur = this.openingProgress.current;
     const parts: HTMLElement[] = [];
