@@ -33,6 +33,7 @@ describe('review helpers', () => {
     expect(reviewBarText(0, 2, true, mistake)).toBe('Moment 1 of 2 · mistake');
     expect(reviewBarText(0, 2, true, { ...mistake, lossCp: 640 })).toBe('Moment 1 of 2 · mistake · about 6.4 pawns');
     expect(reviewBarText(-1, 2, false)).toBe('2 moments found');
+    expect(reviewBarText(0, 2, true, { ...mistake, kind: 'their-blunder', lossCp: 100050 })).toBe('Moment 1 of 2 · their mistake · allows mate');
     expect(reviewBarText(-1, 0, false)).toBe('No moments found in this game.');
   });
 

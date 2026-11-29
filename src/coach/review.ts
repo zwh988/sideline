@@ -65,7 +65,7 @@ export function reviewCoachLevel(base: Level): Level {
 export const MAX_MOMENTS = 40;
 export const CURVE_CAP = 1000;
 /** Raised when the moment-finding changes, so saved games are analysed again the next time they are opened. */
-export const REVIEW_VERSION = 6;
+export const REVIEW_VERSION = 7;
 const MATE_CP = 90000;
 
 type Draft = Moment & { ply: number };
@@ -223,19 +223,16 @@ export async function reviewGame(
   }
   if (opts.signal?.aborted) return undefined;
 
-  // Their blunder and my answer to it are one moment: the answer says what was available. The blunder still
-  // gets a short remark at its own move (not counted as a moment), so stepping to it doesn't find the coach silent.
-  const folded: Draft[] = [];
-  const kept = drafts.filter((d) => {
-    if (d.kind !== 'their-blunder') return true;
+  // Their blunder and my answer to it are two moments: the blunder (what it allowed, and that the next move is
+  // where to look) and the answer (found, or what was available).
+  for (const d of drafts) {
+    if (d.kind !== 'their-blunder') continue;
     const reply = drafts.find((r) => r.ply === d.ply + 1 && (r.kind === 'found-tactic' || r.kind === 'missed-tactic' || r.kind === 'mistake'));
-    if (reply) {
-      reply.prompted = true;
-      folded.push({ ...d, answered: reply.kind === 'found-tactic' ? 'found' : 'missed' });
-    }
-    return !reply;
-  });
-  const chosen = [...kept].sort((a, b) => (score.get(b) ?? 0) - (score.get(a) ?? 0)).slice(0, MAX_MOMENTS).sort((a, b) => a.ply - b.ply);
+    if (!reply) continue;
+    reply.prompted = true;
+    d.answered = reply.kind === 'found-tactic' ? 'found' : 'missed';
+  }
+  const chosen = [...drafts].sort((a, b) => (score.get(b) ?? 0) - (score.get(a) ?? 0)).slice(0, MAX_MOMENTS).sort((a, b) => a.ply - b.ply);
 
   const seen = new Set<NoteConcept>();
   const out: ReviewedGame = { remarks: [], moments: [], curve: evals.map((e, k) => curveValue(fens[k], e)), labels };
@@ -253,13 +250,6 @@ export async function reviewGame(
     out.remarks.push({ ply, remark });
     out.moments.push({ ...moment, ply, text: words.text });
   }
-  for (const d of folded) {
-    const { ply, ...moment } = d;
-    // A copy of the habits said: the reply's moment, not this note, says the habit.
-    const words = momentWords(moment, ply, { startFen: game.startFen, me, opponent: game.opponent, seen: new Set(seen) });
-    out.remarks.push({ ply, remark: { kind: 'narration', text: words.text, mood: 'thinking', moment, cue: cueForMoment(moment.kind, moment.lossCp) } });
-  }
-  out.remarks.sort((a, b) => a.ply - b.ply);
   return out;
 }
 

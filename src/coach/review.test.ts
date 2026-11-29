@@ -62,11 +62,13 @@ describe('reviewGame: every pattern, both sides, at any level', () => {
     expect(r!.remarks[0].remark.offerTakeback).toBeUndefined();
   });
 
-  it('as Black the same game: the opponent gave something away, and Nxd4 found it (one moment, not two)', async () => {
+  it('as Black the same game: the opponent gave something away (a moment), and Nxd4 found it (another)', async () => {
     const r = await reviewGame(new FakeAnalyst(SCOTCH_SCRIPT) as unknown as Analyst, asGame(BAD_MOVE_PGN, 'black'), {});
-    expect(r?.moments).toHaveLength(1);
-    expect(r!.moments[0]).toMatchObject({ kind: 'found-tactic', played: 'c6d4', ply: 10, prompted: true });
-    expect(r!.moments[0].text).toMatch(/^Good find: 5…Nxd4\. Your opponent had just given something away\. It wins a queen for a knight\./);
+    expect(r?.moments).toHaveLength(2);
+    expect(r!.moments[0]).toMatchObject({ kind: 'their-blunder', played: 'f1c4', ply: 9, answered: 'found' });
+    expect(r!.moments[0].text).toContain('You found the answer on your next move: Nxd4');
+    expect(r!.moments[1]).toMatchObject({ kind: 'found-tactic', played: 'c6d4', ply: 10, prompted: true });
+    expect(r!.moments[1].text).toMatch(/^Good find: 5…Nxd4\. Your opponent had just given something away\. It wins a queen for a knight\./);
   });
 
   it('finds the tactic the player found, in a game that starts from a position', async () => {

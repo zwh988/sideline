@@ -37,6 +37,9 @@ export function playedSan(m: SavedMoment): string | undefined {
   }
 }
 
+/** A loss this big (centipawns) only comes from a mate score: mates are scored about 90000. */
+const MATE_LOSS_CP = 50000;
+
 /** The pawns a moment cost, as the engine rates it ("3.2"), or undefined when it is small or not a cost. */
 export function costText(m: SavedMoment): string | undefined {
   return m.lossCp !== undefined && m.lossCp >= 100 ? (m.lossCp / 100).toFixed(1) : undefined;
@@ -61,7 +64,10 @@ export function reviewBarText(index: number, total: number, revealed: boolean, m
   if (!total) return 'No moments found in this game.';
   if (index < 0) return `${total} moment${total === 1 ? '' : 's'} found`;
   const cost = revealed && m ? costText(m) : undefined;
-  return `Moment ${index + 1} of ${total}${revealed && m ? ` · ${kindLabel(m)}${cost ? ` · about ${cost} pawns` : ''}` : ''}`;
+  // A mate in the engine's score is not a pawn count ("about 1000.5 pawns").
+  const mate = !!m && (m.lossCp ?? 0) >= MATE_LOSS_CP;
+  const costWords = mate ? (m!.kind === 'missed-tactic' ? ' · missed mate' : ' · allows mate') : cost ? ` · about ${cost} pawns` : '';
+  return `Moment ${index + 1} of ${total}${revealed && m ? ` · ${kindLabel(m)}${costWords}` : ''}`;
 }
 
 /** The labels ("14.Bc4") of the moves of a game, by ply. */
