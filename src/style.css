@@ -2312,6 +2312,71 @@ button.primary {
   font-size: var(--fs-sm);
 }
 
+/* The tab's three levels (user's pick, Nov 29): side header with its king and an accent underline; each
+   first move in a box with the coach's accent bar; a reply sub-group as a muted label over a divider. */
+.o-sidebox {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-3);
+  margin-top: var(--sp-3);
+}
+
+.o-sidebox .o-side {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 0;
+  padding-bottom: var(--sp-2);
+  font-size: var(--fs-xl);
+  font-weight: 800;
+  border-bottom: 2px solid color-mix(in srgb, var(--coach-accent) 55%, var(--border));
+}
+
+.o-side img {
+  width: 36px;
+  height: 36px;
+  padding: 3px;
+  border-radius: 50%;
+  background: var(--board-light);
+}
+
+.o-groupbox {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-2);
+  padding: var(--sp-3);
+  border: 1px solid var(--border);
+  border-left: 4px solid var(--coach-accent);
+  border-radius: var(--r-md);
+  background: var(--bg);
+}
+
+.o-groupbox .o-group {
+  margin: 0;
+  font-size: var(--fs-lg);
+  color: var(--text);
+}
+
+.o-groupbox .o-row-label {
+  margin-top: var(--sp-1);
+  padding-top: var(--sp-2);
+  border-top: 1px dashed var(--border);
+  font-size: var(--fs-sm);
+  font-weight: 800;
+  color: var(--muted);
+}
+
+/* No small caps: they would turn "1…e5" into "1…E5". */
+.o-groupbox .o-row-label span {
+  display: block;
+  margin-top: 2px;
+  font-weight: 400;
+}
+
+.o-groupbox .o-cards {
+  grid-template-columns: repeat(auto-fill, minmax(210px, 1fr));
+}
+
 .o-cards {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
