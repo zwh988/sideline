@@ -45,6 +45,11 @@ export function costText(m: SavedMoment): string | undefined {
   return m.lossCp !== undefined && m.lossCp >= 100 ? (m.lossCp / 100).toFixed(1) : undefined;
 }
 
+/** Whether a moment opens with the question; when the player already punished the opponent's mistake, it just says so. */
+export function askFirst(m: SavedMoment): boolean {
+  return !(m.prompted && m.kind === 'found-tactic');
+}
+
 /**
  * What the coach says at the position before the moment. No verdict and no
  * question about thoughts: the player looks at the position, tries a move in a
@@ -56,6 +61,16 @@ export function reviewPrompt(game: SavedGame, m: SavedMoment): string {
   const label = plyLabel(game.startFen, m.ply, san);
   const theirs = m.kind === 'their-tactic' || m.kind === 'their-blunder';
   const who = theirs ? (game.imported ? (game.playerColor === 'white' ? game.imported.black : game.imported.white) : undefined) ?? 'your opponent' : 'you';
+  // After the opponent's mistake: the question is what to play now (a found answer is not asked, see `askFirst`).
+  if (m.prompted && m.blunder) {
+    try {
+      const theirSan = new Chess(m.blunder.fen).move({ from: m.blunder.played.slice(0, 2), to: m.blunder.played.slice(2, 4), promotion: m.blunder.played[4] }).san;
+      const opp = (game.imported ? (game.playerColor === 'white' ? game.imported.black : game.imported.white) : undefined) ?? 'Your opponent';
+      return `${opp} just played ${plyLabel(game.startFen, m.ply - 1, theirSan)}, a mistake. What should you play now? Try your idea in a sideline, or tap What happened?`;
+    } catch {
+      // fall through to the usual question
+    }
+  }
   return `Here ${who} played ${label}. Look at the position first: what would you do? Try your idea in a sideline, or tap What happened?`;
 }
 

@@ -82,6 +82,8 @@ export interface Moment {
   beyond?: boolean;
   /** Review: the opponent's move just before was itself a mistake the engine confirms. */
   prompted?: boolean;
+  /** Review, with `prompted`: the opponent's move that gave the chance (UCI) and the position before it. */
+  blunder?: { fen: string; played: string };
   /**
    * Review, `their-blunder` only: the player's next move is its own moment (the blunder is folded into it);
    * `found` when that move punished it.

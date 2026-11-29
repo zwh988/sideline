@@ -430,5 +430,13 @@ LLM-drafted at writing time per course and coach (deeper for Moss and Ardea), e.
 ### ⬜ 6.5 Openings in games (to discuss with the user first)
 Proposed, not agreed: in a live game, when the opponent leaves a course you've learned, the coach asks "They've left the book: which principle applies?"; in Review a moment "left your repertoire" ("you played 4.Bc4, your course plays 4.Ng5"); suggestions from the openings met in your games (1.7b data: "you faced the Caro-Kann in 9 of your last 20 games").
 
+### ⬜ 6.6 Courses taught through the sideline tree (design with the user first)
+The user's idea (Nov 30): our edge over step-by-step courses (Lichess-style "play the next move") is the sideline screen. Teach a course **as one big tree in the Lines chart** instead of one line per lesson: the course's main line, the common replies at the coach's rating (with shares) and the traps as branches, explored freely, the coach wording every move (`lineexplain.ts`, `opening-words.ts`) and the chart showing when you leave the course. Start the next chat by designing it (no code first), then split into build tasks. Questions to settle:
+- What the player sees first: the whole tree, or a path that opens branch by branch? Who picks the next branch (the player, or the coach by share)?
+- How 6.2b's rules carry over: the player sets the pace, the goal before the question, a reason for a wrong move, the player plays the course move themselves.
+- How the course moves show apart from engine lanes (Best/Great/Good/Other): a course move that isn't the engine's top move, a trap line, a reply below the share cut.
+- What "learned" means in a tree (a node answered? a branch walked to its end?) and how it feeds Drill (6.3) cards; whether the course page and lesson mode (`OPENING`) stay, change or go.
+- Phone: a big tree in the side column under the board.
+
 ## Phase 7: Higher levels
 - ⬜ 7.1 Levels 4–6 content and patterns, with input from stronger players.

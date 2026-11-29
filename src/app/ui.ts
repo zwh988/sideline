@@ -19,7 +19,7 @@ import { LANE_NAME, LANES, LineTree, badgeOf, isCommon, verdictOf, type LineNode
 import { gameToPgn } from './pgn';
 import { ImportDialog } from './import-dialog';
 import { GameStore, newGameId, type SavedGame, type SavedMoment } from './store';
-import { gameStats, kindLabel, momentDot, momentUniverses, needsAnalysis, reviewableGames, type SideStats, type Universe, reviewBarText, reviewIntro, reviewPrompt, sortedMoments, mergeAnalysis, moveLabels, performanceLine, pinRows } from './review';
+import { gameStats, kindLabel, momentDot, momentUniverses, needsAnalysis, reviewableGames, type SideStats, type Universe, askFirst, reviewBarText, reviewIntro, reviewPrompt, sortedMoments, mergeAnalysis, moveLabels, performanceLine, pinRows } from './review';
 import { REVIEW_VERSION, reviewCoachLevel, reviewGame } from '../coach/review';
 import { Game, resultOf, type Color } from './game';
 import { LEVELS, levelInfo, levelLabel, type Level } from './levels';
@@ -1327,12 +1327,14 @@ export class App {
       this.setMood('thinking');
       return;
     }
-    const entries = nav.viewing ? this.log.at(nav.ply) : this.log.recent(nav.live);
+    // In Review every move, the last one too, shows only what was said at it.
+    const oneMove = nav.viewing || !!this.reviewing;
+    const entries = oneMove ? this.log.at(nav.ply) : this.log.recent(nav.live);
     bubble.replaceChildren();
     if (!entries.length) {
       const p = document.createElement('p');
       p.className = 'entry none';
-      p.textContent = nav.viewing ? 'I didn’t say anything at this move.' : '';
+      p.textContent = oneMove && nav.ply > 0 ? 'I didn’t say anything at this move.' : '';
       bubble.append(p);
     }
     entries.forEach((e, i) => {
@@ -1959,6 +1961,7 @@ export class App {
     if (!r || this.sideline || !r.moments.length) return;
     r.index = Math.min(Math.max(index, 0), r.moments.length - 1);
     const m = r.moments[r.index];
+    if (!askFirst(m)) return this.revealMoment(); // already found: no question, the coach says so
     r.say = { ply: m.ply - 1, text: reviewPrompt(this.record!, m), offerAnswer: true };
     this.navigate(() => this.nav.goTo(m.ply - 1));
   }

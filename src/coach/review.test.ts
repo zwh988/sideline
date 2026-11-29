@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { BAD_MOVE_PGN, FORK_FEN, FORK_PGN, OPERA_ANNOTATED, SCOTCH_FEN } from '../app/import-fixtures';
 import { parseGame } from '../app/pgnimport';
 import { Analyst, type PositionEval } from './analyst';
-import { reviewGame } from './review';
+import { momentBudget, reviewGame } from './review';
 
 type Script = Record<string, { cp: number; pv?: string[] }>;
 
@@ -44,6 +44,15 @@ const asGame = (pgn: string, playerColor: 'white' | 'black') => {
   return { startFen: g.startFen, moves: g.moves.map((m) => m.uci), playerColor };
 };
 
+describe('momentBudget', () => {
+  it('gives about one moment per five of the player’s moves, 3 to 10', () => {
+    expect(momentBudget(4)).toBe(3);
+    expect(momentBudget(20)).toBe(4);
+    expect(momentBudget(40)).toBe(8);
+    expect(momentBudget(90)).toBe(10);
+  });
+});
+
 describe('reviewGame: every pattern, both sides, at any level', () => {
   it('finds the mistake in a game with a bad move (5.Bc4?? loses the queen to Nxd4), in the past tense', async () => {
     const r = await reviewGame(new FakeAnalyst(SCOTCH_SCRIPT) as unknown as Analyst, asGame(BAD_MOVE_PGN, 'white'), {});
@@ -62,13 +71,16 @@ describe('reviewGame: every pattern, both sides, at any level', () => {
     expect(r!.remarks[0].remark.offerTakeback).toBeUndefined();
   });
 
-  it('as Black the same game: the opponent gave something away (a moment), and Nxd4 found it (another)', async () => {
+  it('as Black the same game: the opponent gave something away and Nxd4 found it: one moment, saying so', async () => {
     const r = await reviewGame(new FakeAnalyst(SCOTCH_SCRIPT) as unknown as Analyst, asGame(BAD_MOVE_PGN, 'black'), {});
-    expect(r?.moments).toHaveLength(2);
-    expect(r!.moments[0]).toMatchObject({ kind: 'their-blunder', played: 'f1c4', ply: 9, answered: 'found' });
-    expect(r!.moments[0].text).toContain('You found the answer on your next move: Nxd4');
-    expect(r!.moments[1]).toMatchObject({ kind: 'found-tactic', played: 'c6d4', ply: 10, prompted: true });
-    expect(r!.moments[1].text).toMatch(/^Good find: 5…Nxd4\. Your opponent had just given something away\. It wins a queen for a knight\./);
+    expect(r?.moments).toHaveLength(1);
+    expect(r!.moments[0]).toMatchObject({ kind: 'found-tactic', played: 'c6d4', ply: 10, prompted: true, blunder: { fen: SCOTCH_FEN, played: 'f1c4' } });
+    expect(r!.moments[0].text).toMatch(/^Your opponent’s 5\.Bc4 was a mistake, and you found the answer: 5…Nxd4\. It wins a queen for a knight\./);
+    // The blunder's own move still has words (not a moment).
+    const at9 = r!.remarks.filter((x) => x.ply === 9);
+    expect(at9).toHaveLength(1);
+    expect(at9[0].remark.moment).toMatchObject({ kind: 'their-blunder', answered: 'found' });
+    expect(at9[0].remark.text).toContain('You found the answer on your next move: Nxd4');
   });
 
   it('finds the tactic the player found, in a game that starts from a position', async () => {

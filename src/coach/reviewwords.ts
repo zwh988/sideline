@@ -96,7 +96,18 @@ export function momentWords(m: Moment, ply: number, ctx: WordsContext): { text: 
   const beyond = () => {
     if (m.beyond) sentences.push('This idea is a little beyond the patterns your level usually trains, but it was there.');
   };
-  const slip = m.prompted ? `After ${opp === 'your opponent' ? 'their' : `${opp}'s`} mistake, you` : 'You';
+  const poss = opp === 'your opponent' ? 'your opponent’s' : `${opp}'s`;
+  /** The opponent's move that gave the chance, "3…Nf6", when the moment knows it. */
+  const blunderLabel = (() => {
+    if (!m.blunder) return undefined;
+    try {
+      const san = new Chess(m.blunder.fen).move({ from: m.blunder.played.slice(0, 2), to: m.blunder.played.slice(2, 4), promotion: m.blunder.played[4] }).san;
+      return plyLabel(ctx.startFen, ply - 1, san);
+    } catch {
+      return undefined;
+    }
+  })();
+  const slip = m.prompted ? (blunderLabel ? `After ${poss} ${blunderLabel}, a mistake, you` : `After ${opp === 'your opponent' ? 'their' : `${opp}'s`} mistake, you`) : 'You';
 
   switch (m.kind) {
     case 'mistake': {
@@ -132,7 +143,12 @@ export function momentWords(m: Moment, ply: number, ctx: WordsContext): { text: 
     }
     case 'found-tactic': {
       const line = m.line ?? [m.played];
-      sentences.push(`Good find: ${label}.${m.prompted ? ' Your opponent had just given something away.' : ''}${itWins(m.fen, line)}${runs(m.fen, line)}`);
+      if (m.prompted && blunderLabel) {
+        const mates = endsInMate(m.fen, line);
+        sentences.push(`${cap(poss)} ${blunderLabel} ${mates ? 'allowed checkmate' : 'was a mistake'}, and you found the answer: ${label}.${mates ? '' : itWins(m.fen, line)}${runs(m.fen, line)}`);
+      } else {
+        sentences.push(`Good find: ${label}.${m.prompted ? ' Your opponent had just given something away.' : ''}${itWins(m.fen, line)}${runs(m.fen, line)}`);
+      }
       const c = concepts(m.fen, line, undefined);
       sentences.push(...c.texts);
       habit(c.first);

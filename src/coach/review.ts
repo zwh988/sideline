@@ -61,11 +61,17 @@ export const REVIEW_DEPTH = { maxPlies: 6, minGain: 1, mistakeCp: 100 };
 export function reviewCoachLevel(base: Level): Level {
   return { ...base, maxPlies: TACTIC_PLIES, minGain: REVIEW_DEPTH.minGain, mistakeCp: REVIEW_DEPTH.mistakeCp, motifs: LEVELS[LEVELS.length - 1].motifs };
 }
-/** Moments kept per game, most costly first: in practice every moment the analysis flags. */
-export const MAX_MOMENTS = 40;
+/** Moments kept per game, most costly first: about one per this many of the player's moves, within the bounds below. */
+export const MOVES_PER_MOMENT = 5;
+export const MIN_MOMENTS = 3;
+export const MAX_MOMENTS = 10;
+/** How many moments a game gets for the player's `myMoves` moves (a 40-move game: 8). */
+export function momentBudget(myMoves: number): number {
+  return Math.min(MAX_MOMENTS, Math.max(MIN_MOMENTS, Math.round(myMoves / MOVES_PER_MOMENT)));
+}
 export const CURVE_CAP = 1000;
 /** Raised when the moment-finding changes, so saved games are analysed again the next time they are opened. */
-export const REVIEW_VERSION = 7;
+export const REVIEW_VERSION = 8;
 const MATE_CP = 90000;
 
 type Draft = Moment & { ply: number };
@@ -223,22 +229,36 @@ export async function reviewGame(
   }
   if (opts.signal?.aborted) return undefined;
 
-  // Their blunder and my answer to it are two moments: the blunder (what it allowed, and that the next move is
-  // where to look) and the answer (found, or what was available).
+  // Their blunder and my answer to it are one moment, asked at the position the blunder left: the answer's
+  // moment carries the blunder. The blunder still gets words at its own move (not a moment), so stepping onto
+  // it doesn't find the coach silent.
+  const folded = new Set<Draft>();
   for (const d of drafts) {
     if (d.kind !== 'their-blunder') continue;
     const reply = drafts.find((r) => r.ply === d.ply + 1 && (r.kind === 'found-tactic' || r.kind === 'missed-tactic' || r.kind === 'mistake'));
     if (!reply) continue;
     reply.prompted = true;
+    reply.blunder = { fen: d.fen, played: d.played };
     d.answered = reply.kind === 'found-tactic' ? 'found' : 'missed';
+    folded.add(d);
   }
-  const chosen = [...drafts].sort((a, b) => (score.get(b) ?? 0) - (score.get(a) ?? 0)).slice(0, MAX_MOMENTS).sort((a, b) => a.ply - b.ply);
+  // A budget, so moments stay worth stopping for: the costliest, about one per MOVES_PER_MOMENT of the player's moves.
+  const myMoves = fens.slice(0, n).filter((f) => f.split(' ')[1] === me).length;
+  const ranked = drafts.filter((d) => !folded.has(d)).sort((a, b) => (score.get(b) ?? 0) - (score.get(a) ?? 0));
+  const chosen = new Set(ranked.slice(0, momentBudget(myMoves)));
 
   const seen = new Set<NoteConcept>();
   const out: ReviewedGame = { remarks: [], moments: [], curve: evals.map((e, k) => curveValue(fens[k], e)), labels };
-  for (const d of chosen) {
+  for (const d of [...drafts].sort((a, b) => a.ply - b.ply)) {
     const { ply, ...moment } = d;
-    const words = momentWords(moment, ply, { startFen: game.startFen, me, opponent: game.opponent, seen });
+    const isMoment = chosen.has(d);
+    // Words outside the budget don't use up a habit sentence a moment could say.
+    const words = momentWords(moment, ply, { startFen: game.startFen, me, opponent: game.opponent, seen: isMoment ? seen : new Set(seen) });
+    if (!isMoment) {
+      // Said when the player steps onto the move: no dot, no stop for Next moment, no phrase.
+      out.remarks.push({ ply, remark: { kind: 'narration', text: words.text, mood: 'thinking', moment } });
+      continue;
+    }
     const remark: Remark = {
       kind: moment.kind === 'mistake' ? 'mistake' : moment.kind === 'missed-tactic' ? 'missed-tactic' : moment.kind === 'found-tactic' ? 'praise' : 'narration',
       text: words.text,
