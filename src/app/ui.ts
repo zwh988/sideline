@@ -713,7 +713,7 @@ export class App {
       const pick = (e.target as HTMLElement).closest<HTMLButtonElement>('button[data-pick]');
       if (pick) {
         this.puzzlePick = Number(pick.dataset.pick);
-        this.renderPuzzlesScreen();
+        this.keepPickerScroll(this.el['puzzles-list'], () => this.renderPuzzlesScreen());
         this.screenCoach();
         return;
       }
@@ -2296,23 +2296,7 @@ export class App {
     const chosen = levelInfo(this.puzzlePick || mine);
     const face = coachFace;
 
-    const picker = document.createElement('div');
-    picker.className = 'p-picker';
-    picker.setAttribute('role', 'group');
-    picker.setAttribute('aria-label', 'Coaches');
-    for (const l of LEVELS) {
-      const b = document.createElement('button');
-      b.type = 'button';
-      b.className = 'p-pick';
-      b.dataset.pick = String(l.level);
-      b.setAttribute('aria-pressed', String(l.level === chosen.level));
-      b.setAttribute('aria-label', `${l.coach.name}, about ${l.shownRating}${l.level === mine ? ', your coach' : ''}`);
-      const name = document.createElement('span');
-      name.className = 'p-pick-name';
-      setCoachName(name, l, l.level === mine ? ' ★' : '');
-      b.append(face(l, 'sm'), name);
-      picker.append(b);
-    }
+    const picker = this.coachPicker(chosen, mine, 'pick');
 
     const focus = document.createElement('section');
     focus.className = 'p-focus';
@@ -2798,6 +2782,29 @@ export class App {
     return picker;
   }
 
+  /**
+   * A tab rebuilds its coach row when a coach is picked, which would scroll the row back to the start (the user,
+   * on a phone): keep the row where it was and bring the chosen coach fully into view.
+   */
+  private keepPickerScroll(box: HTMLElement, render: () => void | Promise<void>): void {
+    const left = box.querySelector<HTMLElement>('.p-picker')?.scrollLeft ?? 0;
+    const done = render();
+    if (done) return void done.then(() => this.restorePicker(box, left));
+    this.restorePicker(box, left);
+  }
+
+  private restorePicker(box: HTMLElement, left: number): void {
+    const row = box.querySelector<HTMLElement>('.p-picker');
+    if (!row) return;
+    row.scrollLeft = left;
+    const on = row.querySelector<HTMLElement>('[aria-pressed="true"]');
+    if (!on) return;
+    const r = row.getBoundingClientRect();
+    const b = on.getBoundingClientRect();
+    if (b.left < r.left) row.scrollLeft -= r.left - b.left + 8;
+    else if (b.right > r.right) row.scrollLeft += b.right - r.right + 8;
+  }
+
   /** A panel in a coach's accent, without switching the page's theme. */
   private tinted(el: HTMLElement, l: Level): HTMLElement {
     void fetchTheme(l.theme).then((t) => {
@@ -2822,9 +2829,9 @@ export class App {
     return bar;
   }
 
-  private renderOpeningsScreen(): void {
+  private renderOpeningsScreen(): void | Promise<void> {
     this.el['openings-note'].textContent = '';
-    if (this.openingView) return void this.renderCoursePage(this.openingView);
+    if (this.openingView) return this.renderCoursePage(this.openingView);
     this.el['openings-title'].textContent = 'Openings';
     this.el['openings-close'].textContent = 'Back to play';
     const box = this.el['openings-list'];
@@ -3049,7 +3056,7 @@ export class App {
     const pick = t.closest<HTMLElement>('[data-opick]');
     if (pick) {
       this.openingPick = Number(pick.dataset.opick);
-      this.renderOpeningsScreen();
+      this.keepPickerScroll(this.el['openings-list'], () => this.renderOpeningsScreen());
       return this.screenCoach();
     }
     if (t.closest('[data-ocontinue]')) return void this.continueLesson();

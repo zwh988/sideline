@@ -399,8 +399,8 @@ body {
     flex-direction: column;
     align-items: stretch;
     gap: 6px;
-    padding: 0 0 12px;
-    --board: clamp(200px, calc(100dvh - 490px), 100vw);
+    padding: 12px 0; /* room under the header, as wide as the side margins (the user, Nov 29) */
+    --board: clamp(200px, calc(100dvh - 502px), 100vw);
   }
 
   /* The wrappers disappear so that each piece can be ordered on its own. */
