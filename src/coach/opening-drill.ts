@@ -8,9 +8,7 @@
 // Pure logic over the course file; the scheduler is app/practice.ts, the
 // screen is in ui.ts (it reuses the lesson's walk).
 import type { CourseNode, CourseTree } from './opening-tree';
-import type { IdeaTag } from './opening-ideas';
 import { childrenAt, pathKey, shareAt, type LessonStep } from './opening-lesson';
-import { rankTags } from './opening-words';
 
 /** The scheduler id of a learned move's card. */
 export const openingCardId = (course: string, key: string): string => `opening:${course}:${key}`;
@@ -108,53 +106,4 @@ export function deckKeys(learned: Record<string, { node: number }>, tier: number
   return Object.entries(learned)
     .filter(([, m]) => m.node <= tier)
     .map(([k]) => k);
-}
-
-// --- "Why this move?" ------------------------------------------------------
-// Choices worded per kind of idea tag. The wrong choices are only kinds whose sentence is exactly what the board
-// code checks (it castles, it takes something, it gives check, …), and only when the move has no tag of that kind,
-// so a wrong choice is false for the move by code. Kinds whose plain sentence could still be true without the tag
-// (the centre, attacks, pins, opening a line: the tags only count new ones) are never offered as wrong.
-
-type Kind = IdeaTag['k'];
-const GROUP: Partial<Record<Kind, string>> = { 'takes-back': 'captures' };
-const kindOf = (k: Kind): string => GROUP[k] ?? k;
-
-const CHOICE: Record<string, string> = {
-  develops: 'It brings a knight or bishop out for the first time.',
-  centre: 'It fights for the centre.',
-  castles: 'It castles.',
-  'prepares-castling': 'It clears the way to castle.',
-  'opens-line': 'It opens a line for a piece.',
-  attacks: 'It attacks a piece or pawn of theirs.',
-  pins: 'It pins a piece.',
-  'threatens-mate': 'It threatens mate.',
-  offers: 'It offers material: a gambit.',
-  captures: 'It takes a piece or pawn.',
-  check: 'It gives check.',
-};
-/** Kinds that may be offered as a wrong choice (the sentence is false exactly when the tag is missing). */
-export const FALSE_SAFE = ['develops', 'castles', 'prepares-castling', 'threatens-mate', 'offers', 'captures', 'check'] as const;
-
-export interface WhyQuestion {
-  choices: { text: string; right: boolean; kind: string }[];
-}
-
-/** "Why this move?" for a node: the right choice is its top idea; two wrong ones the code shows are false. */
-export function whyChoices(tags: IdeaTag[], rand: () => number = Math.random): WhyQuestion | undefined {
-  const top = rankTags(tags)[0];
-  if (!top) return undefined;
-  const has = new Set(tags.map((t) => kindOf(t.k)));
-  const wrong = FALSE_SAFE.filter((k) => !has.has(k));
-  if (wrong.length < 2) return undefined;
-  // Two wrong kinds at random, then the three in a random order.
-  const pool = [...wrong];
-  const picked: string[] = [];
-  while (picked.length < 2) picked.push(pool.splice(Math.floor(rand() * pool.length), 1)[0]);
-  const choices = [{ text: CHOICE[kindOf(top.k)], right: true, kind: kindOf(top.k) }, ...picked.map((k) => ({ text: CHOICE[k], right: false, kind: k }))];
-  for (let i = choices.length - 1; i > 0; i--) {
-    const j = Math.floor(rand() * (i + 1));
-    [choices[i], choices[j]] = [choices[j], choices[i]];
-  }
-  return { choices };
 }

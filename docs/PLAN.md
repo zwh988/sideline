@@ -420,7 +420,7 @@ The user's idea: the board draws what the coach's words say (red for their move,
 - A drill plays a course from the start: you play your side; the opponent picks replies weighted by frequency at the coach's band, steering toward **due** cards. A miss shows the right move with its idea, and the card comes back sooner; a hit pushes it out (1, 3, 7, then 14, 30 days).
 - **The scheduler is shared with puzzles** (Phase 3, 3.3): build it here as `src/app/practice.ts` (cards, due dates, results, stored on the device with `store.ts`; included in the backup file) if Phase 3 hasn't yet.
 - Lower-tier cards stay in the deck after moving to a stronger coach (agreed), on their normal intervals.
-- Occasionally, "Why this move?" with choices from the node's idea tags (the wrong choices must be tags that are false for that move, checked by code).
+- ~~Occasionally, "Why this move?" with choices from the node's idea tags~~ Removed after the user tried it (Nov 29, STATE decision 55): the drill only plays the moves.
 - **Done when:** tests for the scheduler (intervals, due order, a miss resets) and for the reply weighting toward due cards; a drill session played in the browser on a phone viewport.
 
 ### ⬜ 6.4 Layer 3: plans and structure (later, per opening)

@@ -27,7 +27,7 @@ import { MODES, OPENING, PUZZLE, REVIEW, modeInfo, type Mode, type ModeId } from
 import { CATALOG, courseTitle, loadCourse, loadIndex } from './openingcatalog';
 import { OpeningProgress } from './openingstore';
 import { PracticeDeck, isDue as cardDue, newCard } from './practice';
-import { deckKeys, drillPath, drillSteps, openingCardId, whyChoices } from '../coach/opening-drill';
+import { deckKeys, drillPath, drillSteps, openingCardId } from '../coach/opening-drill';
 import { courseLines, isCourseMove, judgeAlternative, lessonSteps, lineStatuses, nextLine, pathKey, quizNodes, sanOf, type CourseLine, type LessonStep } from '../coach/opening-lesson';
 import type { CourseTree } from '../coach/opening-tree';
 import { branchWords, compareWords, definingText, foundSentence, foundTags, goalQuestion, goalShapes, shownTags, tagShapes, type IdeaShape, ideaHint, ideaSentence, introWords, lineAfterReply, lineText, nodeLabel, punishWords, shownWords, trapWords } from '../coach/opening-words';
@@ -340,9 +340,6 @@ interface DrillRun {
   /** Moves due in the course when the run started. */
   due: number;
 }
-
-/** How often a move found cleanly in a drill is followed by "Why this move?". */
-const WHY_CHANCE = 0.35;
 
 export class App {
   private settings = loadSettings();
@@ -3107,7 +3104,7 @@ export class App {
     const intro = n === 0 ? `${introWords(tree, tier)} ` : '';
     const what = practice
       ? "You know this line, so let's practise it: I'll ask every move again."
-      : `Line ${n + 1} of ${lines.length}. ${start}Tap Next to go through the moves; when it is your turn I'll tell you what is needed and you find the move.`;
+      : `Line ${n + 1} of ${lines.length}. ${start}Tap Next or the board to go through the moves; when it is your turn I'll tell you what is needed and you find the move.`;
     this.say({ kind: 'phase', text: `${intro}${what}`, mood: 'neutral', cue: 'lessonStart' });
     this.status('');
     if (!(await this.waitNext(ls, token, 'Start', false))) return;
@@ -3210,7 +3207,7 @@ export class App {
     if (live()) this.lessonDone(ls);
   }
 
-  /** Waits for Next (or Enter / Space). "Skip to my move" plays the shown moves without waiting until the next question. */
+  /** Waits for Next (or Enter / Space, or a tap on the board). "Skip to my move" plays the shown moves without waiting until the next question. */
   private waitNext(ls: LessonSession, token: number, label = 'Next ›', skip = true): Promise<boolean> {
     const live = () => token === this.lessonToken && this.lesson === ls;
     this.thinking = false;
@@ -3220,12 +3217,28 @@ export class App {
     box.innerHTML = (more ? '<button data-choice="skip">Skip to my move</button>' : '') + `<button data-choice="next" class="primary">${label}</button>`;
     box.hidden = false;
     return new Promise((resolve) => {
+      const board = this.el.board;
+      const unlisten = () => {
+        board.removeEventListener('pointerdown', down, true);
+        board.removeEventListener('pointerup', up, true);
+      };
       const done = () => {
         box.hidden = true;
         box.onclick = null;
         document.removeEventListener('keydown', key);
+        unlisten();
         resolve(live());
       };
+      // A tap on the board is Next too. Only a tap that starts after the wait began counts: the tap that played
+      // the move just before must not run on into the next step.
+      let armed = false;
+      const down = () => (armed = true);
+      const up = () => {
+        if (!live()) return unlisten();
+        if (armed && !this.sideline) done();
+      };
+      board.addEventListener('pointerdown', down, true);
+      board.addEventListener('pointerup', up, true);
       const key = (e: KeyboardEvent) => {
         if (!live()) return document.removeEventListener('keydown', key);
         if ((e.key === 'Enter' || e.key === ' ') && !(e.target instanceof Element && e.target.closest('button, select, input, textarea'))) {
@@ -3501,7 +3514,7 @@ export class App {
   // Spaced repetition of the learned moves: a card per learned player move (app/practice.ts). A drill plays a
   // course from the start with the lesson's walk; their replies are picked by share at the coach's tier, steered
   // toward due cards (coach/opening-drill.ts); every move of yours is asked. A miss shows the course move with its
-  // idea (the card comes back in a day), a clean find pushes the card out, and sometimes asks "Why this move?".
+  // idea (the card comes back in a day), and a clean find pushes the card out.
 
   /** A course's deck for a coach: the learned moves that coach teaches (lower tiers included), and the due ones. */
   private drillDeck(course: string, tier: number, now = Date.now()): { keys: string[]; due: Set<string> } {
@@ -3601,37 +3614,7 @@ export class App {
     this.status('Play the course move.');
   }
 
-  /** Buttons under the coach; resolves with the index tapped (never, if the drill ends first). */
-  private askChoices(texts: string[]): Promise<number> {
-    const box = this.el.choices;
-    box.replaceChildren(
-      ...texts.map((t, i) => {
-        const b = document.createElement('button');
-        b.type = 'button';
-        b.dataset.choice = String(i);
-        b.textContent = t;
-        return b;
-      }),
-    );
-    box.classList.add('stacked');
-    box.hidden = false;
-    return new Promise((resolve) => {
-      this.retryCleanup = () => {
-        box.hidden = true;
-        box.onclick = null;
-        box.classList.remove('stacked');
-        this.retryCleanup = undefined;
-      };
-      box.onclick = (e) => {
-        const b = (e.target as HTMLElement).closest('button');
-        if (!b) return;
-        this.retryCleanup?.();
-        resolve(Number(b.dataset.choice));
-      };
-    });
-  }
-
-  /** The course move is on the board in a drill: right (sometimes "Why this move?"), or found after a miss. */
+  /** The course move is on the board in a drill: right, or found after a miss. */
   private async drillFound(ls: LessonSession, token: number): Promise<void> {
     const live = () => token === this.lessonToken && this.lesson === ls;
     const tree = ls.tree;
@@ -3648,21 +3631,11 @@ export class App {
     this.sync();
     const marks = [{ square: node.uci.slice(2, 4) as Square, kind: 'good' as const }];
     let text: string;
-    const why = clean && !prev.trap && Math.random() < WHY_CHANCE ? whyChoices(node.tags) : undefined;
-    if (why) {
-      this.say({ kind: 'praise', text: `Right: ${label}. Why this move?`, mood: 'pleased', marks, cue: 'lessonRight' });
-      this.setMood('pleased');
-      this.status('Pick the idea behind it.');
-      const i = await this.askChoices(why.choices.map((c) => c.text));
-      if (!live()) return;
-      const right = why.choices.find((c) => c.right)!;
-      const because = idea || right.text;
-      text = why.choices[i].right ? `Yes. ${because}` : `Not that one: ${label} doesn't do that. ${because}`;
-    } else if (clean) text = `Right: ${label}.${idea ? ` ${idea}` : ''}`;
+    if (clean) text = `Right: ${label}.${idea ? ` ${idea}` : ''}`;
     else text = !wrongBefore ? `That's it: ${label}. You had a hint, so it comes back sooner.` : `That's it: ${label}.`;
     const punish = prev.trap ? punishWords(tree, prev, node) : '';
     if (punish) text += ` ${punish}`;
-    this.say({ kind: 'praise', text, mood: clean ? 'pleased' : 'neutral', marks, cue: clean && !why ? 'lessonRight' : undefined });
+    this.say({ kind: 'praise', text, mood: clean ? 'pleased' : 'neutral', marks, cue: clean ? 'lessonRight' : undefined });
     if (clean) this.setMood('pleased');
     ls.index++;
     this.sync();
