@@ -32,9 +32,9 @@ import { courseLines, isCourseMove, judgeAlternative, lessonSteps, lineStatuses,
 import type { CourseTree } from '../coach/opening-tree';
 import { branchWords, compareWords, definingText, foundSentence, foundTags, goalQuestion, goalShapes, shownTags, tagShapes, type IdeaShape, ideaHint, ideaSentence, introWords, lineAfterReply, lineText, nodeLabel, punishWords, shownWords, trapWords } from '../coach/opening-words';
 import { PuzzleRun, judgeOther, puzzleHint, solvedWords } from './puzzle';
-import { choosePuzzle, nextLevel, pickTheme, startLevel } from './puzzlechoice';
+import { STAGE_SIZE, choosePuzzle, isMastered, nextLevel, pickTheme, stageFloor, stageOf, stageProgress, startLevel } from './puzzlechoice';
 import { POOL_BANDS, POOL_THEMES, bandsFor, loadBand, themeName, type Puzzle } from './puzzlepool';
-import { MASTERY_GOAL, PuzzleResults, type Attempt } from './puzzlestore';
+import { PuzzleResults, type Attempt } from './puzzlestore';
 import { materialOf } from './material';
 import { gameSummary } from './summary';
 import { Navigation, RemarkLog, plyLabel } from './navigation';
@@ -2285,7 +2285,7 @@ export class App {
 
   /**
    * The Puzzles tab (task 3.2b): the six coaches' faces in a row (yours marked), and the chosen coach large, with
-   * a line, their themes as tiles with a mastery bar (clean solves toward 10) and your level, and Start for a mix.
+   * a line, their themes as tiles with your stage and level (the bar fills through the stage), and Start for a mix.
    */
   private renderPuzzlesScreen(): void {
     const box = this.el['puzzles-list'];
@@ -2329,15 +2329,15 @@ export class App {
     who.append(title, say);
     hero.append(face(chosen, 'lg'), who);
 
-    const mastery = this.puzzleResults.mastery(chosen.specialty.puzzleThemes);
     const levels = this.puzzleResults.allLevels();
     const start = startLevel(chosen.puzzleBand);
     const tiles = document.createElement('div');
     tiles.className = 'p-themes';
     for (const t of chosen.specialty.puzzleThemes) {
-      const clean = mastery.get(t) ?? 0;
-      const done = clean >= MASTERY_GOAL;
       const level = this.puzzleResults.levelOf(t, start);
+      const tried = t in levels;
+      const done = tried && isMastered(level, chosen.puzzleBand);
+      const stage = stageOf(level);
       const b = document.createElement('button');
       b.type = 'button';
       b.className = `p-tile${done ? ' mastered' : ''}`;
@@ -2349,16 +2349,15 @@ export class App {
       const bar = document.createElement('span');
       bar.className = 'p-bar';
       bar.setAttribute('role', 'progressbar');
-      bar.setAttribute('aria-valuemin', '0');
-      bar.setAttribute('aria-valuemax', String(MASTERY_GOAL));
-      bar.setAttribute('aria-valuenow', String(Math.min(clean, MASTERY_GOAL)));
+      bar.setAttribute('aria-valuemin', String(stageFloor(stage)));
+      bar.setAttribute('aria-valuemax', String(stageFloor(stage) + STAGE_SIZE));
+      bar.setAttribute('aria-valuenow', String(level));
       const fill = document.createElement('i');
-      fill.style.width = `${(Math.min(clean, MASTERY_GOAL) / MASTERY_GOAL) * 100}%`;
+      fill.style.width = `${tried ? stageProgress(level) * 100 : 0}%`;
       bar.append(fill);
       const meta = document.createElement('span');
       meta.className = 'p-meta';
-      const tried = clean > 0 || t in levels;
-      meta.textContent = done ? `Mastered ✓ · level ${level}` : tried ? `${clean} / ${MASTERY_GOAL} · level ${level}` : 'New';
+      meta.textContent = !tried ? 'New' : `${done ? 'Mastered ✓ · ' : ''}Stage ${stage} · ${level}`;
       b.append(name, bar, meta);
       b.setAttribute('aria-label', `Practise ${themeName(t)}: ${meta.textContent}`);
       tiles.append(b);
@@ -2622,15 +2621,28 @@ export class App {
     this.say({ kind: 'hint', text: h.text, mood: 'thinking', shapes: h.shapes });
   }
 
-  /** Writes this try to the results (once). */
-  private recordPuzzle(solved: boolean): void {
+  /** Writes this try to the results (once). Returns the theme's level before and after, when it has one. */
+  private recordPuzzle(solved: boolean): { from: number; to: number } | undefined {
     const pz = this.puzzling;
     if (!pz?.run || pz.recorded) return;
     pz.attempt.solved = solved;
     this.puzzleResults.record(pz.run.puzzle, pz.attempt);
-    // The theme's level follows the result (task 3.2b).
-    if (pz.current) this.puzzleResults.setLevel(pz.current, nextLevel(this.puzzleResults.levelOf(pz.current, startLevel(pz.level.puzzleBand)), pz.attempt));
     pz.recorded = true;
+    // The theme's level follows the result (task 3.2b), through stages that are kept once reached.
+    if (!pz.current) return;
+    const from = this.puzzleResults.levelOf(pz.current, startLevel(pz.level.puzzleBand));
+    const to = nextLevel(from, pz.attempt);
+    this.puzzleResults.setLevel(pz.current, to);
+    return { from, to };
+  }
+
+  /** The words for reaching a new stage in a theme (and mastering it, at the top of the coach's band). */
+  private stageWords(theme: string, from: number, to: number, band: [number, number]): string {
+    const stage = stageOf(to);
+    if (stage <= stageOf(from)) return '';
+    const name = themeName(theme);
+    if (isMastered(to, band) && !isMastered(from, band)) return ` ${name}, stage ${stage}: the top of my range, so you have mastered it. They keep getting harder if you go on.`;
+    return ` ${name}, stage ${stage}: they get harder from here.`;
   }
 
   private puzzleSolved(): void {
@@ -2639,13 +2651,14 @@ export class App {
     if (!pz || !run) return;
     pz.phase = 'solved';
     pz.solvedCount++;
-    this.recordPuzzle(true);
+    const moved = this.recordPuzzle(true);
     this.thinking = false;
     const words = solvedWords(run, pz.line);
+    const stageUp = moved && pz.current ? this.stageWords(pz.current, moved.from, moved.to, pz.level.puzzleBand) : '';
     const last = pz.line.at(-1)!;
     const hinted = pz.attempt.hints >= 3 ? ' Next time, try it with fewer hints.' : '';
     const cue: Cue = !pz.attempt.misses && !pz.attempt.hints ? 'solvedFirstTry' : 'solved';
-    this.say({ kind: 'praise', text: words.text + hinted, mood: 'pleased', marks: [{ square: last.slice(2, 4) as Square, kind: 'good' }], cue });
+    this.say({ kind: 'praise', text: words.text + hinted + stageUp, mood: 'pleased', marks: [{ square: last.slice(2, 4) as Square, kind: 'good' }], cue });
     this.setMood('pleased');
     this.sync();
     this.status('Solved.');

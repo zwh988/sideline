@@ -35,8 +35,6 @@ export const isClean = (a: Attempt): boolean => a.solved && a.misses === 0 && a.
 
 const KEY = 'sideline.puzzles';
 const LEVELS_KEY = 'sideline.puzzleLevels';
-/** Clean solves of a theme that count as mastering it (task 3.2b). */
-export const MASTERY_GOAL = 10;
 
 /** The player's level in a theme (task 3.2b), with when it last changed (a backup merge keeps the later one). */
 export interface ThemeLevel {
@@ -92,16 +90,6 @@ export class PuzzleResults {
     map.set(p.id, r);
     this.write();
     return r;
-  }
-
-  /** Per theme: how many of its puzzles were solved cleanly at least once (any rating), toward `MASTERY_GOAL`. */
-  mastery(themes: readonly string[]): Map<string, number> {
-    const out = new Map(themes.map((t) => [t, 0]));
-    for (const r of this.load().values()) {
-      if (!r.clean) continue;
-      for (const t of r.themes) if (out.has(t)) out.set(t, out.get(t)! + 1);
-    }
-    return out;
   }
 
   private levelCache?: Record<string, ThemeLevel>;
