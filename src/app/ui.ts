@@ -475,16 +475,6 @@ export class App {
         <h1>Sideline</h1>
         <div class="controls">
           <button id="new-game" class="primary">New game</button>
-          <div class="menu-wrap menu-phone">
-            <button id="more" class="more" aria-haspopup="menu" aria-expanded="false" aria-controls="more-menu" aria-label="Menu">☰</button>
-            <div id="more-menu" class="menu more-menu" role="menu" hidden>
-              <button id="menu-play" role="menuitem">Play</button>
-              <button id="menu-puzzles" role="menuitem">Puzzles</button>
-              <button id="menu-openings" role="menuitem">Openings</button>
-              <button id="menu-review" role="menuitem">Game review</button>
-              <button id="menu-settings" role="menuitem">Settings</button>
-            </div>
-          </div>
         </div>
       </header>
       <dialog id="newgame" class="sheet" aria-label="New game">
@@ -637,7 +627,7 @@ export class App {
         </aside>
       </main>`;
 
-    for (const id of ['board', 'promotion', 'bubble', 'bubble-box', 'mood', 'portrait', 'choices', 'status', 'moves', 'level', 'mode', 'color', 'takeback', 'hint', 'board-area', 'viewbar', 'viewtext', 'nav-start', 'nav-back', 'nav-forward', 'nav-live', 'back-to-game', 'cap-top', 'cap-bottom', 'board-note', 'more', 'more-menu', 'ask', 'ask-menu', 'sideline', 'sideline-bar', 'chart', 'chart-wrap', 'sideline-arrows', 'sideline-undo', 'sideline-exit', 'history', 'history-open', 'history-close', 'history-note', 'history-list', 'rail-play', 'rail-settings', 'menu-play', 'menu-review', 'menu-settings', 'newgame', 'ng-level', 'ng-mode', 'plain', 'sound', 'ng-color', 'ng-cancel', 'ng-start', 'settings-screen', 'settings-close', 'review-bar', 'review-text', 'review-strip', 'review-dots', 'review-timeline', 'review-next', 'review-exit', 'import-open', 'backup', 'restore', 'restore-file', 'rail-puzzles', 'menu-puzzles', 'puzzles-screen', 'puzzles-close', 'puzzles-note', 'puzzles-list', 'puzzle-bar', 'puzzle-text', 'puzzle-skip', 'puzzle-exit', 'rail-openings', 'menu-openings', 'openings-screen', 'openings-close', 'openings-note', 'openings-list', 'openings-title', 'lesson-bar', 'lesson-text', 'lesson-exit']) {
+    for (const id of ['board', 'promotion', 'bubble', 'bubble-box', 'mood', 'portrait', 'choices', 'status', 'moves', 'level', 'mode', 'color', 'takeback', 'hint', 'board-area', 'viewbar', 'viewtext', 'nav-start', 'nav-back', 'nav-forward', 'nav-live', 'back-to-game', 'cap-top', 'cap-bottom', 'board-note', 'ask', 'ask-menu', 'sideline', 'sideline-bar', 'chart', 'chart-wrap', 'sideline-arrows', 'sideline-undo', 'sideline-exit', 'history', 'history-open', 'history-close', 'history-note', 'history-list', 'rail-play', 'rail-settings', 'newgame', 'ng-level', 'ng-mode', 'plain', 'sound', 'ng-color', 'ng-cancel', 'ng-start', 'settings-screen', 'settings-close', 'review-bar', 'review-text', 'review-strip', 'review-dots', 'review-timeline', 'review-next', 'review-exit', 'import-open', 'backup', 'restore', 'restore-file', 'rail-puzzles', 'puzzles-screen', 'puzzles-close', 'puzzles-note', 'puzzles-list', 'puzzle-bar', 'puzzle-text', 'puzzle-skip', 'puzzle-exit', 'rail-openings', 'openings-screen', 'openings-close', 'openings-note', 'openings-list', 'openings-title', 'lesson-bar', 'lesson-text', 'lesson-exit']) {
       this.el[id] = this.root.querySelector(`#${id}`)!;
     }
     const level = this.el.level as HTMLSelectElement;
@@ -688,8 +678,8 @@ export class App {
       this.showScreen('play');
       void this.newGame();
     });
-    // The rail (desktop) and the Menu (phones) switch screens; Game review and Settings sit over the game.
-    for (const [id, screen] of [['rail-play', 'play'], ['rail-puzzles', 'puzzles'], ['rail-openings', 'openings'], ['history-open', 'review'], ['rail-settings', 'settings'], ['menu-play', 'play'], ['menu-puzzles', 'puzzles'], ['menu-openings', 'openings'], ['menu-review', 'review'], ['menu-settings', 'settings']] as const) {
+    // The rail (a column on desktop, the tab bar on phones) switches screens; Game review and Settings sit over the game.
+    for (const [id, screen] of [['rail-play', 'play'], ['rail-puzzles', 'puzzles'], ['rail-openings', 'openings'], ['history-open', 'review'], ['rail-settings', 'settings']] as const) {
       this.el[id].addEventListener('click', () => {
         if (screen === 'play' && (this.puzzling || this.lesson)) return void this.backToGame();
         if (screen === 'openings' && id === 'rail-openings' && (this.el['openings-screen'] as HTMLDialogElement).open) this.openingView = undefined; // a second tap: back to the tab
@@ -726,7 +716,6 @@ export class App {
       this.board.toggleOrientation();
       this.renderMaterial(this.nav.viewing ? this.game.positionAt(this.nav.ply).fen : this.game.fen);
     });
-    this.wireMenu('more', 'more-menu');
     this.wireMenu('ask', 'ask-menu', this.el.portrait);
     this.el.takeback.addEventListener('click', () => void this.takeback());
     this.el.hint.addEventListener('click', () => void this.hint());

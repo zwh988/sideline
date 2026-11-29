@@ -1,6 +1,6 @@
 # Project state
 
-Last updated: 2026-11-29, after sound (task 1.12f).
+Last updated: 2026-11-29, after the phone layout fixes (the user's phone test: coach row, header spacing, bottom tab bar).
 
 ## Summary
 
@@ -10,6 +10,7 @@ Roadmap phase 1 (coached game MVP) is about half done. You can play a full game 
 
 | Commit | What |
 |---|---|
+| (after phone test) | Phone layout fixes from the user's phone test: the coach row in Puzzles and Openings (tab and course page) keeps its scroll when a coach is picked and brings the chosen coach into view (`keepPickerScroll`; Puzzles now uses the shared `coachPicker`); 12px between the header and the coach; a bottom tab bar on phones instead of the ☰ menu (decision 55); 494 tests |
 | `1edfd35` | Scaffold: Vite + TypeScript + chess.js |
 | `1bf22ac` | Feasibility test 1: Stockfish WASM |
 | `1c8af6b` | Feasibility test 2: Maia3 in the browser |
@@ -293,6 +294,8 @@ These should be folded into the spec (see PLAN, task 1.13 "Spec sync").
 
 52. **Sound, no haptics (task 1.12f, Nov 29; agreed with the user).** The user chose no haptics at all (the PLAN had a light vibration on a mistake), so there is no vibration anywhere. **Sound** is off by default; Settings, "Sound: Off / On" (`sideline.settings.sound`), applies at once and plays a sample tap when turned on. Sounds are made in code with Web Audio (`app/sound.ts`): no audio files, nothing fetched, no licences. **When:** every move played live on the board (yours, the coach's, a puzzle's, an opening lesson's, a sideline's): a wooden tap, a heavier tap on a capture, a two-note ping on check or mate (from the SAN); and the moments by the remark's cue: your blunder (a low "uh-oh"; mistakes stay silent), puzzle solved (rising chime) and missed (a low note), game won / lost / drawn (short tune). Replays (resume, history, Review stepping, the ghost line) are silent. **Per coach:** board sounds are the same for all; the moment sounds are pitched and voiced per coach (`TIMBRES`): Beans bright triangle, Cheese a reedy square honk, Jimmeny a twangy sawtooth slide, Kelpie watery sine slides, Oscar a sine bell, Mortimer low and slow triangle. Browsers start audio only inside a tap, so the player's taps wake the audio context; nothing plays while the tab is hidden.
 
+55. **A bottom tab bar on phones (Nov 29; design agreed with the user before building).** Under 760px (and on portrait tablets, the same cut-off as the phone layout) the desktop rail becomes a tab bar along the bottom: the same five items (Play, Puzzles, Openings, Game review, Settings), the rail's icons with a short label under each, the current tab marked by a pill in the coach's accent behind its icon. The ☰ menu in the header is gone (the header keeps Sideline and New game). The bar clears the home bar / gesture bar (`viewport-fit=cover`, `env(safe-area-inset-bottom)`); the page and the full screens end above it (`--tabbar-h`). The rail also clears a landscape phone's notch side. Desktop is unchanged. The spec's navigation section should say so.
+
 ## Notes from the user after 1.5 (to do later)
 
 - Wording: "Show me your idea" read as the coach showing its idea (now "Let me show you"); "Explain" felt odd (button now "Show a line"). Still open: the whole flow feels clunky (too many taps: button, arrows, Done, then "Change my line"). Rethink in a UX pass.
@@ -304,6 +307,7 @@ These should be folded into the spec (see PLAN, task 1.13 "Spec sync").
 
 ## Known issues and gaps
 
+- **Phone layout (bottom bar):** checked in the browser at 375×812 only; the safe-area padding is not yet seen on a real iPhone or Android with a gesture bar. On short phones (about 667px tall) the board is at its 200px minimum and the page scrolls a little above the bar, as before. The phone side margins are 12px, not the 16px in `CLAUDE.md`; the new header spacing matches the 12px.
 - **Sound (1.12f):** not heard by ear yet (built and checked by counting Web Audio nodes); the levels and timbres are a first guess to tune with the user. On iPhone the ring/silent switch mutes Web Audio. A Sparring game's blunder makes the sound too (the cue is set there). Lesson wrong moves and drill misses make only the move sound.
 
 - **Sideline tint (decision 51):** where the coach's accent is close to its board (Oscar's blue, Beans's blue) the sideline board is only a deeper shade of the normal one; with the frame gone, the bar under it and the chart are the main cue. A per-coach `sidelineTint` would fix it if needed.
