@@ -10,7 +10,8 @@ import {
 } from './import-fixtures';
 import { gameToPgn } from './pgn';
 import { GameStore, type StorageLike } from './store';
-import { guessColor, importedId, parseGame, parsePgn, splitPgn, toSavedGame, ImportError } from './pgnimport';
+import { guessColor, importedId, looksLikeFen, parseGame, parsePgn, readFen, splitPgn, toSavedGame, ImportError } from './pgnimport';
+import { reviewableGames } from './review';
 
 const START = 'rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1';
 
@@ -146,5 +147,63 @@ describe('imported games in the store', () => {
     expect(other.list()[0].imported?.white).toBe('wei');
     expect(other.list()[0].moments).toHaveLength(1);
     expect(other.importAll(JSON.parse(JSON.stringify(store.exportAll())))).toEqual({ added: 0, skipped: 1 });
+  });
+});
+
+// The bug: a pasted game with no result (no headers, or "*") was saved but Game review never listed it.
+describe('a pasted game without a result', () => {
+  const pastes = {
+    'bare moves': '1. e4 e5 2. Nf3 Nc6 3. Bb5 a6',
+    'moves without numbers': 'e4 e5 Nf3 Nc6',
+    'Lichess game in progress': '[Event "Casual"]\n[Site "https://lichess.org/abc"]\n[White "a"]\n[Black "b"]\n[Result "*"]\n\n1. d4 d5 2. c4 *',
+  };
+  for (const [name, text] of Object.entries(pastes)) {
+    it(`is read and shows up in Game review (${name})`, () => {
+      const { games, errors } = parsePgn(text);
+      expect(errors).toEqual([]);
+      const saved = toSavedGame(games[0], 'white', 2, 'pgn');
+      expect(saved.result).toBeUndefined();
+      const store = new GameStore(new MemoryStorage());
+      expect(store.save(saved)).toBe(true);
+      expect(reviewableGames(store.list()).map((g) => g.id)).toEqual([saved.id]);
+    });
+  }
+});
+
+describe('a pasted FEN', () => {
+  it('is told apart from a PGN', () => {
+    expect(looksLikeFen(START)).toBe(true);
+    expect(looksLikeFen(`  ${START}\n`)).toBe(true);
+    expect(looksLikeFen('rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq -')).toBe(true);
+    expect(looksLikeFen('1. e4 e5 2. Nf3')).toBe(false);
+    expect(looksLikeFen(CHESSCOM_PGN)).toBe(false);
+    expect(looksLikeFen(`[FEN "${START}"]`)).toBe(false);
+  });
+
+  it('gives the position and the side to move, with the move counters added when missing', () => {
+    expect(readFen('rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq -')).toEqual({ fen: START, turn: 'white' });
+    const afterE4 = 'rnbqkbnr/pppppppp/8/8/4P3/8/PPPP1PPP/RNBQKBNR b KQkq e3 0 1';
+    expect(readFen(afterE4)).toEqual({ fen: afterE4, turn: 'black' });
+    expect(new Chess(readFen(afterE4).fen).moves()).toHaveLength(20);
+  });
+
+  it('says plainly why a position cannot be played', () => {
+    const why = (fen: string) => {
+      try {
+        readFen(fen);
+      } catch (e) {
+        expect(e).toBeInstanceOf(ImportError);
+        return (e as Error).message;
+      }
+      return 'no error';
+    };
+    expect(why('8/8/8/8/8/8/8/K7 w - - 0 1')).toMatch(/no black king/);
+    expect(why('P3k3/8/8/8/8/8/8/4K3 w - - 0 1')).toMatch(/pawn is on the first or last rank/);
+    expect(why('rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR x KQkq - 0 1')).toMatch(/side to move/);
+    expect(why('rnbqkbnr/ppppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1')).toMatch(/pieces part/);
+    // White to move, but Black's king is already in check from the rook on e1.
+    expect(why('4k3/8/8/8/8/8/8/4R1K1 w - - 0 1')).toMatch(/just moved is in check/);
+    // Fool's mate: White is mated.
+    expect(why('rnb1kbnr/pppp1ppp/8/4p3/6Pq/5P2/PPPPP2P/RNBQKBNR w KQkq - 1 3')).toMatch(/already over \(checkmate\)/);
   });
 });

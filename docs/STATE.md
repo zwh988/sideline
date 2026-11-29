@@ -1,6 +1,6 @@
 # Project state
 
-Last updated: 2026-11-29, after the fixes from the user's phone test: phone layout (coach row, header spacing, bottom tab bar) and flow (drill without "Why this move?", tap the board for Next, puzzle stages instead of "x / 10").
+Last updated: 2026-11-29, after the import fixes: a pasted PGN without a result now shows up in Game review, and a pasted FEN starts a game from that position.
 
 ## Summary
 
@@ -11,6 +11,7 @@ Roadmap phase 1 (coached game MVP) is about half done. You can play a full game 
 | Commit | What |
 |---|---|
 | (after phone test) | Phone layout fixes from the user's phone test: the coach row in Puzzles and Openings (tab and course page) keeps its scroll when a coach is picked and brings the chosen coach into view (`keepPickerScroll`; Puzzles now uses the shared `coachPicker`); 12px between the header and the coach; a bottom tab bar on phones instead of the ☰ menu (decision 55); 494 tests |
+| (import fixes) | Game import: a pasted PGN with no result (no headers, or `*`) was saved but Game review hid it (`reviewableGames` kept finished games only); imported games are now listed finished or not, the card's chip says "no result". Games from Chess.com/Lichess that can't be read are counted in the dialog instead of dropped silently; the Analyse button says "Say which side you were first" when no side is known. Pasting a FEN (decision 59) starts a game from it; 506 tests |
 | `1edfd35` | Scaffold: Vite + TypeScript + chess.js |
 | `1bf22ac` | Feasibility test 1: Stockfish WASM |
 | `1c8af6b` | Feasibility test 2: Maia3 in the browser |
@@ -305,6 +306,8 @@ These should be folded into the spec (see PLAN, task 1.13 "Spec sync").
 
 58. **Black-piece rim and the Openings tab's levels (Nov 29; the user's report and picks from mockups).** **Pieces:** the light outline of decision 54 vanished on light squares, so the pieces' edges looked eaten away. Of four options shown on light and dark squares for four coaches, the user picked "A2": each black shape gets a thin line in the coach's light colour (0.6 of mpchess's stroke width) with a rim in the black fill outside it (1.8 wide, round joins, drawn under all the shapes; `rimmed` in `scripts/tint-pieces.mjs`). The light line separates the piece from dark squares, the dark rim keeps its edge on light squares. White pieces are unchanged. **Openings tab:** the side, the first move and the reply sub-group looked alike. Of two mockups the user picked "grouped boxes" (not a White/Black switch): the side is a big header with its king on a board-coloured disc and an accent underline (`.o-sidebox`); each first move ("1.e4", "Against 1.d4") is a box in the page colour with a 4 px coach-accent bar on the left (`.o-groupbox`); a reply sub-group ("When they reply", "Or 1…e5, and then") is a muted bold label over a dashed divider inside its box, its note under it. No small caps: they turned "1…e5" into "1…E5". Cards in a box are at least 210 px, so on phones they go one per row and names no longer wrap.
 
+59. **A pasted FEN plays from that position (Nov 29; the user's pick).** Asked what a FEN should do (play from it, analyse it, or both), the user chose play. The import dialog's box takes a PGN or a FEN ("Read"); a single line shaped like a FEN (`looksLikeFen`) goes to a position step: "Black to move. You play Black against the coach…", the FEN, and "Play from here as Black". It starts a game like `?fen=` (side to move, current level and mode, saved like any game). `readFen` checks it with chess.js `validateFen` and says why in plain words (no black king, a pawn on the first or last rank, the pieces part, …), and also refuses what chess.js allows: the side that just moved in check, a position already over. A FEN with only four fields gets "0 1". Analysing a position without playing is not built.
+
 ## Notes from the user after 1.5 (to do later)
 
 - Wording: "Show me your idea" read as the coach showing its idea (now "Let me show you"); "Explain" felt odd (button now "Show a line"). Still open: the whole flow feels clunky (too many taps: button, arrows, Done, then "Change my line"). Rethink in a UX pass.
@@ -315,6 +318,8 @@ These should be folded into the spec (see PLAN, task 1.13 "Spec sync").
 - After 1.5: the captured-material line under the board is a stopgap ("You took … · Coach took … · You +3"); wanted: each side's captures on that side of the board. Eval bar undecided. Both are in PLAN task 1.6c. No-tactic hints now name the engine's best move with a board-fact reason (`Coach.hint`), untested in the browser.
 
 ## Known issues and gaps
+
+- **Import (FEN, no-result PGN):** checked in the browser at 375×812 (bare-moves paste analysed and listed, opened in Review; FEN as Black, the coach answered). Not checked with a real phone paste. The FEN step shows the FEN as text, no board preview. A pasted game without player names still needs the side picked by hand.
 
 - **Phone layout (bottom bar):** checked in the browser at 375×812 only; the safe-area padding is not yet seen on a real iPhone or Android with a gesture bar. On short phones (about 667px tall) the board is at its 200px minimum and the page scrolls a little above the bar, as before. The phone side margins are 12px, not the 16px in `CLAUDE.md`; the new header spacing matches the 12px.
 - **Sound (1.12f):** not heard by ear yet (built and checked by counting Web Audio nodes); the levels and timbres are a first guess to tune with the user. On iPhone the ring/silent switch mutes Web Audio. A Sparring game's blunder makes the sound too (the cue is set there). Lesson wrong moves and drill misses make only the move sound.

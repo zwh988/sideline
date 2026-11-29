@@ -382,6 +382,8 @@ export class App {
   private record?: SavedGame;
   private el: Record<string, HTMLElement> = {};
   private importDialog!: ImportDialog;
+  /** The import dialog is closing to start a game from a pasted FEN (stay on the board, not Game review). */
+  private leavingImport = false;
   /** Game review's background analysis of games without a (current) one, while the screen is open. */
   private historyJob?: AbortController;
   private historyProgress?: { id: string; done: number; total: number };
@@ -740,9 +742,17 @@ export class App {
       level: () => this.settings.level,
       createAnalyst: () => Analyst.create(),
       onChange: () => this.renderHistory(),
+      playFrom: (fen) => {
+        this.leavingImport = true;
+        this.showScreen('play');
+        void this.newGame(undefined, fen);
+      },
     });
-    // Import opens from the Game review screen, so closing it returns there.
-    this.root.querySelector('dialog.import')?.addEventListener('close', () => this.showScreen('review'));
+    // Import opens from the Game review screen, so closing it returns there (not when it started a game from a FEN).
+    this.root.querySelector('dialog.import')?.addEventListener('close', () => {
+      if (this.leavingImport) this.leavingImport = false;
+      else this.showScreen('review');
+    });
 
     // The same four buttons step through a sideline, one move per tap.
     this.el['nav-start'].addEventListener('click', () => (this.sideline ? this.sideStep('start') : this.navigate(() => this.nav.start())));
@@ -846,7 +856,8 @@ export class App {
   }
 
   /** Starts a new game, or (with `resume`) carries on a saved one exactly where it stopped. */
-  private async newGame(resume?: SavedGame): Promise<void> {
+  /** Starts a game (from `fromFen` when given: a pasted FEN), or resumes a saved one. */
+  private async newGame(resume?: SavedGame, fromFen?: string): Promise<void> {
     this.parkPuzzle();
     this.endLesson();
     const id = ++this.gameId;
@@ -860,9 +871,9 @@ export class App {
     this.sidelineBusy = false;
     this.onSidelineClosed?.();
     this.onSidelineClosed = undefined;
-    // `?fen=` starts from a position, playing the side to move (for testing,
-    // and later for starting games from repertoire positions).
-    const startFen = resume?.startFen ?? new URLSearchParams(location.search).get('fen') ?? undefined;
+    // A pasted FEN or `?fen=` starts from a position, playing the side to move
+    // (`?fen=` is for testing, and later for starting games from repertoire positions).
+    const startFen = resume?.startFen ?? fromFen ?? new URLSearchParams(location.search).get('fen') ?? undefined;
     const color: Color = resume
       ? resume.playerColor
       : startFen
@@ -2095,11 +2106,13 @@ export class App {
       const takebacks = g.takebacks?.length ? ` · ${g.takebacks.length} takeback${g.takebacks.length === 1 ? '' : 's'}` : '';
       const moveCount = `${Math.ceil(g.moves.length / 2)} move${g.moves.length > 2 ? 's' : ''}${g.opening ? ` (${g.opening.name})` : ''}`;
       const side = g.playerColor === 'white' ? 'White' : 'Black';
-      const won = g.result!.winner === g.playerColor;
-      const result = !g.result!.winner ? 'draw' : won ? 'you won' : g.imported ? 'you lost' : 'coach won';
+      // An imported game may have no result (a pasted PGN without one): it is listed all the same.
+      const winner = g.result?.winner;
+      const won = !!winner && winner === g.playerColor;
+      const result = !g.result ? 'no result' : !winner ? 'draw' : won ? 'you won' : g.imported ? 'you lost' : 'coach won';
       chip.textContent = result;
-      chip.classList.toggle('win', !!g.result!.winner && won);
-      chip.classList.toggle('loss', !!g.result!.winner && !won);
+      chip.classList.toggle('win', won);
+      chip.classList.toggle('loss', !!winner && !won);
       title.textContent = `${date} · ${side} vs ${this.opponentName(g)}`;
       meta.textContent = `${g.imported ? '' : `${modeInfo(g.mode).name} · `}${moveCount}${moments}${takebacks}`;
       const graph = document.createElement('div');

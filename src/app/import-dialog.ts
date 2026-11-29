@@ -12,7 +12,7 @@
 import type { Analyst } from '../coach/analyst';
 import { loadOpeningBook } from '../coach/openings';
 import { REVIEW_VERSION, reviewGame } from '../coach/review';
-import { guessColor, importedId, parseGame, parsePgn, toSavedGame, describeGame, type ParsedGame } from './pgnimport';
+import { guessColor, importedId, ImportError, looksLikeFen, parseGame, parsePgn, readFen, toSavedGame, describeGame, type ParsedGame } from './pgnimport';
 import { levelInfo } from './levels';
 import { cleanUsername, fetchChessCom, fetchLichess, SourceError, type Fetch, type FetchedGame } from './sources';
 import type { Color } from './game';
@@ -26,6 +26,8 @@ export interface ImportDeps {
   createAnalyst: () => Promise<Analyst>;
   /** Games were saved (the Game review list is out of date). */
   onChange: () => void;
+  /** Start a game with the coach from this position (a pasted FEN), the player on the side to move. */
+  playFrom: (fen: string) => void;
   fetcher?: Fetch;
 }
 
@@ -65,6 +67,8 @@ export class ImportDialog {
   private candidates: Candidate[] = [];
   private abort?: AbortController;
   private busy = false;
+  /** The pasted FEN shown in the position step. */
+  private fen?: string;
 
   constructor(
     root: HTMLElement,
@@ -77,10 +81,10 @@ export class ImportDialog {
       <div class="history-head"><h2>Import games</h2><button data-id="close" class="ghost">Close</button></div>
       <p data-id="note" class="history-note" aria-live="polite">Games are saved on this device only.</p>
       <section data-id="inputs">
-        <h3>Paste a PGN or open a file</h3>
-        <textarea data-id="paste" rows="5" placeholder="Paste one or more games here (PGN)" spellcheck="false"></textarea>
+        <h3>Paste a PGN or a FEN, or open a file</h3>
+        <textarea data-id="paste" rows="5" placeholder="Paste one or more games (PGN), or a position (FEN) to play from" spellcheck="false"></textarea>
         <div class="import-row">
-          <button data-id="read" class="primary">Read games</button>
+          <button data-id="read" class="primary">Read</button>
           <button data-id="choose">Open a .pgn file</button>
           <input data-id="file" type="file" accept=".pgn,.txt,text/plain,application/x-chess-pgn" hidden>
         </div>
@@ -94,6 +98,15 @@ export class ImportDialog {
           <button data-id="fetch">Get my games</button>
         </div>
         <p class="import-fine">Only when you press the button: your username is sent to that service to get your public games, and nowhere else.</p>
+      </section>
+      <section data-id="position" hidden>
+        <h3>A position</h3>
+        <p data-id="position-text"></p>
+        <code data-id="position-fen" class="import-fen"></code>
+        <div class="import-row">
+          <button data-id="play" class="primary">Play from here</button>
+          <button data-id="position-back" class="ghost">Back</button>
+        </div>
       </section>
       <section data-id="picker" hidden>
         <h3 data-id="picker-title">Games</h3>
@@ -121,6 +134,13 @@ export class ImportDialog {
     this.q('fetch').addEventListener('click', () => void this.fetchGames());
     this.q('service').addEventListener('change', () => this.fillName());
     this.q('back').addEventListener('click', () => this.showInputs());
+    this.q('position-back').addEventListener('click', () => this.showInputs());
+    this.q('play').addEventListener('click', () => {
+      const fen = this.fen;
+      if (!fen) return;
+      this.dialog.close();
+      this.deps.playFrom(fen);
+    });
     this.q('analyse').addEventListener('click', () => void this.analyse());
     this.q('all').addEventListener('click', () => this.tickAll());
     this.q('cancel').addEventListener('click', () => this.abort?.abort());
@@ -137,12 +157,13 @@ export class ImportDialog {
     this.q('note').textContent = text;
   }
 
-  private show(which: 'inputs' | 'picker' | 'progress'): void {
-    for (const id of ['inputs', 'picker', 'progress']) this.q(id).hidden = id !== which;
+  private show(which: 'inputs' | 'position' | 'picker' | 'progress'): void {
+    for (const id of ['inputs', 'position', 'picker', 'progress']) this.q(id).hidden = id !== which;
   }
 
   private showInputs(): void {
     this.candidates = [];
+    this.fen = undefined;
     this.show('inputs');
     this.note('Games are saved on this device only.');
   }
@@ -167,7 +188,8 @@ export class ImportDialog {
   }
 
   private readText(text: string): void {
-    if (!text.trim()) return this.note('Paste a game first.');
+    if (!text.trim()) return this.note('Paste a game or a position first.');
+    if (looksLikeFen(text)) return this.readPosition(text);
     const { games, errors } = parsePgn(text);
     if (!games.length) return this.note(errors[0] ?? 'No games found in that text.');
     const names = Object.values(loadNames()).filter(Boolean);
@@ -175,6 +197,21 @@ export class ImportDialog {
       games.map((parsed) => ({ parsed, source: 'pgn' as const, color: guessColor(parsed, names), checked: false })),
       errors.length ? `${errors.length} game${errors.length === 1 ? '' : 's'} could not be read: ${errors[0]}` : undefined,
     );
+  }
+
+  private readPosition(text: string): void {
+    try {
+      const { fen, turn } = readFen(text);
+      this.fen = fen;
+      const side = turn === 'white' ? 'White' : 'Black';
+      this.q('position-text').textContent = `${side} to move. You play ${side} against the coach at the level you have picked; the game is saved like any other.`;
+      this.q('position-fen').textContent = fen;
+      this.q('play').textContent = `Play from here as ${side}`;
+      this.show('position');
+      this.note('That is a position (FEN), not a game.');
+    } catch (e) {
+      this.note(e instanceof ImportError ? e.message : 'That FEN could not be read.');
+    }
   }
 
   private async fetchGames(): Promise<void> {
@@ -189,16 +226,19 @@ export class ImportDialog {
       const fetched: FetchedGame[] = service === 'lichess' ? await fetchLichess(user, FETCH_COUNT, f) : await fetchChessCom(user, FETCH_COUNT, f);
       saveName(service, user);
       const candidates: Candidate[] = [];
+      let unread = 0;
       for (const g of fetched) {
         try {
           const parsed = parseGame(g.pgn);
           candidates.push({ parsed, source: service, url: g.url, color: guessColor(parsed, [user]), checked: false });
         } catch {
-          /* a game that can't be read is left out */
+          unread++; // left out, and the note says how many
         }
       }
-      if (!candidates.length) return this.note(`${SERVICES[service]} has no standard games for ${user}.`);
-      this.setCandidates(candidates, undefined);
+      if (!candidates.length) {
+        return this.note(unread ? `${unread} game${unread === 1 ? '' : 's'} came back from ${SERVICES[service]}, but none could be read.` : `${SERVICES[service]} has no standard games for ${user}.`);
+      }
+      this.setCandidates(candidates, unread ? `${unread} game${unread === 1 ? '' : 's'} could not be read and ${unread === 1 ? 'is' : 'are'} left out. Tick the games to analyse.` : undefined);
     } catch (e) {
       this.note(e instanceof SourceError ? e.message : 'Something went wrong getting the games.');
     } finally {
@@ -295,7 +335,9 @@ export class ImportDialog {
     const plies = this.chosen().reduce((sum, c) => sum + Math.ceil(c.parsed.moves.length / 2), 0);
     const b = this.q<HTMLButtonElement>('analyse');
     b.disabled = n === 0;
-    b.textContent = n ? `Analyse ${n} game${n === 1 ? '' : 's'} (${plies} of your moves)` : 'Tick games to analyse';
+    // A pasted game without your username in it has no side yet, and can't be ticked until you say which.
+    const sideless = this.candidates.some((c) => !c.color && !this.saved(c));
+    b.textContent = n ? `Analyse ${n} game${n === 1 ? '' : 's'} (${plies} of your moves)` : sideless ? 'Say which side you were first' : 'Tick games to analyse';
     const open = this.candidates.filter((c) => c.color && !this.saved(c));
     this.q('all').textContent = open.length && open.every((c) => c.checked) ? 'Untick all' : 'Tick all';
   }

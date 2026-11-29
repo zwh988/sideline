@@ -1381,6 +1381,16 @@ button.primary {
   margin-top: 2px;
 }
 
+.import-fen {
+  display: block;
+  padding: 8px 10px;
+  font-size: var(--fs-sm);
+  overflow-wrap: anywhere;
+  background: var(--bg);
+  border: 1px solid var(--border);
+  border-radius: var(--r-md);
+}
+
 .import progress {
   width: 100%;
   height: 14px;

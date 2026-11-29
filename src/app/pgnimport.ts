@@ -3,7 +3,7 @@
 // Only the main line is kept; comments, variations, clock tags and symbols in
 // the file are read past and dropped (the engine, not the annotator, decides
 // what is true here).
-import { Chess } from 'chess.js';
+import { Chess, validateFen } from 'chess.js';
 import { resultOf, type Color } from './game';
 import type { ImportedInfo, SavedGame } from './store';
 
@@ -67,6 +67,55 @@ export function parseGame(text: string): ParsedGame {
     startFen,
     moves: verbose.map((m) => ({ uci: m.from + m.to + (m.promotion ?? ''), san: m.san })),
   };
+}
+
+// --- A pasted FEN: a position to play from ------------------------------------
+
+/** The text is one line shaped like a FEN (eight ranks), not a PGN. Says nothing about whether it is legal. */
+export function looksLikeFen(text: string): boolean {
+  const t = text.trim();
+  return !t.includes('\n') &&/^[^\s\[]*(\/[^\s]*){7}(\s|$)/.test(t);
+}
+
+/** chess.js's reasons, in the player's words. */
+const FEN_WORDS: [RegExp, string][] = [
+  [/six space-delimited/, 'it needs the pieces, the side to move, castling and en passant'],
+  [/missing (white|black) king/, 'there is no $1 king'],
+  [/too many (white|black) kings/, 'there is more than one $1 king'],
+  [/pawns are on the edge/, 'a pawn is on the first or last rank'],
+  [/side-to-move/, 'the side to move should be w or b'],
+  [/castling/, 'the castling part is wrong'],
+  [/en-passant/, 'the en passant square is wrong'],
+  [/piece data|too many squares|consecutive number|invalid piece/, 'the pieces part is wrong (each rank needs 8 squares)'],
+  [/move counter|move number/, 'the move numbers at the end are wrong'],
+];
+
+/**
+ * Reads a pasted FEN as a position the player can play from. A FEN without the two move counters
+ * (as some sites copy it) gets "0 1". Throws `ImportError` with a sentence the player can read.
+ */
+export function readFen(text: string): { fen: string; turn: Color } {
+  const fields = text.trim().split(/\s+/);
+  if (fields.length === 4) fields.push('0', '1');
+  const fen = fields.join(' ');
+  const check = validateFen(fen);
+  if (!check.ok) {
+    const error = check.error ?? '';
+    const hit = FEN_WORDS.map(([re, w]) => ({ m: re.exec(error), w })).find((x) => x.m);
+    const words = hit && hit.w.replace('$1', hit.m![1] ?? '');
+    throw new ImportError(`That FEN is not a position the app can use: ${words ?? 'it could not be read'}.`);
+  }
+  const board = new Chess(fen);
+  // chess.js allows the side that just moved to be in check; no game gets there.
+  const other = fields.slice();
+  other[1] = other[1] === 'w' ? 'b' : 'w';
+  other[3] = '-';
+  if (new Chess(other.join(' ')).inCheck()) {
+    throw new ImportError(`That FEN is not a position the app can use: the side that just moved is in check.`);
+  }
+  const ended = resultOf(board);
+  if (ended.over) throw new ImportError(`That position is already over (${ended.reason}), so there is nothing to play.`);
+  return { fen, turn: fields[1] === 'b' ? 'black' : 'white' };
 }
 
 export interface ParsedFile {

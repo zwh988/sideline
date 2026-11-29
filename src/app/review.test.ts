@@ -113,6 +113,12 @@ describe('Game review list and accuracy', () => {
     expect(reviewableGames(games).map((g) => g.id)).toEqual(['new', 'old']);
   });
 
+  it('lists imported games even without a result (a pasted PGN often has none)', () => {
+    const imported = { source: 'pgn' as const, white: 'a', black: 'b' };
+    const games = [base({ id: 'open', startedAt: 3 }), base({ id: 'pasted', startedAt: 2, imported })];
+    expect(reviewableGames(games).map((g) => g.id)).toEqual(['pasted']);
+  });
+
   it('a level game played perfectly is 100% for both sides', () => {
     const s = gameStats([20, 20, 20, 20], START)!;
     expect(s.white).toMatchObject({ accuracy: 100, moves: 2, counts: {} });

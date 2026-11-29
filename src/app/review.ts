@@ -172,9 +172,12 @@ export function momentUniverses(m: SavedMoment): Universe[] {
 
 // --- Game review list: which games, and how well each side played --------------
 
-/** The games Game review lists: finished ones only (an unfinished game has nothing settled to review), newest first. */
+/**
+ * The games Game review lists, newest first: finished games with the coach (one left unfinished is resumed, not
+ * reviewed), and every imported game, finished or not (a pasted PGN often has no result: it was imported to review).
+ */
 export function reviewableGames(games: SavedGame[]): SavedGame[] {
-  return games.filter((g) => !!g.result && g.moves.length > 0).sort((a, b) => b.startedAt - a.startedAt);
+  return games.filter((g) => (!!g.result || !!g.imported) && g.moves.length > 0).sort((a, b) => b.startedAt - a.startedAt);
 }
 
 /** The game has no analysis yet, or one made by an older version of the moment-finding. */

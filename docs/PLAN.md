@@ -206,6 +206,7 @@ Found in playtesting 1.12a–e (user, Nov 25). Do in this order, one session eac
 - ✅ **1.12m Review's coach at full depth, a shorter intro** (the user's request, Nov 29). Sidelines in Review judged at full depth whatever the game's level; the intro is one line per side (accuracy and headline labels) instead of where the evaluation swung. STATE decision 46.
 - ✅ **1.12l Move labels and formatted words** (the user's request, Nov 29). A label on every move in Review and sidelines (Brilliant, Great, Best, Excellent, Good, Book, Forced, Inaccuracy, Mistake, Overlooked, Blunder), the important ones counted on each Game review card, the Lines chart's Great lane renamed Excellent, the coach's words with moves as chips and key ideas bold. STATE decision 45.
 - ✅ **1.12k Game review polish** (the user's request, Nov 28). Finished games only, Import games on top, each card with an evaluation graph, its moments and both sides' accuracy; Review always at full depth whatever the level; import dialog: nothing ticked, Analyse on top. STATE decision 44.
+- ✅ **1.12m Import fixes and FEN** (the user's report, Nov 29). A pasted PGN without a result was hidden from Game review (now listed); a pasted FEN starts a game from that position (the user chose play over analyse). STATE decision 59.
 - The LLM connection is task 1.10 (Ask the coach, ⬜ not started) and Phase 2 (2.1 model loading, 2.2 rephrasing); neither is scheduled before 1.12g–j.
 
 Ideas for 1.12e (nothing here is decided beyond the flow above):
