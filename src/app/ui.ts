@@ -30,7 +30,7 @@ import { PracticeDeck, isDue as cardDue, newCard } from './practice';
 import { deckKeys, drillPath, drillSteps, openingCardId } from '../coach/opening-drill';
 import { childrenAt, courseLines, isCourseMove, lineStatuses, pathKey, quizNodes, sanOf, shareAt, type CourseLine, type LessonStep } from '../coach/opening-lesson';
 import type { CourseNode, CourseTree } from '../coach/opening-tree';
-import { backToForkWords, courseChild, courseRating, forkNode, nearestOpenFork, openingPoint, pathTo, replyWords, repliesByShare, routeReply, toMove } from '../coach/opening-route';
+import { backToForkWords, courseChild, courseRating, nearestOpenFork, openingPoint, pathTo, replyWords, repliesByShare, routeReply, toMove } from '../coach/opening-route';
 import { branchWords, compareWords, foundSentence, foundTags, goalQuestion, goalShapes, shownTags, tagShapes, type IdeaShape, ideaHint, ideaSentence, introWords, lineAfterReply, lineText, nodeLabel, punishWords, shownWords, trapWords } from '../coach/opening-words';
 import { PuzzleRun, judgeOther, puzzleHint, solvedWords } from './puzzle';
 import { STAGE_SIZE, choosePuzzle, isMastered, nextLevel, pickTheme, stageFloor, stageOf, stageProgress, startLevel } from './puzzlechoice';
@@ -338,8 +338,8 @@ interface LessonSession {
 
 /** A course being learned as a tree in the sideline screen (task 6.6, STATE decision 61). */
 interface CourseRun {
-  /** The end of the defining moves: the chart's fork. */
-  fork: CourseNode;
+  /** The course's start position: the chart's root (the defining moves are the first course moves in it). */
+  start: CourseNode;
   /** The course node of each move opened as the course's (`LineNode.id`). */
   nodeOf: Map<number, CourseNode>;
   /** What the board draws at a move (the ideas the words name, the goal, a hint). */
@@ -3205,25 +3205,29 @@ export class App {
     const level = levelInfo(tier);
     const lines = courseLines(tree, tier);
     if (!lines.length) return;
-    const fork = forkNode(tree);
-    const run: CourseRun = { fork, nodeOf: new Map(), shapes: new Map(), asks: new Map(), leftSaid: false };
+    const start = tree.nodes[0];
+    const run: CourseRun = { start, nodeOf: new Map(), shapes: new Map(), asks: new Map(), leftSaid: false };
     const ls: LessonSession = { tree, level, lines, line: lines[0], steps: [], index: 0, practice: false, phase: 'auto', hintStep: 0, learnedNow: 0, found: 0, asked: 0, course: run };
     this.lessonOnBoard(ls);
     this.openingView = courseId;
-    for (const n of pathTo(tree, fork)) this.game.play(n.uci);
     this.thinking = false;
     const learned = this.courseLearned(ls);
     const point = openingPoint(tree, tier, learned, lineKey || undefined);
-    const shapes: DrawShape[] = [];
+    // The first visit to a course starts at the start position, so › walks the defining moves (shown with a
+    // sentence each, never asked); later visits open at the route's next question, the defining moves one tap back.
+    const first = !lineKey && !Object.keys(this.openingProgress.learned(courseId)).length;
     const how = 'This is the whole course as a tree. Their replies are the dashed moves, with how often players at my level choose them: tap one, or › to follow me. When it is your move, find it on the board.';
-    const intro = `${introWords(tree, tier)} ${how} ${this.courseNext(ls, fork, shapes)}`;
-    void this.openSideline(this.game.fen, intro, this.game.moves.length, [], true);
+    const intro = `${introWords(tree, tier)} ${how}${first ? ' Tap › to go through its first moves.' : ''}`;
+    void this.openSideline(start.fen, intro, 0, [], true);
     const sl = this.sideline;
     if (!sl) return;
-    run.shapes.set(sl.root.id, shapes);
     let node = sl.root;
-    for (const n of pathTo(tree, point).slice(pathTo(tree, fork).length)) node = this.openCourseNode(ls, node, n, 'shown');
-    sl.goto(node);
+    let at = sl.root;
+    for (const n of pathTo(tree, point)) {
+      node = this.openCourseNode(ls, node, n, 'shown');
+      if (!first) at = node;
+    }
+    sl.goto(at);
     this.say({ kind: 'phase', text: introWords(tree, tier), mood: 'neutral', cue: 'lessonStart' });
     this.cursorMoved(sl);
     this.status(`${courseTitle(courseId)} with ${level.coach.name}.`);
@@ -3239,7 +3243,7 @@ export class App {
     const run = ls?.course;
     const sl = this.sideline;
     if (!run || !sl) return undefined;
-    return run.nodeOf.get(node.id) ?? (node === sl.root ? run.fork : undefined);
+    return run.nodeOf.get(node.id) ?? (node === sl.root ? run.start : undefined);
   }
 
   /** What comes after `cn`, in words (and drawn into `shapes`): your move asked with its goal, their replies, or the end of a branch. */
@@ -3249,11 +3253,12 @@ export class App {
     const who = toMove(tree, cn, tier);
     if (who === 'player') {
       const mine = childrenAt(tree, cn, tier)[0];
+      if (mine.defining) return 'Tap › for the next move.';
       if (this.courseLearned(ls)(pathKey(tree, mine))) return 'You know your answer here: tap › to see it.';
       shapes.push(...goalShapes(cn.fen, mine).map(ideaDraw));
       return goalQuestion(cn.fen, mine); // a trap's own words already say to punish it
     }
-    if (who === 'opponent') return 'Their replies are the dashed moves: tap one, or › for the most common.';
+    if (who === 'opponent') return childrenAt(tree, cn, tier).some((c) => c.defining) ? 'Tap › for the next move.' : 'Their replies are the dashed moves: tap one, or › for the most common.';
     if (!nearestOpenFork(tree, cn, tier, this.courseLearned(ls))) return "That's the end of this line, and you know every line of this course with me now. Drill keeps them fresh; a stronger coach adds more.";
     return "That's the end of this line. Tap › for the next one.";
   }
@@ -3300,7 +3305,8 @@ export class App {
         const more = lineAfterReply(prev, cn, tier >= 6 ? 4 : 2);
         if (more) text += ` The engine's line goes on ${more}.`;
       }
-      if (!this.openingProgress.isLearned(tree.id, key)) {
+      // A defining move is the course's name, not something to learn: it is never a card.
+      if (!cn.defining && !this.openingProgress.isLearned(tree.id, key)) {
         if (!hinted) {
           this.openingProgress.learn(tree.id, key, tier, cn.tier);
           this.deck.add(openingCardId(tree.id, key));
@@ -3387,7 +3393,7 @@ export class App {
       const mine = childrenAt(tree, cn, tier)[0];
       const open = cur.kids.find((k) => k.uci === mine.uci);
       if (open) return go(open);
-      if (learned(pathKey(tree, mine))) return go(this.openCourseNode(ls, cur, mine, 'shown'));
+      if (mine.defining || learned(pathKey(tree, mine))) return go(this.openCourseNode(ls, cur, mine, 'shown'));
       return void this.status('Your move: find it on the board, or tap Hint.');
     }
     if (who === 'opponent') {
@@ -3424,6 +3430,7 @@ export class App {
     if (who === 'opponent') return repliesByShare(tree, cn, tier).map((c) => opt(c, { share: shareAt(c, tier) ?? undefined, trap: c.trap }));
     if (who === 'player') {
       const mine = childrenAt(tree, cn, tier)[0];
+      if (mine.defining) return [opt(mine, {})];
       return this.courseLearned(ls)(pathKey(tree, mine)) ? [opt(mine, { learned: true })] : [];
     }
     return [];
@@ -4096,7 +4103,7 @@ export class App {
     this.board.setAutoShapes([...reasonShapes, ...courseShapes, ...arrows, ...badgeMark]);
     const who = cn ? toMove(ls!.tree, cn, ls!.level.level) : undefined;
     const mine = cn && who === 'player' ? childrenAt(ls!.tree, cn, ls!.level.level)[0] : undefined;
-    const question = !!mine && !cur.kids.some((k) => k.uci === mine.uci) && !this.courseLearned(ls!)(pathKey(ls!.tree, mine));
+    const question = !!mine && !mine.defining && !cur.kids.some((k) => k.uci === mine.uci) && !this.courseLearned(ls!)(pathKey(ls!.tree, mine));
     this.el['sideline-hint'].hidden = !question;
     this.el['sideline-exit'].textContent = ls?.course ? 'Back to course' : 'Back to game';
     const opts = this.el['sideline-arrows'];
