@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { PuzzleRun, judgeOther, puzzleHint, solvedWords } from './puzzle';
-import { LEVEL_MAX, LEVEL_MIN, LEVEL_STEP, choosePuzzle, nextLevel, pickTheme, startLevel } from './puzzlechoice';
-import { MASTERY_GOAL, PuzzleResults, isClean } from './puzzlestore';
+import { LEVEL_MAX, LEVEL_MIN, LEVEL_STEP, choosePuzzle, isMastered, nextLevel, pickTheme, stageFloor, stageOf, stageProgress, startLevel } from './puzzlechoice';
+import { PuzzleResults, isClean } from './puzzlestore';
 import { themeName, type Puzzle } from './puzzlepool';
 
 // Real puzzles from the Lichess database (CC0), as stored in the pool.
@@ -131,6 +131,23 @@ describe('your level per theme and the next puzzle (task 3.2b)', () => {
     expect(nextLevel(420, { solved: false, misses: 0, hints: 0 })).toBe(LEVEL_MIN);
   });
 
+  it('climbs through stages of 200 and never falls below the start of the stage it is in', () => {
+    expect([400, 599, 600, 720, 1000, 2000, 2199].map(stageOf)).toEqual([1, 1, 2, 2, 4, 9, 9]);
+    expect(stageFloor(2)).toBe(600);
+    expect(stageProgress(720)).toBeCloseTo(0.6);
+    const miss = { solved: false, misses: 0, hints: 0 };
+    expect(nextLevel(620, miss)).toBe(600); // would be 570, held at the stage's start
+    expect(nextLevel(600, miss)).toBe(600);
+    expect(nextLevel(610, { solved: true, misses: 1, hints: 0 })).toBe(600);
+    // Coach 2 (Cheese, 600–1000): from 720, six clean solves reach 1020, stage 4, the top of the band.
+    let level = 720;
+    for (let i = 0; i < 6; i++) level = nextLevel(level, { solved: true, misses: 0, hints: 0 });
+    expect(stageOf(level)).toBe(4);
+    expect(isMastered(level, [600, 1000])).toBe(true);
+    expect(isMastered(970, [600, 1000])).toBe(false);
+    expect(nextLevel(1020, miss)).toBe(1000); // mastered stays mastered
+  });
+
   it('a mixed session plays the theme played least so far', () => {
     const played = new Map([['fork', 2], ['mateIn2', 1], ['backRankMate', 1]]);
     expect(pickTheme(['fork', 'mateIn2', 'backRankMate', 'trappedPiece'], played)).toBe('trappedPiece');
@@ -173,19 +190,6 @@ describe('puzzle results on the device', () => {
     const back = new PuzzleResults(s).get('XzePZ')!;
     expect(back).toMatchObject({ tries: 2, solved: 2, clean: 1, misses: 1, hintsMax: 1, last: 'clean', lastAt: 2 });
     expect(back.themes).toEqual(['endgame', 'hangingPiece', 'knightEndgame']); // not 'crushing' or 'short'
-  });
-
-  it('counts clean solves per theme toward mastery, at any rating', () => {
-    const r = new PuzzleResults(storage());
-    r.record(KNIGHT, { solved: true, misses: 1, hints: 0 }); // solved, not clean
-    r.record(SMOTHERED, { solved: true, misses: 0, hints: 0 });
-    r.record(MATE1, { solved: true, misses: 0, hints: 2 });
-    r.record(MATE1, { solved: true, misses: 0, hints: 0 }); // the same puzzle again counts once
-    const m = r.mastery(['hangingPiece', 'mateIn1', 'fork']);
-    expect(m.get('hangingPiece')).toBe(0);
-    expect(m.get('mateIn1')).toBe(2);
-    expect(m.get('fork')).toBe(0);
-    expect(MASTERY_GOAL).toBe(10);
   });
 
   it('keeps a level per theme across reloads, and a backup merge keeps the later one', () => {

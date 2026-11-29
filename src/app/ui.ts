@@ -27,14 +27,14 @@ import { MODES, OPENING, PUZZLE, REVIEW, modeInfo, type Mode, type ModeId } from
 import { CATALOG, courseTitle, loadCourse, loadIndex } from './openingcatalog';
 import { OpeningProgress } from './openingstore';
 import { PracticeDeck, isDue as cardDue, newCard } from './practice';
-import { deckKeys, drillPath, drillSteps, openingCardId, whyChoices } from '../coach/opening-drill';
+import { deckKeys, drillPath, drillSteps, openingCardId } from '../coach/opening-drill';
 import { courseLines, isCourseMove, judgeAlternative, lessonSteps, lineStatuses, nextLine, pathKey, quizNodes, sanOf, type CourseLine, type LessonStep } from '../coach/opening-lesson';
 import type { CourseTree } from '../coach/opening-tree';
 import { branchWords, compareWords, definingText, foundSentence, foundTags, goalQuestion, goalShapes, shownTags, tagShapes, type IdeaShape, ideaHint, ideaSentence, introWords, lineAfterReply, lineText, nodeLabel, punishWords, shownWords, trapWords } from '../coach/opening-words';
 import { PuzzleRun, judgeOther, puzzleHint, solvedWords } from './puzzle';
-import { choosePuzzle, nextLevel, pickTheme, startLevel } from './puzzlechoice';
+import { STAGE_SIZE, choosePuzzle, isMastered, nextLevel, pickTheme, stageFloor, stageOf, stageProgress, startLevel } from './puzzlechoice';
 import { POOL_BANDS, POOL_THEMES, bandsFor, loadBand, themeName, type Puzzle } from './puzzlepool';
-import { MASTERY_GOAL, PuzzleResults, type Attempt } from './puzzlestore';
+import { PuzzleResults, type Attempt } from './puzzlestore';
 import { materialOf } from './material';
 import { gameSummary } from './summary';
 import { Navigation, RemarkLog, plyLabel } from './navigation';
@@ -340,9 +340,6 @@ interface DrillRun {
   /** Moves due in the course when the run started. */
   due: number;
 }
-
-/** How often a move found cleanly in a drill is followed by "Why this move?". */
-const WHY_CHANCE = 0.35;
 
 export class App {
   private settings = loadSettings();
@@ -2277,7 +2274,7 @@ export class App {
 
   /**
    * The Puzzles tab (task 3.2b): the six coaches' faces in a row (yours marked), and the chosen coach large, with
-   * a line, their themes as tiles with a mastery bar (clean solves toward 10) and your level, and Start for a mix.
+   * a line, their themes as tiles with your stage and level (the bar fills through the stage), and Start for a mix.
    */
   private renderPuzzlesScreen(): void {
     const box = this.el['puzzles-list'];
@@ -2305,15 +2302,15 @@ export class App {
     who.append(title, say);
     hero.append(face(chosen, 'lg'), who);
 
-    const mastery = this.puzzleResults.mastery(chosen.specialty.puzzleThemes);
     const levels = this.puzzleResults.allLevels();
     const start = startLevel(chosen.puzzleBand);
     const tiles = document.createElement('div');
     tiles.className = 'p-themes';
     for (const t of chosen.specialty.puzzleThemes) {
-      const clean = mastery.get(t) ?? 0;
-      const done = clean >= MASTERY_GOAL;
       const level = this.puzzleResults.levelOf(t, start);
+      const tried = t in levels;
+      const done = tried && isMastered(level, chosen.puzzleBand);
+      const stage = stageOf(level);
       const b = document.createElement('button');
       b.type = 'button';
       b.className = `p-tile${done ? ' mastered' : ''}`;
@@ -2325,16 +2322,15 @@ export class App {
       const bar = document.createElement('span');
       bar.className = 'p-bar';
       bar.setAttribute('role', 'progressbar');
-      bar.setAttribute('aria-valuemin', '0');
-      bar.setAttribute('aria-valuemax', String(MASTERY_GOAL));
-      bar.setAttribute('aria-valuenow', String(Math.min(clean, MASTERY_GOAL)));
+      bar.setAttribute('aria-valuemin', String(stageFloor(stage)));
+      bar.setAttribute('aria-valuemax', String(stageFloor(stage) + STAGE_SIZE));
+      bar.setAttribute('aria-valuenow', String(level));
       const fill = document.createElement('i');
-      fill.style.width = `${(Math.min(clean, MASTERY_GOAL) / MASTERY_GOAL) * 100}%`;
+      fill.style.width = `${tried ? stageProgress(level) * 100 : 0}%`;
       bar.append(fill);
       const meta = document.createElement('span');
       meta.className = 'p-meta';
-      const tried = clean > 0 || t in levels;
-      meta.textContent = done ? `Mastered ✓ · level ${level}` : tried ? `${clean} / ${MASTERY_GOAL} · level ${level}` : 'New';
+      meta.textContent = !tried ? 'New' : `${done ? 'Mastered ✓ · ' : ''}Stage ${stage} · ${level}`;
       b.append(name, bar, meta);
       b.setAttribute('aria-label', `Practise ${themeName(t)}: ${meta.textContent}`);
       tiles.append(b);
@@ -2598,15 +2594,28 @@ export class App {
     this.say({ kind: 'hint', text: h.text, mood: 'thinking', shapes: h.shapes });
   }
 
-  /** Writes this try to the results (once). */
-  private recordPuzzle(solved: boolean): void {
+  /** Writes this try to the results (once). Returns the theme's level before and after, when it has one. */
+  private recordPuzzle(solved: boolean): { from: number; to: number } | undefined {
     const pz = this.puzzling;
     if (!pz?.run || pz.recorded) return;
     pz.attempt.solved = solved;
     this.puzzleResults.record(pz.run.puzzle, pz.attempt);
-    // The theme's level follows the result (task 3.2b).
-    if (pz.current) this.puzzleResults.setLevel(pz.current, nextLevel(this.puzzleResults.levelOf(pz.current, startLevel(pz.level.puzzleBand)), pz.attempt));
     pz.recorded = true;
+    // The theme's level follows the result (task 3.2b), through stages that are kept once reached.
+    if (!pz.current) return;
+    const from = this.puzzleResults.levelOf(pz.current, startLevel(pz.level.puzzleBand));
+    const to = nextLevel(from, pz.attempt);
+    this.puzzleResults.setLevel(pz.current, to);
+    return { from, to };
+  }
+
+  /** The words for reaching a new stage in a theme (and mastering it, at the top of the coach's band). */
+  private stageWords(theme: string, from: number, to: number, band: [number, number]): string {
+    const stage = stageOf(to);
+    if (stage <= stageOf(from)) return '';
+    const name = themeName(theme);
+    if (isMastered(to, band) && !isMastered(from, band)) return ` ${name}, stage ${stage}: the top of my range, so you have mastered it. They keep getting harder if you go on.`;
+    return ` ${name}, stage ${stage}: they get harder from here.`;
   }
 
   private puzzleSolved(): void {
@@ -2615,13 +2624,14 @@ export class App {
     if (!pz || !run) return;
     pz.phase = 'solved';
     pz.solvedCount++;
-    this.recordPuzzle(true);
+    const moved = this.recordPuzzle(true);
     this.thinking = false;
     const words = solvedWords(run, pz.line);
+    const stageUp = moved && pz.current ? this.stageWords(pz.current, moved.from, moved.to, pz.level.puzzleBand) : '';
     const last = pz.line.at(-1)!;
     const hinted = pz.attempt.hints >= 3 ? ' Next time, try it with fewer hints.' : '';
     const cue: Cue = !pz.attempt.misses && !pz.attempt.hints ? 'solvedFirstTry' : 'solved';
-    this.say({ kind: 'praise', text: words.text + hinted, mood: 'pleased', marks: [{ square: last.slice(2, 4) as Square, kind: 'good' }], cue });
+    this.say({ kind: 'praise', text: words.text + hinted + stageUp, mood: 'pleased', marks: [{ square: last.slice(2, 4) as Square, kind: 'good' }], cue });
     this.setMood('pleased');
     this.sync();
     this.status('Solved.');
@@ -3103,7 +3113,7 @@ export class App {
     const intro = n === 0 ? `${introWords(tree, tier)} ` : '';
     const what = practice
       ? "You know this line, so let's practise it: I'll ask every move again."
-      : `Line ${n + 1} of ${lines.length}. ${start}Tap Next to go through the moves; when it is your turn I'll tell you what is needed and you find the move.`;
+      : `Line ${n + 1} of ${lines.length}. ${start}Tap Next or the board to go through the moves; when it is your turn I'll tell you what is needed and you find the move.`;
     this.say({ kind: 'phase', text: `${intro}${what}`, mood: 'neutral', cue: 'lessonStart' });
     this.status('');
     if (!(await this.waitNext(ls, token, 'Start', false))) return;
@@ -3206,7 +3216,7 @@ export class App {
     if (live()) this.lessonDone(ls);
   }
 
-  /** Waits for Next (or Enter / Space). "Skip to my move" plays the shown moves without waiting until the next question. */
+  /** Waits for Next (or Enter / Space, or a tap on the board). "Skip to my move" plays the shown moves without waiting until the next question. */
   private waitNext(ls: LessonSession, token: number, label = 'Next ›', skip = true): Promise<boolean> {
     const live = () => token === this.lessonToken && this.lesson === ls;
     this.thinking = false;
@@ -3216,12 +3226,28 @@ export class App {
     box.innerHTML = (more ? '<button data-choice="skip">Skip to my move</button>' : '') + `<button data-choice="next" class="primary">${label}</button>`;
     box.hidden = false;
     return new Promise((resolve) => {
+      const board = this.el.board;
+      const unlisten = () => {
+        board.removeEventListener('pointerdown', down, true);
+        board.removeEventListener('pointerup', up, true);
+      };
       const done = () => {
         box.hidden = true;
         box.onclick = null;
         document.removeEventListener('keydown', key);
+        unlisten();
         resolve(live());
       };
+      // A tap on the board is Next too. Only a tap that starts after the wait began counts: the tap that played
+      // the move just before must not run on into the next step.
+      let armed = false;
+      const down = () => (armed = true);
+      const up = () => {
+        if (!live()) return unlisten();
+        if (armed && !this.sideline) done();
+      };
+      board.addEventListener('pointerdown', down, true);
+      board.addEventListener('pointerup', up, true);
       const key = (e: KeyboardEvent) => {
         if (!live()) return document.removeEventListener('keydown', key);
         if ((e.key === 'Enter' || e.key === ' ') && !(e.target instanceof Element && e.target.closest('button, select, input, textarea'))) {
@@ -3497,7 +3523,7 @@ export class App {
   // Spaced repetition of the learned moves: a card per learned player move (app/practice.ts). A drill plays a
   // course from the start with the lesson's walk; their replies are picked by share at the coach's tier, steered
   // toward due cards (coach/opening-drill.ts); every move of yours is asked. A miss shows the course move with its
-  // idea (the card comes back in a day), a clean find pushes the card out, and sometimes asks "Why this move?".
+  // idea (the card comes back in a day), and a clean find pushes the card out.
 
   /** A course's deck for a coach: the learned moves that coach teaches (lower tiers included), and the due ones. */
   private drillDeck(course: string, tier: number, now = Date.now()): { keys: string[]; due: Set<string> } {
@@ -3597,37 +3623,7 @@ export class App {
     this.status('Play the course move.');
   }
 
-  /** Buttons under the coach; resolves with the index tapped (never, if the drill ends first). */
-  private askChoices(texts: string[]): Promise<number> {
-    const box = this.el.choices;
-    box.replaceChildren(
-      ...texts.map((t, i) => {
-        const b = document.createElement('button');
-        b.type = 'button';
-        b.dataset.choice = String(i);
-        b.textContent = t;
-        return b;
-      }),
-    );
-    box.classList.add('stacked');
-    box.hidden = false;
-    return new Promise((resolve) => {
-      this.retryCleanup = () => {
-        box.hidden = true;
-        box.onclick = null;
-        box.classList.remove('stacked');
-        this.retryCleanup = undefined;
-      };
-      box.onclick = (e) => {
-        const b = (e.target as HTMLElement).closest('button');
-        if (!b) return;
-        this.retryCleanup?.();
-        resolve(Number(b.dataset.choice));
-      };
-    });
-  }
-
-  /** The course move is on the board in a drill: right (sometimes "Why this move?"), or found after a miss. */
+  /** The course move is on the board in a drill: right, or found after a miss. */
   private async drillFound(ls: LessonSession, token: number): Promise<void> {
     const live = () => token === this.lessonToken && this.lesson === ls;
     const tree = ls.tree;
@@ -3644,21 +3640,11 @@ export class App {
     this.sync();
     const marks = [{ square: node.uci.slice(2, 4) as Square, kind: 'good' as const }];
     let text: string;
-    const why = clean && !prev.trap && Math.random() < WHY_CHANCE ? whyChoices(node.tags) : undefined;
-    if (why) {
-      this.say({ kind: 'praise', text: `Right: ${label}. Why this move?`, mood: 'pleased', marks, cue: 'lessonRight' });
-      this.setMood('pleased');
-      this.status('Pick the idea behind it.');
-      const i = await this.askChoices(why.choices.map((c) => c.text));
-      if (!live()) return;
-      const right = why.choices.find((c) => c.right)!;
-      const because = idea || right.text;
-      text = why.choices[i].right ? `Yes. ${because}` : `Not that one: ${label} doesn't do that. ${because}`;
-    } else if (clean) text = `Right: ${label}.${idea ? ` ${idea}` : ''}`;
+    if (clean) text = `Right: ${label}.${idea ? ` ${idea}` : ''}`;
     else text = !wrongBefore ? `That's it: ${label}. You had a hint, so it comes back sooner.` : `That's it: ${label}.`;
     const punish = prev.trap ? punishWords(tree, prev, node) : '';
     if (punish) text += ` ${punish}`;
-    this.say({ kind: 'praise', text, mood: clean ? 'pleased' : 'neutral', marks, cue: clean && !why ? 'lessonRight' : undefined });
+    this.say({ kind: 'praise', text, mood: clean ? 'pleased' : 'neutral', marks, cue: clean ? 'lessonRight' : undefined });
     if (clean) this.setMood('pleased');
     ls.index++;
     this.sync();

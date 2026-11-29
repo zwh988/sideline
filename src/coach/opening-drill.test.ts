@@ -3,8 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { Chess } from 'chess.js';
 import type { CourseNode, CourseTree } from './opening-tree';
 import { courseLines, pathKey, quizNodes, shareAt } from './opening-lesson';
-import { DUE_BOOST, FALSE_SAFE, MIN_SHARE, deckKeys, drillCounts, drillPath, drillSteps, openingCardId, replyWeights, whyChoices } from './opening-drill';
-import { openingIdeas } from './opening-ideas';
+import { DUE_BOOST, MIN_SHARE, deckKeys, drillCounts, drillPath, drillSteps, openingCardId, replyWeights } from './opening-drill';
 
 const RAW = import.meta.glob('../../public/openings/*.json', { eager: true, query: '?raw', import: 'default' }) as Record<string, string>;
 const load = (id: string): CourseTree => JSON.parse(RAW[`../../public/openings/${id}.json`]);
@@ -112,43 +111,5 @@ describe('drill runs', () => {
     expect(deckKeys(learned, 3).sort()).toEqual(['a', 'b']);
     expect(deckKeys(learned, 6).length).toBe(3);
     expect(openingCardId('vienna-white', 'e2e4 e7e5')).toBe('opening:vienna-white:e2e4 e7e5');
-  });
-});
-
-describe('"Why this move?"', () => {
-  const players = (t: CourseTree) => t.nodes.filter((n) => n.who === 'player' && !n.defining);
-
-  it('offers the top idea and two choices the board code says are false', () => {
-    let asked = 0;
-    for (const tree of [vienna, caro]) {
-      for (const n of players(tree)) {
-        const q = whyChoices(n.tags, () => 0.3);
-        if (!q) continue;
-        asked++;
-        expect(q.choices.length).toBe(3);
-        expect(q.choices.filter((c) => c.right).length).toBe(1);
-        // Recomputed by board code from the position: no wrong choice's kind is among the move's ideas.
-        const parent = tree.nodes[n.parent];
-        const grand = tree.nodes[parent.parent];
-        const prev = grand ? { to: parent.uci.slice(2, 4) as never, captured: !!new Chess(grand.fen).move(parent.san).captured } : undefined;
-        const kinds = new Set(openingIdeas(parent.fen, n.uci, prev).map((t) => (t.k === 'takes-back' ? 'captures' : t.k)));
-        for (const c of q.choices.filter((x) => !x.right)) {
-          expect((FALSE_SAFE as readonly string[]).includes(c.kind)).toBe(true);
-          expect(kinds.has(c.kind as never)).toBe(false);
-        }
-      }
-    }
-    expect(asked).toBeGreaterThan(50);
-  });
-
-  it('a castling move is asked with "It castles." as the answer', () => {
-    const castle = players(vienna).find((n) => n.tags.some((t) => t.k === 'castles'))!;
-    const q = whyChoices(castle.tags, () => 0)!;
-    expect(q.choices.find((c) => c.right)!.text).toBe('It castles.');
-    expect(q.choices.some((c) => !c.right && c.text === 'It castles.')).toBe(false);
-  });
-
-  it('no question for a move without tags', () => {
-    expect(whyChoices([])).toBeUndefined();
   });
 });
