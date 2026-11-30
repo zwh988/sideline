@@ -71,7 +71,7 @@ export function momentBudget(myMoves: number): number {
 }
 export const CURVE_CAP = 1000;
 /** Raised when the moment-finding changes, so saved games are analysed again the next time they are opened. */
-export const REVIEW_VERSION = 8;
+export const REVIEW_VERSION = 9;
 const MATE_CP = 90000;
 
 type Draft = Moment & { ply: number };
@@ -223,6 +223,23 @@ export async function reviewGame(
           },
           lossCp,
         );
+      }
+    }
+    // A Brilliant or Great move is worth a stop too: it gets its words (and can be a moment) even when no
+    // tactic was found in it. A moment already at the move says the label in its words.
+    const label = labels[i];
+    if (label === 'brilliant' || label === 'great') {
+      const there = drafts.find((d) => d.ply === i + 1);
+      const mine = mover === me;
+      const worth = (label === 'brilliant' ? 300 : 120) / (mine ? 1 : 2);
+      if (there) {
+        if (there.kind === 'found-tactic' || there.kind === 'their-tactic') {
+          there.label = label;
+          score.set(there, Math.max(score.get(there) ?? 0, worth));
+        }
+      } else {
+        const line = [uci, ...(after.lines[0]?.pv ?? [])].slice(0, 6);
+        add({ kind: mine ? 'found-tactic' : 'their-tactic', fen, played: uci, line, label, labelOnly: true, concept: lineConceptOf(fen, [uci], previous) }, worth);
       }
     }
     opts.onProgress?.(i + 1, n);

@@ -29,14 +29,32 @@ export function targetList(targets: Target[], mine: boolean, opp: 'my' | 'their'
   return listAnd(byImportance(targets).map((t) => pieceRef(t.piece, t.square, mine, opp)));
 }
 
+const NUMBER = ['', 'a', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight'];
+const PLURAL: Record<PieceSymbol, string> = { p: 'pawns', n: 'knights', b: 'bishops', r: 'rooks', q: 'queens', k: 'kings' };
+/** Pieces as words, most valuable first, the same piece counted once: "a rook and two pawns". */
+function counted(pieces: PieceSymbol[]): string {
+  const kinds = [...new Set(pieces)].sort((x, y) => VALUE[y] - VALUE[x]);
+  return listAnd(
+    kinds.map((p) => {
+      const n = pieces.filter((x) => x === p).length;
+      return n === 1 ? a(p) : `${NUMBER[n] ?? n} ${PLURAL[p]}`;
+    }),
+  );
+}
+
 /** What the line wins, from the pieces actually captured: "a rook and a pawn for a bishop". */
 export function winsPhrase(line: TaughtLine): string {
   if (line.mate) return 'checkmate';
   const won: PieceSymbol[] = [];
   const lost: PieceSymbol[] = [];
   for (const m of line.moves) {
-    if (!m.captured) continue;
-    (m.color === line.side ? won : lost).push(m.captured);
+    const mine = m.color === line.side;
+    if (m.captured) (mine ? won : lost).push(m.captured);
+    // A promotion turns a pawn into the new piece: when that piece is taken later, only the pawn was lost.
+    if (m.promotion) {
+      (mine ? won : lost).push(m.promotion);
+      (mine ? lost : won).push('p');
+    }
   }
   // Cancel equal trades (e.g. a knight for a knight) so only the net result is named.
   for (let i = won.length - 1; i >= 0; i--) {
@@ -46,9 +64,8 @@ export function winsPhrase(line: TaughtLine): string {
       won.splice(i, 1);
     }
   }
-  const byValue = (x: PieceSymbol, y: PieceSymbol) => VALUE[y] - VALUE[x];
-  const w = listAnd(won.sort(byValue).map(a));
-  const l = listAnd(lost.sort(byValue).map(a));
+  const w = counted(won);
+  const l = counted(lost);
   if (!w) return 'material';
   return l ? `${w} for ${l}` : w;
 }

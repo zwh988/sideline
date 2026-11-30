@@ -166,15 +166,7 @@ export function solvedWords(run: PuzzleRun, played: string[]): { text: string; t
       move(chess, uci);
     }
   }
-  if (line) {
-    // A piece the opponent promoted in the line and lost again was a pawn before: count it as one.
-    const promoted = new Set<string>();
-    line.moves = line.moves.map((m) => {
-      if (m.color !== line.side && m.promotion) promoted.add(m.to);
-      if (m.color === line.side && m.captured && promoted.has(m.to)) return { ...m, captured: 'p' };
-      return m;
-    });
-  }
+  // A piece promoted in the line and taken again counts as the pawn it was (`winsPhrase`).
   const outcome = !line ? '' : line.mate ? 'Checkmate.' : line.gain > 0 ? `That wins ${winsPhrase(line)}.` : '';
   const parts = ['Solved!', named?.text, outcome].filter(Boolean);
   if (parts.length === 1) parts.push('That is the whole line.');

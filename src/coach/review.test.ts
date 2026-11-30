@@ -62,7 +62,7 @@ describe('reviewGame: every pattern, both sides, at any level', () => {
     expect(m.lossCp).toBeGreaterThan(500);
     expect(m.text).toBe(
       'You played 5.Bc4. After that, your opponent can play Nxd4, winning a queen for a knight. The line runs Nxd4 Nxd4. ' +
-        'Nxd4: that takes the only defender of your bishop on c4: it is now undefended. The engine preferred Qa4. ' +
+        'Nxd4 takes the only defender of your bishop on c4: it is now undefended. The engine preferred Qa4. ' +
         'Habit: when a piece is guarded, ask what happens if you take its guard.',
     );
     // Looking back: no takeback offer, no "Careful: after Bc4, I can play…".
@@ -87,14 +87,14 @@ describe('reviewGame: every pattern, both sides, at any level', () => {
     const r = await reviewGame(new FakeAnalyst(FORK_SCRIPT) as unknown as Analyst, asGame(FORK_PGN, 'white'), {});
     expect(r?.moments).toHaveLength(1);
     expect(r!.moments[0]).toMatchObject({ kind: 'found-tactic', fen: FORK_FEN, played: 'd5c7', ply: 1, concept: 'fork', line: ['d5c7', 'e8d7', 'c7a8'] });
-    expect(r!.moments[0].text).toContain("Nxc7+: that's a fork: your knight on c7 attacks their king on e8 and their rook on a8 at once.");
+    expect(r!.moments[0].text).toContain("Nxc7+ is a fork: your knight on c7 attacks their king on e8 and their rook on a8 at once.");
   });
 
   it('as Black the opponent found the fork: their tactic', async () => {
     const r = await reviewGame(new FakeAnalyst(FORK_SCRIPT) as unknown as Analyst, asGame(FORK_PGN, 'black'), {});
     expect(r?.moments).toHaveLength(1);
     expect(r!.moments[0]).toMatchObject({ kind: 'their-tactic', played: 'd5c7', concept: 'fork' });
-    expect(r!.moments[0].text).toMatch(/^Your opponent played 1\.Nxc7\+\. It wins a rook and a pawn\. The line runs Nxc7\+ Kd7 Nxa8\. Nxc7\+: that's a fork: their knight on c7 attacks your king on e8 and your rook on a8 at once\./);
+    expect(r!.moments[0].text).toMatch(/^Your opponent played 1\.Nxc7\+\. It wins a rook and a pawn\. The line runs Nxc7\+ Kd7 Nxa8\. Nxc7\+ is a fork: their knight on c7 attacks your king on e8 and your rook on a8 at once\./);
   });
 
   it('finds the tactic the player missed', async () => {
@@ -157,11 +157,16 @@ describe('reviewGame: every pattern, both sides, at any level', () => {
     expect(r!.curve[9]).toBe(-600); // after 5.Bc4, Black to move at +6.0
   });
 
-  it('stays quiet over a whole annotated game when nothing happens', async () => {
+  it('stays quiet over a whole annotated game when nothing happens, but for its brilliant moves', async () => {
     const a = new FakeAnalyst({});
     const r = await reviewGame(a as unknown as Analyst, asGame(OPERA_ANNOTATED, 'white'), {});
-    expect(r?.moments).toEqual([]);
-    expect(r?.remarks).toEqual([]);
+    // With a level evaluation all game, Morphy's sacrifices 10.Nxb5 and 16.Qb8+ hold up: brilliant, and nothing else.
+    expect(r?.moments.map((m) => [m.ply, m.label])).toEqual([
+      [19, 'brilliant'],
+      [31, 'brilliant'],
+    ]);
+    expect(r?.moments[0].text).not.toMatch(/offers material/);
+    expect(r?.remarks).toHaveLength(2);
     expect(a.searches).toBe(33); // one search per position, both sides (33 plies; the mated position needs none)
   });
 
@@ -212,6 +217,10 @@ describe('reviewGame: a label for every move', () => {
     };
     const r = await reviewGame(a as unknown as Analyst, { startFen: fen, moves: ['d4a4'], playerColor: 'white' }, {});
     expect(r!.labels).toEqual(['great']);
+    // No tactic in it, but a Great move is worth a stop: a moment with words.
+    expect(r!.moments).toHaveLength(1);
+    expect(r!.moments[0]).toMatchObject({ kind: 'found-tactic', label: 'great', played: 'd4a4' });
+    expect(r!.moments[0].text).toMatch(/^5\.Qa4 was the only good move here: every other move was much worse\./);
   });
 });
 
@@ -220,5 +229,15 @@ describe('reviewGame: a sacrifice that holds', () => {
     const script: Script = { [SCOTCH_FEN]: { cp: 40, pv: ['d4d6'] }, [after(SCOTCH_FEN, 'd4d6')]: { cp: -40 } };
     const r = await reviewGame(new FakeAnalyst(script) as unknown as Analyst, { startFen: SCOTCH_FEN, moves: ['d4d6'], playerColor: 'white' }, {});
     expect(r!.labels).toEqual(['brilliant']);
+    expect(r!.moments).toHaveLength(1);
+    expect(r!.moments[0]).toMatchObject({ kind: 'found-tactic', label: 'brilliant' });
+    expect(r!.moments[0].text).toMatch(/^5\.Qxd6 was a brilliant move: it offered your queen on d6, and the engine says it holds up\./);
+  });
+
+  it('the opponent’s brilliant move gets words in the third person', async () => {
+    const script: Script = { [SCOTCH_FEN]: { cp: 40, pv: ['d4d6'] }, [after(SCOTCH_FEN, 'd4d6')]: { cp: -40 } };
+    const r = await reviewGame(new FakeAnalyst(script) as unknown as Analyst, { startFen: SCOTCH_FEN, moves: ['d4d6'], playerColor: 'black', opponent: 'Gukesh' }, {});
+    expect(r!.moments[0]).toMatchObject({ kind: 'their-tactic', label: 'brilliant' });
+    expect(r!.moments[0].text).toMatch(/^Gukesh played 5\.Qxd6\. That was a brilliant move: it offered their queen on d6, and the engine says it holds up\./);
   });
 });

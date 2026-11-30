@@ -6,10 +6,10 @@
 // detector found a reason, the text says so (rule 1).
 import { Chess, type Color } from 'chess.js';
 import { plyLabel } from '../app/navigation';
-import { HABIT, type NoteConcept } from './explain';
+import { HABIT, offeredMaterial, type NoteConcept } from './explain';
 import { explainLine, taughtFrom } from './lineexplain';
 import type { Moment } from './coach';
-import { winsPhrase } from './templates';
+import { pieceRef, winsPhrase } from './templates';
 
 export interface WordsContext {
   /** The game's start position, for move numbers. */
@@ -39,6 +39,16 @@ const HABIT_OF: Record<string, NoteConcept | undefined> = {
 
 const cap = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
 const pawns = (cp: number) => (Math.abs(cp) / 100).toFixed(1);
+
+/**
+ * A concept sentence said about a move of a line: each sentence says which move it is about, since a later
+ * move is not on the board yet. "That's a fork: …" becomes "Nd5 is a fork: …"; other forms keep "Nd5: …".
+ */
+export function aboutMove(san: string, text: string): string {
+  if (text.startsWith("That's ")) return `${san} is ${text.slice(7)}`;
+  if (/^That (traps|takes|offers) /.test(text)) return `${san} ${text.slice(5)}`;
+  return `${san}: ${text.charAt(0).toLowerCase()}${text.slice(1)}`;
+}
 
 /** Whether playing `ucis` from `fen` ends in checkmate. */
 export function endsInMate(fen: string, ucis: string[]): boolean {
@@ -77,14 +87,16 @@ export function momentWords(m: Moment, ply: number, ctx: WordsContext): { text: 
    * moves; later ones are follow-up), at most two, and the concept the habit belongs to.
    */
   const concepts = (fen: string, ucis: string[], prev?: typeof previous) => {
+    // Only the moves of the side the line is good for: the other side's replies are forced or desperate,
+    // and naming them ("b4 offers material") pulls the reader away from the idea.
     const named = explainLine(fen, ucis, { player: ctx.me, voice: 'review', previous: prev })
       .slice(0, 3)
-      .filter((s) => s.concept && s.text)
+      .filter((s, i) => i % 2 === 0 && s.concept && s.text && !(i === 0 && m.label === 'brilliant' && s.concept === 'sacrifice'))
       .slice(0, 2);
-    // Each sentence says which move of the line it is about: a later move is not on the board yet.
-    const lower = (t: string) => t.charAt(0).toLowerCase() + t.slice(1);
-    return { texts: named.map((s) => `${s.san}: ${lower(s.text)}`), first: named[0]?.concept as string | undefined };
+    return { texts: named.map((s) => aboutMove(s.san, s.text)), first: named[0]?.concept as string | undefined };
   };
+  /** A line that is the engine's best play, not a win the detectors found: named as such, nothing claimed. */
+  const engineRuns = (fen: string, ucis: string[]) => (ucis.length > 1 ? ` The engine's line runs ${sans(fen, ucis)}.` : '');
   const runs = (fen: string, ucis: string[]) => (ucis.length > 1 ? ` The line runs ${sans(fen, ucis)}.` : '');
   const habit = (concept: string | undefined) => {
     const h = concept ? HABIT_OF[concept] : undefined;
@@ -108,6 +120,14 @@ export function momentWords(m: Moment, ply: number, ctx: WordsContext): { text: 
     }
   })();
   const slip = m.prompted ? (blunderLabel ? `After ${poss} ${blunderLabel}, a mistake, you` : `After ${opp === 'your opponent' ? 'their' : `${opp}'s`} mistake, you`) : 'You';
+
+  /** A Brilliant or Great move in words: the engine's verdict and, for Brilliant, the material it offers. */
+  const labelWords = (kind: 'brilliant' | 'great', moveLabel: string, mine: boolean): string => {
+    if (kind === 'great') return `${mine ? moveLabel : 'It'} was the only good move here: every other move was much worse.`;
+    const offer = offeredMaterial(m.fen, m.played);
+    const what = offer ? `: it offered ${pieceRef(offer.offered, move.to, mine, 'their')}, and the engine says it holds up` : '';
+    return `${mine ? `${moveLabel} was` : 'That was'} a brilliant move${what}.`;
+  };
 
   switch (m.kind) {
     case 'mistake': {
@@ -143,21 +163,24 @@ export function momentWords(m: Moment, ply: number, ctx: WordsContext): { text: 
     }
     case 'found-tactic': {
       const line = m.line ?? [m.played];
+      const named = m.labelOnly ? [m.played] : line;
       if (m.prompted && blunderLabel) {
         const mates = endsInMate(m.fen, line);
         sentences.push(`${cap(poss)} ${blunderLabel} ${mates ? 'allowed checkmate' : 'was a mistake'}, and you found the answer: ${label}.${mates ? '' : itWins(m.fen, line)}${runs(m.fen, line)}`);
+      } else if (m.label) {
+        sentences.push(`${labelWords(m.label, label, true)}${m.labelOnly ? engineRuns(m.fen, line) : itWins(m.fen, line) + runs(m.fen, line)}`);
       } else {
         sentences.push(`Good find: ${label}.${m.prompted ? ' Your opponent had just given something away.' : ''}${itWins(m.fen, line)}${runs(m.fen, line)}`);
       }
-      const c = concepts(m.fen, line, undefined);
+      const c = concepts(m.fen, named, undefined);
       sentences.push(...c.texts);
       habit(c.first);
       break;
     }
     case 'their-tactic': {
       const line = m.line ?? [m.played];
-      sentences.push(`${cap(opp)} played ${label}.${itWins(m.fen, line)}${runs(m.fen, line)}`);
-      const c = concepts(m.fen, line, undefined);
+      sentences.push(`${cap(opp)} played ${label}.${m.label ? ` ${labelWords(m.label, label, false)}` : ''}${m.labelOnly ? engineRuns(m.fen, line) : itWins(m.fen, line) + runs(m.fen, line)}`);
+      const c = concepts(m.fen, m.labelOnly ? [m.played] : line, undefined);
       sentences.push(...c.texts);
       habit(c.first);
       beyond();

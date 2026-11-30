@@ -2016,10 +2016,14 @@ export class App {
     bar.hidden = !r || !!this.sideline;
     const box = this.el.choices;
     if (!r) return;
+    // The moment on the board, however the player got there (Next moment, a dot, or stepping with the arrows):
+    // stepping onto one makes it the current moment, so the count and Next moment follow.
+    const found = r.moments.findIndex((x) => x.ply === this.nav.ply);
+    if (found >= 0 && !this.asking()) r.index = found;
     const m = r.moments[r.index];
-    const revealed = !!m && !r.say && this.nav.ply === m.ply;
-    // The moment on the board, however the player got there (Next moment, a dot, or stepping with the arrows).
-    const here = m?.ply === this.nav.ply ? m : r.moments.find((x) => x.ply === this.nav.ply);
+    const here = m?.ply === this.nav.ply ? m : undefined;
+    // Words said at another move (the intro, a question left behind) don't hide this move's buttons.
+    const revealed = !!here && !this.asking();
     const busy = r.analysing;
     this.el['review-text'].textContent = busy
       ? `Looking at the game… move ${busy.done} of ${busy.total}`
@@ -2036,7 +2040,7 @@ export class App {
       box.onclick = (e) => {
         if ((e.target as HTMLElement).closest('button')) this.revealMoment();
       };
-    } else if (here && !r.say && !this.sideline) {
+    } else if (revealed && here && !this.sideline) {
       // The drill: after the answer, open the line in a sideline, or try the position yourself.
       box.innerHTML = `${here.line?.length || here.answer?.length ? '<button data-choice="line" class="primary">Show line</button>' : ''}<button data-choice="try">Try it yourself</button>`;
       box.hidden = false;

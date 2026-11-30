@@ -27,6 +27,13 @@ describe('explainLine', () => {
     expect(winsPhrase(line)).toBe('a bishop');
   });
 
+  it('counts a promoted piece taken again as the pawn it was, and the same piece once ("three pawns")', () => {
+    // A reviewed game before 47.e7: the line promotes on e8, the new queen is taken, and the rook takes back.
+    const fen = '7k/6R1/4P2P/1p3p2/2p5/2P3K1/4r3/8 w - - 0 47';
+    const line = taughtFrom(fen, ['e6e7', 'b5b4', 'g7f7', 'b4c3', 'f7f8', 'h8h7', 'e7e8q', 'e2e8', 'f8e8', 'h7h6'])!;
+    expect(winsPhrase(line)).toBe('a rook for three pawns');
+  });
+
   it('names a skewer when it is cashed in later in the line', () => {
     // 1.Re1+ Kd4?? is not forced; Black's king is skewered with the queen behind it: Re1+ Kf5 Rxe8.
     const fen = '4q3/8/8/8/4k3/8/8/R6K w - - 0 1';

@@ -89,6 +89,10 @@ export interface Moment {
    * `found` when that move punished it.
    */
   answered?: 'found' | 'missed';
+  /** Review: the move's label is Brilliant or Great (`movelabels.ts`), said in its words. */
+  label?: 'brilliant' | 'great';
+  /** Review: the moment is there for its label only (no tactic was found in it): its line is the engine's, not a win. */
+  labelOnly?: boolean;
 }
 
 /**
