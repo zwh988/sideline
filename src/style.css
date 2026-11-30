@@ -215,6 +215,45 @@ select:focus-visible {
   font-size: var(--fs-xl);
 }
 
+/* The wordmark: dotless i's whose dots are two peeking eyes, on a board-edge underline (squares in the header's text colour). */
+.wordmark {
+  position: relative;
+  font-weight: 900;
+  letter-spacing: -0.01em;
+  line-height: 1;
+  padding: 0.2em 0 0.32em;
+}
+
+.wordmark .eye {
+  position: relative;
+}
+
+.wordmark .eye::before {
+  content: '';
+  position: absolute;
+  left: 50%;
+  bottom: 1em; /* from the bottom of the inline box (below the baseline): just above the x-height */
+  width: 0.32em;
+  height: 0.32em;
+  transform: translateX(-50%);
+  box-sizing: border-box;
+  border-radius: 50%;
+  border: 0.065em solid currentColor;
+  background: radial-gradient(circle at 60% 60%, currentColor 0 30%, transparent 33%);
+}
+
+.wordmark::after {
+  content: '';
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0.06em;
+  height: 0.16em;
+  background:
+    linear-gradient(currentColor, currentColor) top / 100% 0.05em no-repeat,
+    repeating-linear-gradient(90deg, currentColor 0 0.5em, transparent 0.5em 1em);
+}
+
 .controls {
   display: flex;
   flex-wrap: wrap;

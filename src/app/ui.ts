@@ -496,7 +496,7 @@ export class App {
         <button id="rail-settings" class="rail-item">${RAIL_ICONS.settings}<span>Settings</span></button>
       </nav>
       <header class="top">
-        <h1>Sideline</h1>
+        <h1 class="wordmark" aria-label="Sideline"><span aria-hidden="true">s<span class="eye">ı</span>del<span class="eye">ı</span>ne</span></h1>
         <div class="controls">
           <button id="new-game" class="primary">New game</button>
           <button id="focus-back" class="primary" hidden>Back to game</button>
