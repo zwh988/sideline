@@ -530,6 +530,40 @@ body {
     margin: 0 12px;
   }
 
+  /* Focus mode (decision 62): Review and sidelines take the whole screen; the header's button is the way back. */
+  :root.focus {
+    --tabbar-h: 0px;
+  }
+
+  :root.focus .rail {
+    display: none;
+  }
+
+  /* In Review the timeline is the move list (in a sideline, the chart is), and the moment's buttons say what the status line would. */
+  :root.focus .side .moves,
+  :root.reviewing .status {
+    display: none;
+  }
+
+  /* The board gives up a little height to the timeline; the move row gets the sideline's smaller buttons. */
+  :root.reviewing .layout {
+    --board: clamp(200px, calc(100dvh - 524px - env(safe-area-inset-bottom, 0px)), 100vw);
+  }
+
+  :root.reviewing .nav button {
+    min-height: var(--h-sm);
+  }
+
+  :root.reviewing .timeline {
+    --plot-h: 44px;
+    padding-bottom: 2px;
+  }
+
+  :root.reviewing .reviewbar {
+    padding: 4px 8px;
+    gap: 2px;
+  }
+
   .layout:has(.sidelining) #ask,
   .layout:has(.sidelining) .status {
     display: none; /* disabled in a sideline anyway; the room goes to the chart */
@@ -1005,6 +1039,25 @@ button.primary {
   display: none;
 }
 
+/* A sideline's own buttons sit in the move row (focus mode, decision 62); Engine moves is a toggle */
+.board-area:not(.sidelining) .nav .sl-only {
+  display: none;
+}
+
+.nav .sl-only {
+  flex: 2;
+  font-size: var(--fs-sm);
+  white-space: nowrap;
+}
+
+.nav .sl-only[hidden] {
+  display: none;
+}
+
+.sideline-buttons:not(:has(> button:not([hidden]))) {
+  display: none;
+}
+
 /* Game review: a full screen of saved games (live and imported), PGN export and backup */
 .history {
   position: fixed;
@@ -1407,8 +1460,30 @@ button.primary {
   grid-template-columns: 1.4fr 1fr;
   gap: 6px;
 }
-#review-bar .review-buttons {
-  grid-template-columns: 1.3fr 1fr 1fr;
+/* The moment count with Play from here beside it; Next moment sits in the move row (focus mode, decision 62) */
+.review-head {
+  flex: 1 0 100%;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--sp-2);
+  min-width: 0;
+}
+
+.review-head[hidden] {
+  display: none;
+}
+
+.nav .moment-next .count {
+  font-weight: 400;
+  opacity: 0.8;
+  font-variant-numeric: tabular-nums;
+}
+
+.nav .moment-next {
+  flex: 2.4;
+  font-size: var(--fs-sm);
+  white-space: nowrap;
 }
 
 /* The board and its promotion picker: the picker covers the board only */
@@ -2120,8 +2195,20 @@ button.primary {
     gap: 6px;
   }
 
-  .nav .undo {
+  .nav .undo,
+  .nav .moment-next {
     grid-column: 1 / -1;
+  }
+
+  .nav .sl-only {
+    grid-column: span 2;
+  }
+
+  /* Focus mode (decision 62): no tab bar and no move strip, so the board takes that height back; under it only
+     the timeline (Review) or the chart (a sideline). */
+  :root.focus .layout,
+  :root.reviewing .layout {
+    --board: min(calc(100vw - 48px - var(--side-u)), calc((100dvh - 236px) / 1.175));
   }
 
   /* Banners, the sideline chart and the move strip: full width under the board and the coach. */

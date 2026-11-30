@@ -241,3 +241,18 @@ describe('reviewGame: a sacrifice that holds', () => {
     expect(r!.moments[0].text).toMatch(/^Gukesh played 5\.Qxd6\. That was a brilliant move: it offered their queen on d6, and the engine says it holds up\./);
   });
 });
+
+describe('reviewGame: a game studied (nobody in it is "you")', () => {
+  it('judges both sides as their own, each player by name, pieces by colour', async () => {
+    const r = await reviewGame(new FakeAnalyst(SCOTCH_SCRIPT) as unknown as Analyst, { ...asGame(BAD_MOVE_PGN, 'white'), study: { w: 'Anna', b: 'Ben' } }, {});
+    const texts = r!.moments.map((m) => m.text);
+    // Only the habit (advice to the reader) says "you".
+    expect(texts.join(' ').replace(/Habit: [^.]*\./g, '')).not.toMatch(/\byou\b|\byour\b/i);
+    const mistake = r!.moments.find((m) => m.kind === 'mistake')!;
+    expect(mistake.text).toMatch(/^Anna played 5\.Bc4\. After that, Ben can play Nxd4, winning a queen for a knight\./);
+    expect(mistake.text).toContain("Nxd4 takes the only defender of White's bishop on c4");
+    // Ben's answer is his own find, not "their tactic".
+    expect(r!.moments.find((m) => m.ply === 10)).toMatchObject({ kind: 'found-tactic' });
+    expect(r!.moments.find((m) => m.ply === 10)!.text).toMatch(/^Good find by Ben: 5…Nxd4\./);
+  });
+});

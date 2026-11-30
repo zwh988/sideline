@@ -19,7 +19,7 @@ import { LANE_NAME, LANES, LineTree, badgeOf, isCommon, verdictOf, type LineNode
 import { gameToPgn } from './pgn';
 import { ImportDialog } from './import-dialog';
 import { GameStore, newGameId, type SavedGame, type SavedMoment } from './store';
-import { gameStats, kindLabel, momentDot, momentUniverses, needsAnalysis, reviewableGames, type SideStats, type Universe, askFirst, reviewBarText, reviewIntro, reviewPrompt, sortedMoments, mergeAnalysis, moveLabels, performanceLine, pinRows } from './review';
+import { studyNames, gameStats, kindLabel, momentDot, momentUniverses, needsAnalysis, reviewableGames, type SideStats, type Universe, askFirst, reviewBarText, reviewIntro, reviewPrompt, sortedMoments, mergeAnalysis, moveLabels, performanceLine, pinRows } from './review';
 import { REVIEW_VERSION, reviewCoachLevel, reviewGame } from '../coach/review';
 import { Game, resultOf, type Color } from './game';
 import { LEVELS, levelInfo, levelLabel, type Level } from './levels';
@@ -499,6 +499,7 @@ export class App {
         <h1>Sideline</h1>
         <div class="controls">
           <button id="new-game" class="primary">New game</button>
+          <button id="focus-back" class="primary" hidden>Back to game</button>
         </div>
       </header>
       <dialog id="newgame" class="sheet" aria-label="New game">
@@ -571,6 +572,9 @@ export class App {
             <button id="nav-forward" aria-label="Next move">›</button>
             <button id="nav-live" aria-label="Latest position">»</button>
             <button id="takeback" class="undo">↶ Take back</button>
+            <button id="sideline-undo" class="sl-only" title="Remove the last move of this line">Remove</button>
+            <button id="sideline-arrows" class="sl-only" aria-pressed="false">Engine moves</button>
+            <button id="review-next" class="primary moment-next" hidden>Next moment <span id="review-count" class="count"></span> ›</button>
           </div>
           <div id="viewbar" class="viewbar" hidden>
             <span id="viewtext"></span>
@@ -602,6 +606,7 @@ export class App {
             <div id="ask-menu" class="menu ask-menu" role="menu" hidden>
               <button id="hint" role="menuitem"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18h6M10 21h4M12 3a6 6 0 0 0-3.6 10.8c.5.4.6 1 .6 1.7v.5h6v-.5c0-.7.1-1.3.6-1.7A6 6 0 0 0 12 3z"/></svg><span>Hint</span></button>
               <button id="sideline" role="menuitem"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 4v16M6 14c0-5 4-4 9-6M14 5l4 3-3 4"/></svg><span>Try a sideline</span></button>
+              <button id="review-play" role="menuitem" hidden title="Start a new game against the coach from the position on the board"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M7 4l12 8-12 8z"/></svg><span>Play from here</span></button>
               <button id="flip" role="menuitem"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M8 4v16M4 8l4-4 4 4M16 20V4M12 16l4 4 4-4"/></svg><span>Flip board</span></button>
             </div>
             <div id="bubble-box" class="bubble">
@@ -617,23 +622,15 @@ export class App {
             <div id="chart-wrap" class="chart-wrap"><svg id="chart" role="group" aria-label="Lines: moves in lanes by quality"></svg></div>
             <div class="sideline-buttons">
               <button id="sideline-hint" hidden>Hint</button>
-              <button id="sideline-arrows" aria-pressed="false">Show engine moves</button>
-              <button id="sideline-undo">Remove move</button>
-              <button id="sideline-exit" class="primary">Back to game</button>
             </div>
           </div>
           <div id="review-bar" class="viewbar reviewbar" hidden>
-            <span id="review-text"></span>
+            <div id="review-head" class="review-head"><span id="review-text"></span></div>
             <div id="review-timeline" class="timeline">
               <div class="plot">
                 <svg id="review-strip" class="review-strip" viewBox="0 0 300 100" preserveAspectRatio="none" role="img" aria-label="The evaluation through the game. Tap to jump to a move."></svg>
                 <div id="review-dots" class="review-dots" role="group" aria-label="Moments in this game"></div>
               </div>
-            </div>
-            <div class="review-buttons">
-              <button id="review-next" class="primary">Next moment ›</button>
-              <button id="review-play" title="Start a new game against the coach from the position on the board">Play from here</button>
-              <button id="review-exit">Back to game</button>
             </div>
           </div>
           <div id="puzzle-bar" class="viewbar reviewbar puzzlebar" hidden>
@@ -653,7 +650,7 @@ export class App {
         </aside>
       </main>`;
 
-    for (const id of ['board', 'promotion', 'bubble', 'bubble-box', 'mood', 'portrait', 'choices', 'status', 'moves', 'level', 'mode', 'color', 'takeback', 'hint', 'board-area', 'viewbar', 'viewtext', 'nav-start', 'nav-back', 'nav-forward', 'nav-live', 'back-to-game', 'cap-top', 'cap-bottom', 'board-note', 'ask', 'ask-menu', 'sideline', 'sideline-bar', 'chart', 'chart-wrap', 'sideline-arrows', 'sideline-undo', 'sideline-exit', 'sideline-hint', 'history', 'history-open', 'history-close', 'history-note', 'history-list', 'rail-play', 'rail-settings', 'newgame', 'ng-level', 'ng-mode', 'plain', 'sound', 'ng-color', 'ng-cancel', 'ng-start', 'settings-screen', 'settings-close', 'review-bar', 'review-text', 'review-strip', 'review-dots', 'review-timeline', 'review-next', 'review-play', 'review-exit', 'import-open', 'backup', 'restore', 'restore-file', 'rail-puzzles', 'puzzles-screen', 'puzzles-close', 'puzzles-note', 'puzzles-list', 'puzzle-bar', 'puzzle-text', 'puzzle-skip', 'puzzle-exit', 'rail-openings', 'openings-screen', 'openings-close', 'openings-note', 'openings-list', 'openings-title', 'lesson-bar', 'lesson-text', 'lesson-exit']) {
+    for (const id of ['board', 'promotion', 'bubble', 'bubble-box', 'mood', 'portrait', 'choices', 'status', 'moves', 'level', 'mode', 'color', 'takeback', 'hint', 'board-area', 'viewbar', 'viewtext', 'nav-start', 'nav-back', 'nav-forward', 'nav-live', 'back-to-game', 'cap-top', 'cap-bottom', 'board-note', 'ask', 'ask-menu', 'sideline', 'sideline-bar', 'chart', 'chart-wrap', 'sideline-arrows', 'sideline-undo', 'sideline-hint', 'focus-back', 'history', 'history-open', 'history-close', 'history-note', 'history-list', 'rail-play', 'rail-settings', 'newgame', 'ng-level', 'ng-mode', 'plain', 'sound', 'ng-color', 'ng-cancel', 'ng-start', 'settings-screen', 'settings-close', 'review-bar', 'review-text', 'review-strip', 'review-dots', 'review-timeline', 'review-next', 'review-play', 'review-head', 'review-count', 'import-open', 'backup', 'restore', 'restore-file', 'rail-puzzles', 'puzzles-screen', 'puzzles-close', 'puzzles-note', 'puzzles-list', 'puzzle-bar', 'puzzle-text', 'puzzle-skip', 'puzzle-exit', 'rail-openings', 'openings-screen', 'openings-close', 'openings-note', 'openings-list', 'openings-title', 'lesson-bar', 'lesson-text', 'lesson-exit']) {
       this.el[id] = this.root.querySelector(`#${id}`)!;
     }
     const level = this.el.level as HTMLSelectElement;
@@ -751,7 +748,11 @@ export class App {
       (this.el.history as HTMLDialogElement).close();
       this.importDialog.open();
     });
-    this.el['review-exit'].addEventListener('click', () => void this.exitReview());
+    // Review and sidelines are a focus mode: the way out is in the header (the tab bar hides on phones).
+    this.el['focus-back'].addEventListener('click', () => {
+      if (this.sideline) return this.lesson?.course ? void this.exitLesson() : this.exitSideline();
+      if (this.reviewing) void this.exitReview();
+    });
     this.el['review-play'].addEventListener('click', () => void this.playFromReview());
     this.el['review-next'].addEventListener('click', () => this.gotoMoment((this.reviewing?.index ?? -1) + 1));
     this.el.backup.addEventListener('click', () => this.backup());
@@ -766,7 +767,6 @@ export class App {
       if (sl && this.arrowsOn && this.optionsAt?.nodeId !== sl.cursor.id) void this.loadOptions(sl, this.sidelineToken);
       this.renderSideline();
     });
-    this.el['sideline-exit'].addEventListener('click', () => (this.lesson?.course ? void this.exitLesson() : this.exitSideline()));
     this.el['sideline-hint'].addEventListener('click', () => this.courseHint());
 
     this.importDialog = new ImportDialog(this.root, {
@@ -1026,6 +1026,7 @@ export class App {
     nav.setLive(g.moves.length);
     this.el['board-area'].classList.toggle('sidelining', !!this.sideline);
     this.el['sideline-bar'].hidden = !this.sideline;
+    this.renderFocus();
     this.renderReviewBar();
     this.renderPuzzleBar();
     this.renderLessonBar();
@@ -1074,6 +1075,7 @@ export class App {
     (this.el.takeback as HTMLButtonElement).disabled = nav.viewing || this.thinking || !g.moves.some((m) => m.color === g.playerColor);
     (this.el.hint as HTMLButtonElement).disabled = !canMove;
     this.el.hint.hidden = !!this.reviewing;
+    this.el['review-play'].hidden = !this.reviewing;
     // A sideline can start from any shown position (also an earlier one), unless the coach is busy.
     this.el.sideline.hidden = !this.mode.sidelines;
     (this.el.sideline as HTMLButtonElement).disabled = this.thinking || (g.result.over && !nav.viewing);
@@ -1110,7 +1112,7 @@ export class App {
         plus.textContent = `+${ahead}`;
         el.append(plus);
       }
-      const who = side === (this.game.playerColor === 'white' ? 'w' : 'b') ? 'you' : this.reviewing ? 'the opponent' : 'the coach';
+      const who = this.record?.study && this.reviewing ? (side === 'w' ? 'White' : 'Black') : side === (this.game.playerColor === 'white' ? 'w' : 'b') ? 'you' : this.reviewing ? 'the opponent' : 'the coach';
       el.setAttribute('aria-label', pieces.length ? `Pieces taken by ${who}: ${pieces.length}${ahead > 0 ? `, ${ahead} points ahead` : ''}` : `${who[0].toUpperCase()}${who.slice(1)} has taken nothing`);
     };
     strip(this.el['cap-bottom'], bottom);
@@ -1846,6 +1848,11 @@ export class App {
     const them = this.opponentName(saved);
     const mine = saved.playerColor;
     const theirs = mine === 'white' ? 'black' : 'white';
+    const names = studyNames(saved);
+    if (names) {
+      const perf = stats ? `${performanceLine(names.w, stats.white)} ${performanceLine(names.b, stats.black, false)}` : '';
+      return reviewIntro(total, undefined, perf, names);
+    }
     const perf = stats ? `${performanceLine('You', stats[mine])} ${performanceLine(them, stats[theirs], false)}` : '';
     return reviewIntro(total, them, perf);
   }
@@ -1863,7 +1870,7 @@ export class App {
       const [analyst, book] = await Promise.all([this.analyst, this.book]);
       const result = await reviewGame(
         analyst,
-        { startFen: saved.startFen, moves: saved.moves, playerColor: saved.playerColor, opponent: r.opponent },
+        { startFen: saved.startFen, moves: saved.moves, playerColor: saved.playerColor, opponent: r.opponent, study: studyNames(saved) },
         {
           book,
           signal: abort.signal,
@@ -2010,10 +2017,24 @@ export class App {
     this.navigate(() => this.nav.goTo(m.ply));
   }
 
+  /**
+   * Review and sidelines are a focus mode (decision 62): the header's New game becomes the way back, and on a
+   * phone the tab bar hides so the board, the coach and the mode's controls fit one screen.
+   */
+  private renderFocus(): void {
+    const focus = !!this.sideline || !!this.reviewing;
+    document.documentElement.classList.toggle('focus', focus);
+    document.documentElement.classList.toggle('reviewing', !!this.reviewing && !this.sideline);
+    this.el['focus-back'].hidden = !focus;
+    (this.root.querySelector('#new-game') as HTMLElement).hidden = focus;
+    if (!this.sideline) this.el['focus-back'].textContent = 'Back to game';
+  }
+
   private renderReviewBar(): void {
     const r = this.reviewing;
     const bar = this.el['review-bar'];
     bar.hidden = !r || !!this.sideline;
+    this.el['review-next'].hidden = !r || !!this.sideline;
     const box = this.el.choices;
     if (!r) return;
     // The moment on the board, however the player got there (Next moment, a dot, or stepping with the arrows):
@@ -2028,6 +2049,9 @@ export class App {
     this.el['review-text'].textContent = busy
       ? `Looking at the game… move ${busy.done} of ${busy.total}`
       : reviewBarText(r.index, r.moments.length, revealed, m);
+    // The count lives on Next moment; the text line is for the analysis in progress, or a game with no moments.
+    this.el['review-head'].hidden = !busy && r.moments.length > 0;
+    this.el['review-count'].textContent = r.index >= 0 ? `${r.index + 1}/${r.moments.length}` : '';
     this.renderDots(r, !!busy);
     (this.el['review-next'] as HTMLButtonElement).disabled = !!busy || r.index >= r.moments.length - 1;
     (this.el['review-play'] as HTMLButtonElement).disabled = new Chess(this.game.positionAt(this.nav.ply).fen).isGameOver();
@@ -2047,7 +2071,7 @@ export class App {
       box.onclick = (e) => {
         const choice = (e.target as HTMLElement).closest('button')?.dataset.choice;
         if (choice === 'line') void this.showMomentLine(here);
-        else if (choice === 'try') void this.openSideline(here.fen, 'Try your idea from here. Tap Show engine moves if you want to see what the engine would play. Nothing here changes your game.', here.ply - 1, [], true);
+        else if (choice === 'try') void this.openSideline(here.fen, 'Try your idea from here. Tap Engine moves if you want to see what the engine would play. Nothing here changes your game.', here.ply - 1, [], true);
       };
     } else if (!this.sideline) {
       box.hidden = true;
@@ -2119,7 +2143,7 @@ export class App {
         const opponent = g.imported ? (g.playerColor === 'white' ? g.imported.black : g.imported.white) : undefined;
         let result;
         try {
-          result = await reviewGame(analyst, { startFen: g.startFen, moves: g.moves, playerColor: g.playerColor, opponent }, {
+          result = await reviewGame(analyst, { startFen: g.startFen, moves: g.moves, playerColor: g.playerColor, opponent, study: studyNames(g) }, {
             book,
             signal: abort.signal,
             onProgress: (done, total) => {
@@ -2189,14 +2213,15 @@ export class App {
       const takebacks = g.takebacks?.length ? ` · ${g.takebacks.length} takeback${g.takebacks.length === 1 ? '' : 's'}` : '';
       const moveCount = `${Math.ceil(g.moves.length / 2)} move${g.moves.length > 2 ? 's' : ''}${g.opening ? ` (${g.opening.name})` : ''}`;
       const side = g.playerColor === 'white' ? 'White' : 'Black';
+      const names = studyNames(g);
       // An imported game may have no result (a pasted PGN without one): it is listed all the same.
       const winner = g.result?.winner;
-      const won = !!winner && winner === g.playerColor;
-      const result = !g.result ? 'no result' : !winner ? 'draw' : won ? 'you won' : g.imported ? 'you lost' : 'coach won';
+      const won = !names && !!winner && winner === g.playerColor;
+      const result = !g.result ? 'no result' : !winner ? 'draw' : names ? `${winner === 'white' ? 'White' : 'Black'} won` : won ? 'you won' : g.imported ? 'you lost' : 'coach won';
       chip.textContent = result;
       chip.classList.toggle('win', won);
-      chip.classList.toggle('loss', !!winner && !won);
-      title.textContent = `${date} · ${side} vs ${this.opponentName(g)}`;
+      chip.classList.toggle('loss', !names && !!winner && !won);
+      title.textContent = names ? `${date} · ${names.w} vs ${names.b} · study` : `${date} · ${side} vs ${this.opponentName(g)}`;
       meta.textContent = `${g.imported ? '' : `${modeInfo(g.mode).name} · `}${moveCount}${moments}${takebacks}`;
       const graph = document.createElement('div');
       graph.className = 'h-graph';
@@ -2286,9 +2311,12 @@ export class App {
         .join('');
       return `<div class="g-side ${color}"><span class="g-who"><i class="g-swatch ${color}"></i>${escapeHtml(who)}</span><span class="g-marks">${chips}</span><b class="g-acc">${st.accuracy}%</b></div>`;
     };
-    const you = side('You', mine, stats[mine]);
-    const them = side(this.opponentName(g), mine === 'white' ? 'black' : 'white', stats[mine === 'white' ? 'black' : 'white']);
-    box.innerHTML = `${svg}<div class="g-sides" aria-label="Accuracy: you ${stats[mine].accuracy}%, ${escapeHtml(this.opponentName(g))} ${stats[mine === 'white' ? 'black' : 'white'].accuracy}%">${you}${them}</div>`;
+    const names = studyNames(g);
+    const theirs = mine === 'white' ? 'black' : 'white';
+    const myName = names ? names[mine === 'white' ? 'w' : 'b'] : 'You';
+    const you = side(myName, mine, stats[mine]);
+    const them = side(this.opponentName(g), theirs, stats[theirs]);
+    box.innerHTML = `${svg}<div class="g-sides" aria-label="Accuracy: ${escapeHtml(names ? myName : 'you')} ${stats[mine].accuracy}%, ${escapeHtml(this.opponentName(g))} ${stats[theirs].accuracy}%">${you}${them}</div>`;
   }
 
   private onHistoryClick(e: MouseEvent): void {
@@ -3853,7 +3881,7 @@ export class App {
     sl.root.notes.push(
       intro ??
         (sl.isPlayerTurn
-          ? (spoilerFree ? 'Play a move on the board, or tap Show engine moves to see what the engine would play. Nothing here changes your game.' : 'Tap a dashed move to try it, or play any move on the board. Nothing here changes your game.')
+          ? (spoilerFree ? 'Play a move on the board, or tap Engine moves to see what the engine would play. Nothing here changes your game.' : 'Tap a dashed move to try it, or play any move on the board. Nothing here changes your game.')
           : 'Here is what I could play. Tap one to see it. Nothing here changes your game.'),
     );
     const roots: LineNode[] = [];
@@ -4130,11 +4158,11 @@ export class App {
     const question = !!mine && !cur.kids.some((k) => k.uci === mine.uci);
     this.el['sideline-hint'].hidden = !question;
     this.el['sideline-arrows'].hidden = !!ls?.course; // no engine moves in openings: the course is the content
-    this.el['sideline-exit'].textContent = ls?.course ? 'Back to course' : 'Back to game';
+    this.el['focus-back'].textContent = ls?.course ? 'Back to course' : this.reviewing ? 'Back to review' : 'Back to game';
     const opts = this.el['sideline-arrows'];
     opts.classList.toggle('on', this.arrowsOn);
     opts.setAttribute('aria-pressed', String(this.arrowsOn));
-    opts.textContent = this.arrowsOn ? 'Hide engine moves' : 'Show engine moves';
+    opts.title = this.arrowsOn ? 'Hide the engine’s moves' : 'Show the engine’s moves';
     (this.el['sideline-undo'] as HTMLButtonElement).disabled = cur === sl.root;
     (this.el['nav-start'] as HTMLButtonElement).disabled = cur === sl.root;
     (this.el['nav-back'] as HTMLButtonElement).disabled = cur === sl.root;

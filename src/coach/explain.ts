@@ -8,7 +8,7 @@ import { Chess, type Color, type PieceSymbol } from 'chess.js';
 import { PIECE_NAME, VALUE, other, playAndDescribe } from './facts';
 import { detectConcepts, type PreviousMove } from './concepts';
 import { defendedBy, lineUps, trappedPieces } from './motifs';
-import { pieceRef, targetList } from './templates';
+import { pieceRef, targetList, type Owner } from './templates';
 
 export type NoteConcept =
   | 'fork'
@@ -43,7 +43,7 @@ export const HABIT: Record<NoteConcept, string> = {
 };
 
 /** The concept the move shows, worded; nothing when no detector fires. `fenBefore` is the position before `uci`. */
-export function conceptNote(fenBefore: string, uci: string, who: 'you' | 'me', opp: 'my' | 'their' = 'my'): ConceptNote | undefined {
+export function conceptNote(fenBefore: string, uci: string, who: 'you' | 'me', opp: Owner = 'my'): ConceptNote | undefined {
   const before = new Chess(fenBefore);
   const color: Color = before.turn();
   const found = detectConcepts(fenBefore, [uci]);

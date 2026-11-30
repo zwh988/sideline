@@ -23,6 +23,11 @@ export function kindLabel(m: SavedMoment): string {
   return m.kind === 'missed-tactic' && m.line?.length && endsInMate(m.fen, m.line) ? 'missed mate' : KIND_LABEL[m.kind];
 }
 
+/** A studied game's players by colour, called by name in its review (decision 63); undefined for your own game. */
+export function studyNames(game: Pick<SavedGame, 'study' | 'imported'>): Record<'w' | 'b', string> | undefined {
+  return game.study ? { w: game.imported?.white ?? 'White', b: game.imported?.black ?? 'Black' } : undefined;
+}
+
 /** The game's moments in the order they happened (a takeback can leave them out of order). */
 export function sortedMoments(game: SavedGame): SavedMoment[] {
   return [...game.moments].filter((m) => m.ply >= 1 && m.ply <= game.moves.length).sort((a, b) => a.ply - b.ply);
@@ -59,6 +64,12 @@ export function reviewPrompt(game: SavedGame, m: SavedMoment): string {
   const san = playedSan(m);
   if (!san) return 'Look at this position. Try a move in a sideline, or tap What happened?';
   const label = plyLabel(game.startFen, m.ply, san);
+  const names = studyNames(game);
+  if (names) {
+    // Nobody here is "you": the question is what you would play in that player's place.
+    const mover = m.fen.split(' ')[1] as 'w' | 'b';
+    return `Here ${names[mover]} played ${label}. Look at the position first: what would you play as ${mover === 'w' ? 'White' : 'Black'}? Try your idea in a sideline, or tap What happened?`;
+  }
   const theirs = m.kind === 'their-tactic' || m.kind === 'their-blunder';
   const who = theirs ? (game.imported ? (game.playerColor === 'white' ? game.imported.black : game.imported.white) : undefined) ?? 'your opponent' : 'you';
   // After the opponent's mistake: the question is what to play now (a found answer is not asked, see `askFirst`).
@@ -116,9 +127,14 @@ export function momentDot(m: Pick<SavedMoment, 'kind' | 'lossCp' | 'answer'>): M
  * The coach's opening words for a reviewed game: who it was against, one short line on how each side played
  * (`performanceLine`), and how many moments there are to look at.
  */
-export function reviewIntro(total: number, opponent: string | undefined, performance = ''): string {
+export function reviewIntro(total: number, opponent: string | undefined, performance = '', study?: Record<'w' | 'b', string>): string {
   const vs = opponent ? ` against ${opponent}` : '';
   const perf = performance ? ` ${performance}` : '';
+  if (study) {
+    const game = `Here is ${study.w} against ${study.b}, both sides looked at.${perf}`;
+    if (!total) return `${game} I found no moments to look at. Step through the moves with the arrows, or try a sideline from any position.`;
+    return `${game} I found ${total} moment${total === 1 ? '' : 's'} worth a look. At each one, think about what you would play. Tap Next moment, or a dot on the line, to go through them.`;
+  }
   if (!total) return `Here is your game${vs}.${perf} I found no moments to look at. Step through the moves with the arrows, or try a sideline from any position.`;
   return `Here is your game${vs}.${perf} I found ${total} moment${total === 1 ? '' : 's'} worth a look. Tap Next moment, or a dot on the line, to go through them.`;
 }

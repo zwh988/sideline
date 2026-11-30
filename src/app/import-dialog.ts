@@ -12,10 +12,10 @@
 import type { Analyst } from '../coach/analyst';
 import { loadOpeningBook } from '../coach/openings';
 import { REVIEW_VERSION, reviewGame } from '../coach/review';
-import { guessColor, importedId, ImportError, looksLikeFen, parseGame, parsePgn, readFen, toSavedGame, describeGame, type ParsedGame } from './pgnimport';
+import { guessColor, importedId, ImportError, looksLikeFen, parseGame, parsePgn, readFen, toSavedGame, describeGame, type ParsedGame, type Side } from './pgnimport';
 import { levelInfo } from './levels';
+import { studyNames } from './review';
 import { cleanUsername, fetchChessCom, fetchLichess, SourceError, type Fetch, type FetchedGame } from './sources';
-import type { Color } from './game';
 import type { GameStore, ImportedInfo } from './store';
 
 export interface ImportDeps {
@@ -35,7 +35,8 @@ interface Candidate {
   parsed: ParsedGame;
   source: ImportedInfo['source'];
   url?: string;
-  color?: Color;
+  /** The player's side, or `study` (a game they weren't in). */
+  color?: Side;
   checked: boolean;
 }
 
@@ -194,7 +195,8 @@ export class ImportDialog {
     if (!games.length) return this.note(errors[0] ?? 'No games found in that text.');
     const names = Object.values(loadNames()).filter(Boolean);
     this.setCandidates(
-      games.map((parsed) => ({ parsed, source: 'pgn' as const, color: guessColor(parsed, names), checked: false })),
+      // A pasted game without your username in it is one to study (a pro game), unless you say which side you were.
+      games.map((parsed) => ({ parsed, source: 'pgn' as const, color: guessColor(parsed, names) ?? ('study' as const), checked: false })),
       errors.length ? `${errors.length} game${errors.length === 1 ? '' : 's'} could not be read: ${errors[0]}` : undefined,
     );
   }
@@ -276,7 +278,7 @@ export class ImportDialog {
       const side = document.createElement('select');
       side.dataset.role = 'side';
       side.setAttribute('aria-label', 'Which side you played');
-      for (const [v, t] of [['', 'Which side were you?'], ['white', 'I was White'], ['black', 'I was Black']]) {
+      for (const [v, t] of [['', 'Which side were you?'], ['white', 'I was White'], ['black', 'I was Black'], ['study', 'Neither, just study it']]) {
         const o = document.createElement('option');
         o.value = v;
         o.textContent = t;
@@ -308,7 +310,7 @@ export class ImportDialog {
     const i = Number(li.dataset.index);
     const c = this.candidates[i];
     if (el.dataset.role === 'side') {
-      c.color = (el as HTMLSelectElement).value === '' ? undefined : ((el as HTMLSelectElement).value as Color);
+      c.color = (el as HTMLSelectElement).value === '' ? undefined : ((el as HTMLSelectElement).value as Side);
       c.checked = !!c.color;
     } else if (el.dataset.role === 'tick') {
       c.checked = (el as HTMLInputElement).checked;
@@ -326,8 +328,8 @@ export class ImportDialog {
     this.refreshCount();
   }
 
-  private chosen(): (Candidate & { color: Color })[] {
-    return this.candidates.filter((c): c is Candidate & { color: Color } => c.checked && !!c.color && !this.saved(c));
+  private chosen(): (Candidate & { color: Side })[] {
+    return this.candidates.filter((c): c is Candidate & { color: Side } => c.checked && !!c.color && !this.saved(c));
   }
 
   private refreshCount(): void {
@@ -337,7 +339,7 @@ export class ImportDialog {
     b.disabled = n === 0;
     // A pasted game without your username in it has no side yet, and can't be ticked until you say which.
     const sideless = this.candidates.some((c) => !c.color && !this.saved(c));
-    b.textContent = n ? `Analyse ${n} game${n === 1 ? '' : 's'} (${plies} of your moves)` : sideless ? 'Say which side you were first' : 'Tick games to analyse';
+    b.textContent = n ? `Analyse ${n} game${n === 1 ? '' : 's'} (${plies} moves)` : sideless ? 'Say which side you were first' : 'Tick games to analyse';
     const open = this.candidates.filter((c) => c.color && !this.saved(c));
     this.q('all').textContent = open.length && open.every((c) => c.checked) ? 'Untick all' : 'Tick all';
   }
@@ -368,7 +370,7 @@ export class ImportDialog {
         const game = toSavedGame(c.parsed, c.color, level.level, c.source, c.url);
         const label = `Game ${k + 1} of ${chosen.length}`;
         text.textContent = `${label} · starting…`;
-        const result = await reviewGame(analyst, { ...game, opponent: game.imported ? (game.playerColor === 'white' ? game.imported.black : game.imported.white) : undefined }, {
+        const result = await reviewGame(analyst, { ...game, opponent: game.imported ? (game.playerColor === 'white' ? game.imported.black : game.imported.white) : undefined, study: studyNames(game) }, {
           book,
           signal: abort.signal,
           onProgress: (done, total) => {

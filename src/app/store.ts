@@ -65,6 +65,11 @@ export interface SavedGame {
   takebacks?: Takeback[];
   /** The deepest named opening the game reached (both sides' moves), for the openings training later. */
   opening?: { eco: string; name: string; ply: number };
+  /**
+   * A game the player wasn't in, imported to study (decision 63): both sides' moments, each player by name, no
+   * "you". `playerColor` is White then (the board's side).
+   */
+  study?: boolean;
   /** Set on games imported for review (not played here); the coach's words are then about the past. */
   imported?: ImportedInfo;
   result?: { winner: 'white' | 'black' | null; reason: string };

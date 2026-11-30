@@ -173,8 +173,11 @@ function hash(text: string): string {
   return h.toString(36);
 }
 
+/** Which side the player was, or `study` for a game they weren't in (decision 63: both sides, by name). */
+export type Side = Color | 'study';
+
 /** The id an imported game gets: the same game and side always give the same id. */
-export function importedId(g: ParsedGame, color: Color): string {
+export function importedId(g: ParsedGame, color: Side): string {
   return `i${hash(`${g.startFen}|${g.moves.map((m) => m.uci).join(' ')}|${color}|${g.headers.White}|${g.headers.Black}|${g.headers.Date}`)}`;
 }
 
@@ -195,7 +198,7 @@ function resultFor(g: ParsedGame, moves: string[]): SavedGame['result'] {
 /** The record of an imported game, before the coach has looked at it (no remarks or moments yet). */
 export function toSavedGame(
   g: ParsedGame,
-  color: Color,
+  side: Side,
   level: number,
   source: ImportedInfo['source'],
   site?: string,
@@ -204,9 +207,11 @@ export function toSavedGame(
   const h = g.headers;
   const moves = g.moves.map((m) => m.uci);
   const when = gameTime(h) ?? now;
+  const color: Color = side === 'study' ? 'white' : side; // a studied game is shown from White's side
   return {
     version: 1,
-    id: importedId(g, color),
+    id: importedId(g, side),
+    ...(side === 'study' ? { study: true } : {}),
     startedAt: when,
     updatedAt: now,
     startFen: g.startFen,
@@ -234,7 +239,7 @@ export function toSavedGame(
 }
 
 /** A line to show in a list: "vs Opponent · 1-0 · 12 Jan · 31 moves". */
-export function describeGame(g: ParsedGame, color: Color | undefined): string {
+export function describeGame(g: ParsedGame, color: Side | undefined): string {
   const h = g.headers;
   const white = tagOf(h, 'White') ?? 'White';
   const black = tagOf(h, 'Black') ?? 'Black';

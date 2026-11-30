@@ -13,7 +13,7 @@ import { conceptNote, type NoteConcept } from './explain';
 import { PIECE_NAME, VALUE, other, playAndDescribe, type MoveFacts } from './facts';
 import type { TaughtLine } from './lines';
 import { defendedBy, lineUps, trappedPieces } from './motifs';
-import { pieceRef } from './templates';
+import { pieceRef, type Owner } from './templates';
 
 /** Who is speaking: the coach across the board ("my queen"), or looking back at a game ("their queen"). */
 export type Voice = 'coach' | 'review';
@@ -48,9 +48,19 @@ const the = (p: PieceSymbol) => `the ${PIECE_NAME[p]}`;
 export function explainLine(
   rootFen: string,
   ucis: string[],
-  opts: { player: Color; voice?: Voice; /** The move that led to `rootFen`, when known (an intermezzo or a recapture is judged against it). */ previous?: { fen: string; uci: string } },
+  opts: {
+    player: Color;
+    voice?: Voice;
+    /** The move that led to `rootFen`, when known (an intermezzo or a recapture is judged against it). */
+    previous?: { fen: string; uci: string };
+    /** A game studied, where nobody is "you": each side's pieces by name ("White's"), whoever moves. */
+    names?: Record<Color, string>;
+  },
 ): LineStep[] {
-  const opp = opts.voice === 'review' ? 'their' : 'my';
+  const said: Owner = opts.voice === 'review' ? 'their' : 'my';
+  const names = opts.names;
+  /** Whose pieces are whose in a sentence about a move of `mover`. */
+  const ownerFor = (mover: Color): Owner => (names ? { mine: names[mover], other: names[other(mover)] } : said);
   // Play the whole line first, so a step can look ahead (deflection, attraction, intermezzo).
   const chess = new Chess(rootFen);
   const fens: string[] = [];
@@ -80,7 +90,7 @@ export function explainLine(
   const payoffs: string[][] = facts.map(() => []);
   const concepts: (LineStep['concept'] | undefined)[] = facts.map(() => undefined);
 
-  const ref = (p: PieceSymbol, sq: Square, owner: Color) => pieceRef(p, sq, owner === opts.player, opp);
+  const ref = (p: PieceSymbol, sq: Square, owner: Color) => (names ? pieceRef(p, sq, true, ownerFor(owner)) : pieceRef(p, sq, owner === opts.player, said));
 
   facts.forEach((f, i) => {
     const prev = i > 0 ? facts[i - 1] : before;
@@ -105,7 +115,7 @@ export function explainLine(
     // The idea this move sets up (the same line-ups conceptNote names).
     // Taking back on the square just taken on is a trade, not "a loose piece".
     const recapture = !!prev?.captured && prev.to === f.to;
-    let note = conceptNote(fens[i], f.uci, mine ? 'you' : 'me', opp);
+    let note = names ? conceptNote(fens[i], f.uci, 'you', ownerFor(f.color)) : conceptNote(fens[i], f.uci, mine ? 'you' : 'me', said);
     if (recapture && note && (note.concept === 'loosePiece' || note.concept === 'sacrifice')) note = undefined;
     if (note) {
       if (!payoffs[i].length) concepts[i] = note.concept;
@@ -163,7 +173,7 @@ export function explainLine(
     // Plain facts when no concept was named.
     // A capture that cashes in an earlier idea needs no "loose piece" or "traps" sentence of its own.
     const own = payoffs[i].length && note && (note.concept === 'loosePiece' || note.concept === 'capturingDefender') ? undefined : note;
-    let text = own?.text ?? (payoffs[i].length ? '' : plainFacts(f, prev, mine, opp));
+    let text = own?.text ?? (payoffs[i].length ? '' : names ? plainFacts(f, prev, true, ownerFor(f.color)) : plainFacts(f, prev, mine, said));
     if (extra[i].length) text = [text, ...extra[i]].filter(Boolean).join(' ');
     const payoff = payoffs[i].join(' ');
     if (payoff) text = [text, payoff].filter(Boolean).join(' ');
@@ -173,7 +183,7 @@ export function explainLine(
 }
 
 /** What a move did, from facts only, when no concept applies: a capture, a check, checkmate. */
-function plainFacts(f: MoveFacts, prev: MoveFacts | undefined, mine: boolean, opp: 'my' | 'their'): string {
+function plainFacts(f: MoveFacts, prev: MoveFacts | undefined, mine: boolean, opp: Owner): string {
   if (f.mate) return 'That is checkmate.';
   const check = f.check ? ', with check' : '';
   if (f.captured) {

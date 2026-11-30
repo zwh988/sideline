@@ -20,7 +20,15 @@ export interface WordsContext {
   opponent?: string;
   /** Concepts whose habit was already said in this game. */
   seen: Set<NoteConcept>;
+  /**
+   * A game studied (decision 63): nobody in it is "you". Each moment is about the side that moved, called by
+   * this name ("Gukesh D"), the other side by theirs; pieces are named by colour ("White's knight").
+   */
+  study?: Record<Color, string>;
 }
+
+/** Pieces by colour in a studied game. */
+const COLOUR_OWNER: Record<Color, string> = { w: "White's", b: "Black's" };
 
 /** A moment's concept (a Lichess theme) as the habit it belongs to. */
 const HABIT_OF: Record<string, NoteConcept | undefined> = {
@@ -67,7 +75,13 @@ export function momentWords(m: Moment, ply: number, ctx: WordsContext): { text: 
   const move = before.move({ from: m.played.slice(0, 2), to: m.played.slice(2, 4), promotion: m.played[4] });
   const fenAfter = before.fen();
   const label = plyLabel(ctx.startFen, ply, move.san);
-  const opp = ctx.opponent ?? 'your opponent';
+  const study = ctx.study;
+  const moverColour = move.color;
+  const otherColour: Color = moverColour === 'w' ? 'b' : 'w';
+  const opp = study ? study[otherColour] : (ctx.opponent ?? 'your opponent');
+  /** Who made the moment's move: "You", or the player's name in a studied game. */
+  const subject = study ? study[moverColour] : 'You';
+  const lineOpts = (player: Color) => (study ? { player, voice: 'review' as const, names: COLOUR_OWNER } : { player: ctx.me, voice: 'review' as const });
   const previous = { fen: m.fen, uci: m.played };
   const sentences: string[] = [];
 
@@ -81,7 +95,7 @@ export function momentWords(m: Moment, ply: number, ctx: WordsContext): { text: 
     const t = taughtFrom(fen, ucis);
     return !t ? '' : t.mate ? ' It ends in checkmate.' : t.gain >= 1 ? ` It wins ${winsPhrase(t)}.` : '';
   };
-  const sans = (fen: string, ucis: string[]) => explainLine(fen, ucis, { player: ctx.me, voice: 'review' }).map((s) => s.san).join(' ');
+  const sans = (fen: string, ucis: string[]) => explainLine(fen, ucis, lineOpts(ctx.me)).map((s) => s.san).join(' ');
   /**
    * The concept sentences of a line: the first steps that name something (the idea is in the first
    * moves; later ones are follow-up), at most two, and the concept the habit belongs to.
@@ -89,7 +103,7 @@ export function momentWords(m: Moment, ply: number, ctx: WordsContext): { text: 
   const concepts = (fen: string, ucis: string[], prev?: typeof previous) => {
     // Only the moves of the side the line is good for: the other side's replies are forced or desperate,
     // and naming them ("b4 offers material") pulls the reader away from the idea.
-    const named = explainLine(fen, ucis, { player: ctx.me, voice: 'review', previous: prev })
+    const named = explainLine(fen, ucis, { ...lineOpts(ctx.me), previous: prev })
       .slice(0, 3)
       .filter((s, i) => i % 2 === 0 && s.concept && s.text && !(i === 0 && m.label === 'brilliant' && s.concept === 'sacrifice'))
       .slice(0, 2);
@@ -109,6 +123,7 @@ export function momentWords(m: Moment, ply: number, ctx: WordsContext): { text: 
     if (m.beyond) sentences.push('This idea is a little beyond the patterns your level usually trains, but it was there.');
   };
   const poss = opp === 'your opponent' ? 'your opponent’s' : `${opp}'s`;
+  const subjectWas = study ? subject : 'you';
   /** The opponent's move that gave the chance, "3…Nf6", when the moment knows it. */
   const blunderLabel = (() => {
     if (!m.blunder) return undefined;
@@ -119,13 +134,13 @@ export function momentWords(m: Moment, ply: number, ctx: WordsContext): { text: 
       return undefined;
     }
   })();
-  const slip = m.prompted ? (blunderLabel ? `After ${poss} ${blunderLabel}, a mistake, you` : `After ${opp === 'your opponent' ? 'their' : `${opp}'s`} mistake, you`) : 'You';
+  const slip = m.prompted ? (blunderLabel ? `After ${poss} ${blunderLabel}, a mistake, ${subjectWas}` : `After ${opp === 'your opponent' ? 'their' : `${opp}'s`} mistake, ${subjectWas}`) : subject;
 
   /** A Brilliant or Great move in words: the engine's verdict and, for Brilliant, the material it offers. */
   const labelWords = (kind: 'brilliant' | 'great', moveLabel: string, mine: boolean): string => {
     if (kind === 'great') return `${mine ? moveLabel : 'It'} was the only good move here: every other move was much worse.`;
     const offer = offeredMaterial(m.fen, m.played);
-    const what = offer ? `: it offered ${pieceRef(offer.offered, move.to, mine, 'their')}, and the engine says it holds up` : '';
+    const what = offer ? `: it offered ${study ? pieceRef(offer.offered, move.to, true, { mine: COLOUR_OWNER[moverColour], other: '' }) : pieceRef(offer.offered, move.to, mine, 'their')}, and the engine says it holds up` : '';
     return `${mine ? `${moveLabel} was` : 'That was'} a brilliant move${what}.`;
   };
 
@@ -142,7 +157,7 @@ export function momentWords(m: Moment, ply: number, ctx: WordsContext): { text: 
         if (m.line?.length) sentences.push(`The engine preferred ${sans(m.fen, m.line)}.`);
         habit(c.first);
       } else if (m.line?.length) {
-        sentences.push(`The engine preferred ${sans(m.fen, m.line)}, about ${pawns(m.lossCp ?? 0)} pawns better for you. I can't name a reason I can check.`);
+        sentences.push(`The engine preferred ${sans(m.fen, m.line)}, about ${pawns(m.lossCp ?? 0)} pawns better for ${study ? subject : 'you'}. I can't name a reason I can check.`);
       }
       beyond();
       break;
@@ -152,7 +167,7 @@ export function momentWords(m: Moment, ply: number, ctx: WordsContext): { text: 
       sentences.push(
         endsInMate(m.fen, line)
           ? `${slip} played ${label} and missed checkmate: ${sans(m.fen, line)}.`
-          : `${slip} played ${label}, but you had something stronger: ${sans(m.fen, line)}${wins(m.fen, line)}.`,
+          : `${slip} played ${label}, but ${study ? 'there was' : 'you had'} something stronger: ${sans(m.fen, line)}${wins(m.fen, line)}.`,
       );
       if (m.answer?.length) sentences.push(`It also lets ${opp} play ${sans(fenAfter, [m.answer[0]])}${wins(fenAfter, m.answer)}.`);
       const c = concepts(m.fen, line);
@@ -166,11 +181,11 @@ export function momentWords(m: Moment, ply: number, ctx: WordsContext): { text: 
       const named = m.labelOnly ? [m.played] : line;
       if (m.prompted && blunderLabel) {
         const mates = endsInMate(m.fen, line);
-        sentences.push(`${cap(poss)} ${blunderLabel} ${mates ? 'allowed checkmate' : 'was a mistake'}, and you found the answer: ${label}.${mates ? '' : itWins(m.fen, line)}${runs(m.fen, line)}`);
+        sentences.push(`${cap(poss)} ${blunderLabel} ${mates ? 'allowed checkmate' : 'was a mistake'}, and ${subjectWas} found the answer: ${label}.${mates ? '' : itWins(m.fen, line)}${runs(m.fen, line)}`);
       } else if (m.label) {
-        sentences.push(`${labelWords(m.label, label, true)}${m.labelOnly ? engineRuns(m.fen, line) : itWins(m.fen, line) + runs(m.fen, line)}`);
+        sentences.push(`${study ? `${subject} played ${label}. ${labelWords(m.label, label, false)}` : labelWords(m.label, label, true)}${m.labelOnly ? engineRuns(m.fen, line) : itWins(m.fen, line) + runs(m.fen, line)}`);
       } else {
-        sentences.push(`Good find: ${label}.${m.prompted ? ' Your opponent had just given something away.' : ''}${itWins(m.fen, line)}${runs(m.fen, line)}`);
+        sentences.push(`${study ? `Good find by ${subject}` : 'Good find'}: ${label}.${m.prompted ? ` ${cap(opp)} had just given something away.` : ''}${itWins(m.fen, line)}${runs(m.fen, line)}`);
       }
       const c = concepts(m.fen, named, undefined);
       sentences.push(...c.texts);

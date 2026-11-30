@@ -90,7 +90,14 @@ async function evalAt(analyst: Analyst, fen: string): Promise<PositionEval> {
  */
 export async function reviewGame(
   analyst: Analyst,
-  game: { startFen: string; moves: string[]; playerColor: 'white' | 'black'; opponent?: string },
+  game: {
+    startFen: string;
+    moves: string[];
+    playerColor: 'white' | 'black';
+    opponent?: string;
+    /** A game studied (decision 63): both sides' moves are judged as their own, each player called by name. */
+    study?: Record<Color, string>;
+  },
   opts: ReviewOptions,
 ): Promise<ReviewedGame | undefined> {
   await analyst.newGame();
@@ -164,7 +171,7 @@ export async function reviewGame(
       }),
     );
 
-    if (mover === me) {
+    if (mover === me || game.study) {
       if (tactic && played) {
         add({ kind: 'found-tactic', fen, played: uci, line: ucisOf(tactic), concept: lineConceptOf(fen, ucisOf(tactic), previous, tactic.motif) }, 50 + tactic.gain * 20);
       } else if (tactic && (missedMate || missedWin)) {
@@ -230,7 +237,7 @@ export async function reviewGame(
     const label = labels[i];
     if (label === 'brilliant' || label === 'great') {
       const there = drafts.find((d) => d.ply === i + 1);
-      const mine = mover === me;
+      const mine = mover === me || !!game.study;
       const worth = (label === 'brilliant' ? 300 : 120) / (mine ? 1 : 2);
       if (there) {
         if (there.kind === 'found-tactic' || there.kind === 'their-tactic') {
@@ -260,7 +267,7 @@ export async function reviewGame(
     folded.add(d);
   }
   // A budget, so moments stay worth stopping for: the costliest, about one per MOVES_PER_MOMENT of the player's moves.
-  const myMoves = fens.slice(0, n).filter((f) => f.split(' ')[1] === me).length;
+  const myMoves = game.study ? Math.ceil(n / 2) : fens.slice(0, n).filter((f) => f.split(' ')[1] === me).length;
   const ranked = drafts.filter((d) => !folded.has(d)).sort((a, b) => (score.get(b) ?? 0) - (score.get(a) ?? 0));
   const chosen = new Set(ranked.slice(0, momentBudget(myMoves)));
 
@@ -270,7 +277,7 @@ export async function reviewGame(
     const { ply, ...moment } = d;
     const isMoment = chosen.has(d);
     // Words outside the budget don't use up a habit sentence a moment could say.
-    const words = momentWords(moment, ply, { startFen: game.startFen, me, opponent: game.opponent, seen: isMoment ? seen : new Set(seen) });
+    const words = momentWords(moment, ply, { startFen: game.startFen, me, opponent: game.opponent, study: game.study, seen: isMoment ? seen : new Set(seen) });
     if (!isMoment) {
       // Said when the player steps onto the move: no dot, no stop for Next moment, no phrase.
       out.remarks.push({ ply, remark: { kind: 'narration', text: words.text, mood: 'thinking', moment } });

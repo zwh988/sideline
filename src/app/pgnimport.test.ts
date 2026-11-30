@@ -207,3 +207,15 @@ describe('a pasted FEN', () => {
     expect(why('rnb1kbnr/pppp1ppp/8/4p3/6Pq/5P2/PPPPP2P/RNBQKBNR w KQkq - 1 3')).toMatch(/already over \(checkmate\)/);
   });
 });
+
+describe('a game to study (decision 63)', () => {
+  it('is saved from White’s side, marked as studied, with an id of its own', () => {
+    const g = parseGame(OPERA_ANNOTATED);
+    const saved = toSavedGame(g, 'study', 2, 'pgn');
+    expect(saved.study).toBe(true);
+    expect(saved.playerColor).toBe('white');
+    expect(saved.id).toBe(importedId(g, 'study'));
+    expect(saved.id).not.toBe(importedId(g, 'white'));
+    expect(toSavedGame(g, 'white', 2, 'pgn').study).toBeUndefined();
+  });
+});

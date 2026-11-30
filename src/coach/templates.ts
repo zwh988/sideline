@@ -11,12 +11,19 @@ export const listAnd = (items: string[]) =>
   items.length <= 1 ? (items[0] ?? '') : `${items.slice(0, -1).join(', ')} and ${items[items.length - 1]}`;
 
 /**
+ * Whose pieces are whose in a sentence: "your" against "my" (the coach), "your" against "their" (a game looked
+ * back on), or two names when nobody is "you" (a game studied: "White's" against "Black's").
+ */
+export type Owner = 'my' | 'their' | { mine: string; other: string };
+
+/**
  * "your knight on d5" / "my rook on a8", from the player's point of view.
  * `opp` is how the other side is called: "my" when the coach is the opponent,
  * "their" when the coach looks back at a game against someone else.
  */
-export function pieceRef(piece: PieceSymbol, square: Square, mine: boolean, opp: 'my' | 'their' = 'my'): string {
-  return `${mine ? 'your' : opp} ${PIECE_NAME[piece]} on ${square}`;
+export function pieceRef(piece: PieceSymbol, square: Square, mine: boolean, opp: Owner = 'my'): string {
+  const whose = typeof opp === 'object' ? (mine ? opp.mine : opp.other) : mine ? 'your' : opp;
+  return `${whose} ${PIECE_NAME[piece]} on ${square}`;
 }
 
 /** King first, then the most valuable pieces. */
@@ -25,7 +32,7 @@ export function byImportance(targets: Target[]): Target[] {
   return [...targets].sort((x, y) => rank(y) - rank(x));
 }
 
-export function targetList(targets: Target[], mine: boolean, opp: 'my' | 'their' = 'my'): string {
+export function targetList(targets: Target[], mine: boolean, opp: Owner = 'my'): string {
   return listAnd(byImportance(targets).map((t) => pieceRef(t.piece, t.square, mine, opp)));
 }
 
