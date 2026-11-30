@@ -28,9 +28,9 @@ import { CATALOG, courseTitle, loadCourse, loadIndex } from './openingcatalog';
 import { OpeningProgress } from './openingstore';
 import { PracticeDeck, isDue as cardDue, newCard } from './practice';
 import { deckKeys, drillPath, drillSteps, openingCardId } from '../coach/opening-drill';
-import { childrenAt, courseLines, isCourseMove, lineStatuses, pathKey, playerNodes, quizNodes, sanOf, shareAt, type CourseLine, type LessonStep } from '../coach/opening-lesson';
+import { childrenAt, courseLines, isCourseMove, lineStatuses, pathKey, playerNodes, quizNodes, sanOf, shareAt, type CourseLine, type LineStatus, type LessonStep } from '../coach/opening-lesson';
 import type { CourseNode, CourseTree } from '../coach/opening-tree';
-import { backToForkWords, courseChild, courseRating, nearestOpenFork, openingPoint, pathTo, replyWords, repliesByShare, routeReply, toMove } from '../coach/opening-route';
+import { routeLeaf, backToForkWords, courseChild, courseRating, nearestOpenFork, openingPoint, pathTo, replyWords, repliesByShare, routeReply, toMove } from '../coach/opening-route';
 import { branchWords, compareWords, foundSentence, foundTags, goalQuestion, goalShapes, shownTags, tagShapes, type IdeaShape, ideaHint, ideaSentence, introWords, lineAfterReply, lineText, nodeLabel, punishWords, shownWords, trapWords } from '../coach/opening-words';
 import { PuzzleRun, judgeOther, puzzleHint, solvedWords } from './puzzle';
 import { STAGE_SIZE, choosePuzzle, isMastered, nextLevel, pickTheme, stageFloor, stageOf, stageProgress, startLevel } from './puzzlechoice';
@@ -2999,7 +2999,7 @@ export class App {
       dtext.textContent = over.due ? `${over.due} move${over.due === 1 ? '' : 's'} due for review` : `Nothing due right now · ${over.known} move${over.known === 1 ? '' : 's'} learned`;
       drill.append(b, dtext);
     } else {
-      dtext.textContent = 'Learn a line, then drill it here: the moves come back for review after 1, 3, 7, 14 and 30 days.';
+      dtext.textContent = 'Learn the moves, then drill them here: they come back for review after 1, 3, 7, 14 and 30 days.';
       drill.append(dtext);
     }
     focus.append(drill);
@@ -3074,7 +3074,7 @@ export class App {
       cont.type = 'button';
       cont.className = 'p-continue';
       cont.dataset.ocontinue = '1';
-      cont.innerHTML = '<strong>Continue your lesson</strong><span></span>';
+      cont.innerHTML = '<strong>Continue learning</strong><span></span>';
       cont.lastElementChild!.textContent = `${courseTitle(cur.course)} · ${levelInfo(cur.tier).coach.name}`;
       parts.push(cont);
     }
@@ -3116,7 +3116,11 @@ export class App {
     const tier = chosen.level;
     const learned = (k: string) => this.openingProgress.isLearned(id, k);
     const lines = courseLines(tree, tier);
-    const status = lineStatuses(tree, lines, learned);
+    // "Next" marks the line Learn opens (the route: the most common reply at each fork), not the most reached one.
+    const status: LineStatus[] = lineStatuses(tree, lines, learned).map((st) => (st === 'next' ? 'new' : st));
+    const leaf = routeLeaf(tree, tier, learned);
+    const nextAt = leaf ? lines.findIndex((l) => l.key === pathKey(tree, leaf)) : -1;
+    if (nextAt >= 0 && status[nextAt] !== 'learned') status[nextAt] = 'next';
     const total = new Set(lines.flatMap((l) => quizNodes(l).map((n) => n.id))).size;
     const done = Math.min(total, this.openingProgress.countFor(id, tier));
 
@@ -3258,8 +3262,10 @@ export class App {
     // The first visit to a course starts at the start position, so › walks the defining moves (shown with a
     // sentence each, never asked); later visits open at the route's next question, the defining moves one tap back.
     const first = !lineKey && !Object.keys(this.openingProgress.learned(courseId)).length;
-    const how = 'This is the whole course as a tree. Their replies are the dashed moves, with how often players at my level choose them: tap one, or › to follow me. When it is your move, find it on the board.';
-    const intro = `${introWords(tree, tier)} ${how}${first ? ' Tap › to go through its first moves.' : ''}`;
+    // The course page already gave the intro: here one line on what to do (Next is the button under the coach).
+    const intro = first
+      ? `Tap Next to see how the ${tree.opening} starts. Their replies are the dashed moves in the chart; when it is your move, find it on the board.`
+      : `The ${tree.opening}. Tap any move in the chart, or Next to follow me.`;
     void this.openSideline(start.fen, intro, 0, [], true);
     const sl = this.sideline;
     if (!sl) return;
@@ -4179,7 +4185,7 @@ export class App {
     const question = !!mine && !cur.kids.some((k) => k.uci === mine.uci);
     this.el['sideline-hint'].hidden = !question;
     this.el['sideline-arrows'].hidden = !!ls?.course; // no engine moves in openings: the course is the content
-    if (ls?.course) this.courseCard(ls, sl, cn, who);
+    if (ls?.course) this.courseCard(ls, sl, cn, who, question);
     this.el['focus-back'].textContent = ls?.course ? 'Back to course' : this.reviewing ? 'Back to review' : 'Back to game';
     const opts = this.el['sideline-arrows'];
     opts.classList.toggle('on', this.arrowsOn);
@@ -4203,7 +4209,7 @@ export class App {
    * The card under the coach in a course: after a wrong move, Try again (back to the question); at the end of a
    * line, what is learned and Next line (the route's next branch), or Back to course when every line is learned.
    */
-  private courseCard(ls: LessonSession, sl: LineTree, cn: CourseNode | undefined, who: string | undefined): void {
+  private courseCard(ls: LessonSession, sl: LineTree, cn: CourseNode | undefined, who: string | undefined, question: boolean): void {
     const box = this.el.choices;
     const cur = sl.cursor;
     const tier = ls.level.level;
@@ -4216,7 +4222,7 @@ export class App {
       html =
         `<p class="choices-hint course-done">Line done · ${done} / ${total} moves learned with ${ls.level.coach.name}</p>` +
         (more ? `<button data-choice="next" class="primary">Next line ›</button>` : `<button data-choice="course" class="primary">Back to course</button>`);
-    }
+    } else if (cn && !question) html = `<button data-choice="next" class="primary">Next ›</button>`; // the coach waits for you to go on
     box.innerHTML = html;
     box.hidden = !html;
     box.onclick = (e) => {

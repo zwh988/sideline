@@ -4,7 +4,7 @@ import { describe, expect, it } from 'vitest';
 import { Chess } from 'chess.js';
 import type { CourseNode, CourseTree } from './opening-tree';
 import { pathKey } from './opening-lesson';
-import { backToForkWords, courseChild, courseRating, forkNode, hasUnlearned, nearestOpenFork, nodeByKey, nodeByUcis, openingPoint, pathTo, replyWords, repliesByShare, routeReply, toMove } from './opening-route';
+import { routeLeaf, backToForkWords, courseChild, courseRating, forkNode, hasUnlearned, nearestOpenFork, nodeByKey, nodeByUcis, openingPoint, pathTo, replyWords, repliesByShare, routeReply, toMove } from './opening-route';
 
 const RAW = import.meta.glob('../../public/openings/*.json', { eager: true, query: '?raw', import: 'default' }) as Record<string, string>;
 const load = (id: string): CourseTree => JSON.parse(RAW[`../../public/openings/${id}.json`]);
@@ -91,6 +91,12 @@ describe('the course tree', () => {
     expect(openingPoint(vienna, 1, learned, pathKey(vienna, end)).san).toBe('Nf6');
     // All learned: the end of the line.
     expect(openingPoint(vienna, 1, () => true, pathKey(vienna, end))).toBe(end);
+  });
+
+  it('names the line Learn opens next, for the course page', () => {
+    // Nothing learned: the route follows 2…Nf6 (the most common reply), then 3…exf4, 4…Ng8 at Beans's tier.
+    expect(pathTo(vienna, routeLeaf(vienna, 1, none)!).map((n) => n.san).join(' ')).toBe('e4 e5 Nc3 Nf6 f4 exf4 e5 Ng8 Nf3');
+    expect(routeLeaf(vienna, 1, () => true)).toBeUndefined();
   });
 
   it('words a reply with its share; a trap has its own words', () => {

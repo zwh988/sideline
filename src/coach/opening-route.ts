@@ -126,6 +126,21 @@ export function openingPoint(tree: CourseTree, tier: number, learned: (key: stri
   }
 }
 
+/**
+ * The end of the line the route takes next (from `openingPoint`, following your move and their reply with
+ * something to learn), so the course page can mark the line Learn will open. Undefined when all is learned.
+ */
+export function routeLeaf(tree: CourseTree, tier: number, learned: (key: string) => boolean): CourseNode | undefined {
+  if (!hasUnlearned(tree, forkNode(tree), tier, learned)) return undefined;
+  let n = openingPoint(tree, tier, learned);
+  for (;;) {
+    const who = toMove(tree, n, tier);
+    if (who === 'end') return n;
+    if (who === 'player') n = childrenAt(tree, n, tier)[0];
+    else n = routeReply(tree, n, tier, learned) ?? repliesByShare(tree, n, tier)[0];
+  }
+}
+
 const pct = (x: number) => `${Math.round(x * 100)}%`;
 
 /**
