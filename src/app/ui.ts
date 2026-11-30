@@ -751,6 +751,7 @@ export class App {
     // Review and sidelines are a focus mode: the way out is in the header (the tab bar hides on phones).
     this.el['focus-back'].addEventListener('click', () => {
       if (this.sideline) return this.lesson?.course ? void this.exitLesson() : this.exitSideline();
+      if (this.lesson?.drill) return void this.exitLesson();
       if (this.reviewing) void this.exitReview();
     });
     this.el['review-play'].addEventListener('click', () => void this.playFromReview());
@@ -2032,9 +2033,12 @@ export class App {
     const focus = !!this.sideline || !!this.reviewing;
     document.documentElement.classList.toggle('focus', focus);
     document.documentElement.classList.toggle('reviewing', !!this.reviewing && !this.sideline);
-    this.el['focus-back'].hidden = !focus;
-    (this.root.querySelector('#new-game') as HTMLElement).hidden = focus;
-    if (!this.sideline) this.el['focus-back'].textContent = 'Back to game';
+    // A drill's way out is in the header too, where New game would be (it is not a game).
+    const drill = !this.sideline ? this.lesson?.drill : undefined;
+    this.el['focus-back'].hidden = !focus && !drill;
+    (this.root.querySelector('#new-game') as HTMLElement).hidden = focus || !!drill;
+    if (drill) this.el['focus-back'].textContent = drill.from === 'tab' ? 'Back to openings' : 'Back to course';
+    else if (!this.sideline) this.el['focus-back'].textContent = 'Back to game';
   }
 
   private renderReviewBar(): void {
@@ -3491,7 +3495,9 @@ export class App {
     }
     const ln = this.openCourseNode(ls, forkLn, back.reply, 'shown');
     const words = backToForkWords(tree, back.fork);
-    if (!ln.notes[0]?.startsWith('Back to')) ln.notes = [`${words} ${ln.notes[0] ?? ''}`.trim(), ...ln.notes.slice(1)];
+    // At a question the question stays first; "Back to …" goes in front of the words on their move.
+    const at = ln.notes.length > 1 ? 1 : 0;
+    if (!ln.notes.some((n) => n.startsWith('Back to'))) ln.notes = ln.notes.map((n, i) => (i === at ? `${words} ${n}` : n));
     go(ln);
   }
 
@@ -3846,7 +3852,7 @@ export class App {
     const bar = this.el['lesson-bar'];
     bar.hidden = !ls || !!this.sideline;
     if (!ls) return;
-    this.el['lesson-exit'].hidden = ls.phase === 'done'; // the card under the coach offers it then
+    this.el['lesson-exit'].hidden = ls.phase === 'done' || !!ls.drill; // a drill's way out is in the header; at the end the card offers it
     if (ls.drill) {
       const done = ls.drill.hits + ls.drill.misses;
       this.el['lesson-text'].textContent = [courseTitle(ls.tree.id), ls.level.coach.name, `drill · ${done} of ${ls.asked} move${ls.asked === 1 ? '' : 's'}`].join(' · ');
