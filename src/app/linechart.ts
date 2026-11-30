@@ -150,7 +150,7 @@ export function drawChart(svg: SVGSVGElement, input: ChartInput, on: ChartHandle
     curve(from(cursor), { x: x - PILL_W / 2, y }, { stroke: LANE_COLOUR[g.lane], 'stroke-width': 2, 'stroke-dasharray': '3 4', opacity: 0.8 });
   }
 
-  const pill = (x: number, y: number, label: string, o: { black: boolean; stroke: string; selected?: boolean; faded?: boolean; ghost?: boolean; pending?: boolean; better?: 'you' | 'them' | 'level'; badge?: MoveLabel; common?: boolean; learned?: boolean; aria: string; click: () => void }) => {
+  const pill = (x: number, y: number, label: string, o: { black: boolean; stroke: string; selected?: boolean; faded?: boolean; ghost?: boolean; pending?: boolean; better?: 'you' | 'them' | 'level'; badge?: MoveLabel; common?: boolean; learned?: boolean; wrong?: boolean; end?: boolean; aria: string; click: () => void }) => {
     const g = el(svg, 'g', { class: 'chart-node', transform: `translate(${x} ${y})`, role: 'button', tabindex: 0, 'aria-label': o.aria, opacity: o.pending ? 0.5 : o.faded ? 0.45 : 1 });
     if (o.selected) {
       el(g, 'rect', { x: -PILL_W / 2 - 4, y: -PILL_H / 2 - 4, width: PILL_W + 8, height: PILL_H + 8, rx: (PILL_H + 8) / 2, fill: 'none', stroke: 'var(--text)', 'stroke-width': 2 });
@@ -167,7 +167,12 @@ export function drawChart(svg: SVGSVGElement, input: ChartInput, on: ChartHandle
       'stroke-dasharray': o.ghost ? '3 3' : 'none',
     });
     el(g, 'text', { x: 0, y: 1, 'text-anchor': 'middle', 'dominant-baseline': 'central', 'font-size': LABEL_FONT, 'font-weight': o.selected ? 600 : 500, fill: o.ghost ? 'var(--muted)' : o.black ? 'var(--on-accent)' : 'var(--text)' }, label);
-    if (o.badge) {
+    if (o.wrong) {
+      // Not the course's move: a red cross where a move label's badge goes (it replaces the label).
+      el(g, 'circle', { cx: -PILL_W / 2 + 2, cy: -PILL_H / 2, r: 8, fill: 'var(--mark-bad)', stroke: 'var(--panel)', 'stroke-width': 1.5 });
+      el(g, 'path', { d: `M${-PILL_W / 2 - 1} ${-PILL_H / 2 - 3} l6 6 M${-PILL_W / 2 + 5} ${-PILL_H / 2 - 3} l-6 6`, stroke: 'var(--on-accent)', 'stroke-width': 2, 'stroke-linecap': 'round' });
+      el(g, 'title', {}, 'Not the course move');
+    } else if (o.badge) {
       const info = LABEL_INFO[o.badge];
       el(g, 'circle', { cx: -PILL_W / 2 + 2, cy: -PILL_H / 2, r: 8, fill: info.colour, stroke: 'var(--panel)', 'stroke-width': 1.5 });
       el(g, 'text', { x: -PILL_W / 2 + 2, y: -PILL_H / 2 + 1, 'text-anchor': 'middle', 'dominant-baseline': 'central', 'font-size': info.glyph.length > 1 ? 9 : 11, 'font-weight': 800, fill: 'var(--on-accent)' }, info.glyph);
@@ -178,6 +183,11 @@ export function drawChart(svg: SVGSVGElement, input: ChartInput, on: ChartHandle
       const by = -PILL_H / 2;
       const d = o.better === 'you' ? `M${bx - 4.5} ${by + 3.5} L${bx + 4.5} ${by + 3.5} L${bx} ${by - 4}Z` : o.better === 'them' ? `M${bx - 4.5} ${by - 3.5} L${bx + 4.5} ${by - 3.5} L${bx} ${by + 4}Z` : `M${bx - 4.5} ${by - 1.2} h9 v2.4 h-9Z`;
       el(g, 'path', { d, fill: 'var(--text)', stroke: 'var(--panel)', 'stroke-width': 1.2, 'stroke-linejoin': 'round' });
+    }
+    if (o.end) {
+      // The end of a line of the course: a stop after the move.
+      el(g, 'path', { d: `M${PILL_W / 2 + 5} ${-PILL_H / 2 + 2} v${PILL_H - 4}`, stroke: 'var(--text)', 'stroke-width': 3, 'stroke-linecap': 'round' });
+      el(g, 'title', {}, 'End of this line');
     }
     if (o.learned) {
       // A move of yours learned in the course: a tick at the bottom left.
@@ -224,7 +234,9 @@ export function drawChart(svg: SVGSVGElement, input: ChartInput, on: ChartHandle
       badge: badgeOf(n.rating),
       common: n.rating?.common,
       learned: n.course?.learned,
-      aria: `${nodeText(n)}, ${lane}${badgeOf(n.rating) ? `, ${LABEL_INFO[badgeOf(n.rating)!].name}` : ''}${n.author === 'game' ? ', played in the game' : ''}${n.author === 'course' ? ', in the course' : ''}${n.course?.learned ? ', learned' : ''}${n.rating?.common ? ', common at your level' : ''}`,
+      wrong: n.course?.wrong,
+      end: n.course?.end,
+      aria: `${nodeText(n)}, ${lane}${badgeOf(n.rating) ? `, ${LABEL_INFO[badgeOf(n.rating)!].name}` : ''}${n.author === 'game' ? ', played in the game' : ''}${n.author === 'course' ? ', in the course' : ''}${n.course?.learned ? ', learned' : ''}${n.course?.wrong ? ', not the course move' : ''}${n.course?.end ? ', end of the line' : ''}${n.rating?.common ? ', common at your level' : ''}`,
       click: () => on.node(n),
     });
   }

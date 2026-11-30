@@ -1344,9 +1344,16 @@ export class App {
         setRich(p, node.reason.text);
         entries.push(p);
       }
+      if (node.course?.wrong) {
+        // In a course: say plainly, first, that this is not the course's move.
+        const p = document.createElement('p');
+        p.className = 'entry verdict them';
+        p.textContent = '✗ Not the course move';
+        entries.unshift(p);
+      }
       bubble.replaceChildren(...entries);
       this.el.mood.textContent = '';
-      this.setMood('neutral');
+      this.setMood(node.course?.wrong ? 'concerned' : node.course?.end ? 'pleased' : 'neutral');
       bubble.scrollTop = 0;
       return;
     }
@@ -3313,7 +3320,7 @@ export class App {
     const ln = sl.open(parent, cn.uci, 'course', courseRating(cn));
     run.nodeOf.set(ln.id, cn);
     const share = cn.who === 'opponent' && !cn.defining ? (shareAt(cn, tier) ?? undefined) : undefined;
-    ln.course = { share, trap: cn.trap, learned: cn.who === 'player' && this.courseLearned(ls)(pathKey(tree, cn)) };
+    ln.course = { share, trap: cn.trap, learned: cn.who === 'player' && this.courseLearned(ls)(pathKey(tree, cn)), end: toMove(tree, cn, tier) === 'end' };
     if (how === 'found' || !ln.notes.length) this.courseWords(ls, parent, ln, cn, how);
     return ln;
   }
@@ -3388,6 +3395,11 @@ export class App {
     }
     const who = toMove(tree, cn, tier);
     const ln = sl.open(at, uci, 'you');
+    if (who === 'player') {
+      // Not the course move: a red cross on the piece and in the chart, and the coach looks concerned.
+      ln.course = { wrong: true };
+      run.shapes.set(ln.id, [badgeShape(uci.slice(2, 4), '✗', MARK_COLOUR.bad)]);
+    }
     sl.goto(ln);
     this.sound.board(ln.san);
     this.cursorMoved(sl);
@@ -4147,7 +4159,7 @@ export class App {
     // Options are arrows in their quality's colour and width (no numbers: the chart shows the same colours),
     // strongest drawn last so it stays on top; the cursor's move wears its badge on the piece.
     const arrows: DrawShape[] = [...ghosts].reverse().map((g) => ({ orig: g.uci.slice(0, 2) as Key, dest: g.uci.slice(2, 4) as Key, brush: `q-${g.lane}` }));
-    const badge = cur === sl.root ? undefined : badgeOf(cur.rating);
+    const badge = cur === sl.root || cur.course?.wrong ? undefined : badgeOf(cur.rating);
     const badgeMark: DrawShape[] = badge ? [labelShape(cur.uci.slice(2, 4), badge)] : [];
     const ls = this.lesson;
     const cn = this.courseAt(ls, cur);
@@ -4158,6 +4170,7 @@ export class App {
     const question = !!mine && !cur.kids.some((k) => k.uci === mine.uci);
     this.el['sideline-hint'].hidden = !question;
     this.el['sideline-arrows'].hidden = !!ls?.course; // no engine moves in openings: the course is the content
+    if (ls?.course) this.courseCard(ls, sl, cn, who);
     this.el['focus-back'].textContent = ls?.course ? 'Back to course' : this.reviewing ? 'Back to review' : 'Back to game';
     const opts = this.el['sideline-arrows'];
     opts.classList.toggle('on', this.arrowsOn);
@@ -4175,6 +4188,37 @@ export class App {
     for (const id of ['hint', 'sideline', 'takeback']) (this.el[id] as HTMLButtonElement).disabled = true;
     this.el.portrait.classList.toggle('busy', this.sidelineBusy);
     this.renderBubble();
+  }
+
+  /**
+   * The card under the coach in a course: after a wrong move, Try again (back to the question); at the end of a
+   * line, what is learned and Next line (the route's next branch), or Back to course when every line is learned.
+   */
+  private courseCard(ls: LessonSession, sl: LineTree, cn: CourseNode | undefined, who: string | undefined): void {
+    const box = this.el.choices;
+    const cur = sl.cursor;
+    const tier = ls.level.level;
+    let html = '';
+    if (cur.course?.wrong) html = `<button data-choice="retry" class="primary">Try again</button>`;
+    else if (cn && who === 'end') {
+      const total = playerNodes(ls.tree, tier).length;
+      const done = Math.min(total, this.openingProgress.countFor(ls.tree.id, tier));
+      const more = !!nearestOpenFork(ls.tree, cn, tier, this.courseLearned(ls));
+      html =
+        `<p class="choices-hint course-done">Line done · ${done} / ${total} moves learned with ${ls.level.coach.name}</p>` +
+        (more ? `<button data-choice="next" class="primary">Next line ›</button>` : `<button data-choice="course" class="primary">Back to course</button>`);
+    }
+    box.innerHTML = html;
+    box.hidden = !html;
+    box.onclick = (e) => {
+      const c = (e.target as HTMLElement).closest('button')?.dataset.choice;
+      if (!c || this.sideline !== sl) return;
+      if (c === 'retry' && cur.parent) {
+        sl.goto(cur.parent);
+        this.cursorMoved(sl);
+      } else if (c === 'next') this.sideStep('forward');
+      else if (c === 'course') void this.exitLesson();
+    };
   }
 
   private pickNode(n: LineNode): void {

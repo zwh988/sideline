@@ -2742,3 +2742,10 @@ button.primary {
   opacity: 0.7;
   font-variant-numeric: tabular-nums;
 }
+
+/* The end of a line in an opening course (task 6.6): said plainly, not as a footnote. */
+.choices-hint.course-done {
+  font-size: var(--fs-sm);
+  font-weight: 600;
+  color: var(--text);
+}

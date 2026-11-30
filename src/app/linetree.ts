@@ -27,6 +27,10 @@ export interface CourseMark {
   trap?: boolean;
   /** A move of yours already learned in this course. */
   learned?: boolean;
+  /** A move of yours that is not the course's at a question (shown with a red cross). */
+  wrong?: boolean;
+  /** The last move of a line of the course (a stop drawn after it). */
+  end?: boolean;
 }
 
 /** A move worth this much less than the engine's best (centipawns) is still "Best": ties and noise. */
