@@ -1344,16 +1344,16 @@ export class App {
         setRich(p, node.reason.text);
         entries.push(p);
       }
-      if (node.course?.wrong) {
-        // In a course: say plainly, first, that this is not the course's move.
+      if (node.course?.wrong || node.course?.missed) {
+        // In a course: say plainly, first, that this is not the course's move (also at the question it was taken back to).
         const p = document.createElement('p');
         p.className = 'entry verdict them';
-        p.textContent = '✗ Not the course move';
+        p.textContent = node.course.missed ? `✗ ${node.course.missed} is not the course move` : '✗ Not the course move';
         entries.unshift(p);
       }
       bubble.replaceChildren(...entries);
       this.el.mood.textContent = '';
-      this.setMood(node.course?.wrong ? 'concerned' : node.course?.end ? 'pleased' : 'neutral');
+      this.setMood(node.course?.wrong || node.course?.missed ? 'concerned' : node.course?.end ? 'pleased' : 'neutral');
       bubble.scrollTop = 0;
       return;
     }
@@ -3384,6 +3384,7 @@ export class App {
     const cn = this.courseAt(ls, at)!;
     const child = courseChild(tree, cn, tier, uci);
     if (child) {
+      if (at.course?.missed) at.course = { ...at.course, missed: undefined };
       const ln = this.openCourseNode(ls, at, child, child.who === 'player' ? 'found' : 'shown');
       sl.goto(ln);
       this.sound.board(ln.san);
@@ -3421,9 +3422,17 @@ export class App {
         shapes.push({ orig: mine.uci.slice(0, 2) as Key, dest: mine.uci.slice(2, 4) as Key, brush: 'green' });
       } else again = `Try again. ${goalQuestion(cn.fen, mine)}`;
       run.ask.set(at.id, again);
-      at.notes = [again, run.about.get(at.id) ?? ''].filter(Boolean);
+      // The move is taken back by itself: the question shows again, its reason under it. Its Line stays in the chart.
+      at.notes = [again, pre, run.about.get(at.id) ?? ''].filter(Boolean);
+      at.course = { ...at.course, missed: ln.san };
       run.shapes.set(at.id, shapes);
-      pre += ask.shown ? " Tap ‹ to go back: I've drawn the course move." : ' Tap ‹ to go back and try again, or play on to see what happens.';
+      ln.notes = [pre]; // the reason at once, while the engine's note on the move is still coming
+      this.sync();
+      setTimeout(() => {
+        if (this.sideline !== sl || sl.cursor !== ln) return;
+        sl.goto(at);
+        this.cursorMoved(sl);
+      }, 1000);
     } else {
       pre = who === 'opponent' ? 'That is not in this course: few players at this level play it here.' : 'The course ends here.';
       if (!run.leftSaid) {

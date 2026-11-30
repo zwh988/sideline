@@ -29,6 +29,8 @@ export interface CourseMark {
   learned?: boolean;
   /** A move of yours that is not the course's at a question (shown with a red cross). */
   wrong?: boolean;
+  /** At a question: the wrong move just tried there (taken back at once; the coach asks again). */
+  missed?: string;
   /** The last move of a line of the course (a stop drawn after it). */
   end?: boolean;
 }
