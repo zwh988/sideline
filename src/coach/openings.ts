@@ -79,6 +79,20 @@ export class OpeningBook {
   }
 
   /**
+   * The name a line reaches past its start: the last named position among
+   * `fens` (the positions after the start, in order), when it differs from the
+   * start's own name. A name that extends the start's ("Italian Game: Evans
+   * Gambit" from "Italian Game") is shortened to the new part.
+   */
+  nameBeyond(startFen: string, fens: string[]): string | undefined {
+    const base = this.lookup(startFen)?.name;
+    let name: string | undefined;
+    for (const f of fens) name = this.lookup(f)?.name ?? name;
+    if (!name || name === base) return undefined;
+    return base && name.startsWith(`${base}: `) ? name.slice(base.length + 2) : name;
+  }
+
+  /**
    * The gambit this move enters, if the position after it is a gambit line and
    * the position before it was not already that gambit.
    */

@@ -72,3 +72,28 @@ describe('gambits', () => {
     expect(e?.gambit).toBe('Englund Gambit');
   });
 });
+
+describe('the name a course line reaches', () => {
+  /** The positions after each move (SAN, space separated) from the start. */
+  const fens = (moves: string) => {
+    const c = new Chess();
+    return moves.split(' ').map((m) => (c.move(m), c.fen()));
+  };
+  const qg = after('d4 d5 c4');
+
+  it('names a line by its last named position past the start', () => {
+    expect(book.nameBeyond(qg, fens('d4 d5 c4 dxc4 Nc3 Nf6 e4').slice(3))).toBe("Queen's Gambit Accepted");
+    expect(book.nameBeyond(qg, fens('d4 d5 c4 e6 Nc3').slice(3))).toBe("Queen's Gambit Declined: Queen's Knight Variation");
+  });
+
+  it('shortens a name that extends the start name', () => {
+    const italian = after('e4 e5 Nf3 Nc6 Bc4');
+    expect(book.nameBeyond(italian, fens('e4 e5 Nf3 Nc6 Bc4 Bc5 b4').slice(5))).toBe('Evans Gambit');
+  });
+
+  it('has no name when the line reaches no new named position', () => {
+    expect(book.nameBeyond(qg, [])).toBeUndefined();
+    // 2...a6 3.h3: no named position past the Queen's Gambit.
+    expect(book.nameBeyond(qg, fens('d4 d5 c4 a6 h3').slice(3))).toBeUndefined();
+  });
+});

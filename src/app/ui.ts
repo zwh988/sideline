@@ -3108,8 +3108,9 @@ export class App {
     this.el['openings-close'].textContent = 'All openings';
     const box = this.el['openings-list'];
     let tree: CourseTree;
+    let book: OpeningBook | undefined;
     try {
-      tree = await loadCourse(id);
+      [tree, book] = await Promise.all([loadCourse(id), loadOpeningBook().catch(() => undefined)]);
     } catch {
       this.el['openings-note'].textContent = 'This course could not be loaded. Check your connection and try again.';
       return;
@@ -3174,6 +3175,11 @@ export class App {
       b.type = 'button';
       b.className = `o-line ${status[i]}`;
       b.dataset.oline = l.key;
+      // "Line 2 · Queen's Gambit Accepted": the Lichess name the line reaches, or just its number.
+      const named = book?.nameBeyond(start.fen, l.nodes.slice(tree.defining.length).map((n) => n.fen));
+      const name = document.createElement('span');
+      name.className = 'o-name';
+      name.textContent = named ? `Line ${i + 1} · ${named}` : `Line ${i + 1}`;
       const moves = document.createElement('span');
       moves.className = 'o-moves';
       moves.textContent = lineText(start.fen, l.nodes.slice(tree.defining.length).map((n) => n.san));
@@ -3191,8 +3197,8 @@ export class App {
       if (status[i] === 'learned') chip('Learned ✓', 'learned');
       if (status[i] === 'next') chip('Next', 'next');
       if (l.trap) chip('Trap', 'trap');
-      b.append(moves, tags);
-      b.setAttribute('aria-label', `Line ${i + 1}: ${moves.textContent}. ${[...tags.children].map((c) => c.textContent).join(', ')}`);
+      b.append(name, moves, tags);
+      b.setAttribute('aria-label', `${name.textContent}: ${moves.textContent}. ${[...tags.children].map((c) => c.textContent).join(', ')}`);
       li.append(b);
       list.append(li);
     });

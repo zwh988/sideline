@@ -2621,6 +2621,12 @@ button.primary {
   border: 2px solid var(--coach-accent);
 }
 
+.o-name {
+  font-size: var(--fs-xs);
+  color: var(--muted);
+  font-weight: 600;
+}
+
 .o-moves {
   font-weight: 700;
   overflow-wrap: anywhere;
