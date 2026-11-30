@@ -2622,13 +2622,13 @@ button.primary {
 }
 
 .o-name {
-  font-size: var(--fs-xs);
-  color: var(--muted);
-  font-weight: 600;
+  font-weight: 700;
 }
 
 .o-moves {
-  font-weight: 700;
+  font-size: var(--fs-xs);
+  color: var(--muted);
+  font-weight: 600;
   overflow-wrap: anywhere;
 }
 
