@@ -91,6 +91,10 @@ describe('the course tree', () => {
     expect(openingPoint(vienna, 1, learned, pathKey(vienna, end)).san).toBe('Nf6');
     // All learned: the end of the line.
     expect(openingPoint(vienna, 1, () => true, pathKey(vienna, end))).toBe(end);
+    // Resuming from a learned line goes on to the route's next question, not that line's end.
+    const learnedLine = (k: string) => pathTo(vienna, end).some((n) => pathKey(vienna, n) === k);
+    expect(openingPoint(vienna, 1, learnedLine, pathKey(vienna, end), true)).toBe(openingPoint(vienna, 1, learnedLine));
+    expect(openingPoint(vienna, 1, learnedLine, pathKey(vienna, end), true)).not.toBe(end);
   });
 
   it('names the line Learn opens next, for the course page', () => {

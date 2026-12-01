@@ -34,7 +34,7 @@ import { routeLeaf, backToForkWords, courseChild, courseRating, nearestOpenFork,
 import { branchWords, compareWords, foundSentence, foundTags, goalQuestion, goalShapes, shownTags, tagShapes, type IdeaShape, ideaHint, ideaSentence, introWords, lineAfterReply, lineText, nodeLabel, punishWords, shownWords, trapWords } from '../coach/opening-words';
 import { PuzzleRun, judgeOther, puzzleHint, solvedWords } from './puzzle';
 import { STAGE_SIZE, choosePuzzle, isMastered, nextLevel, pickTheme, stageFloor, stageOf, stageProgress, startLevel } from './puzzlechoice';
-import { POOL_BANDS, POOL_THEMES, bandsFor, loadBand, themeName, type Puzzle } from './puzzlepool';
+import { POOL_BANDS, bandsFor, loadBand, themeName, type Puzzle } from './puzzlepool';
 import { PuzzleResults, type Attempt } from './puzzlestore';
 import { materialOf } from './material';
 import { gameSummary } from './summary';
@@ -371,6 +371,8 @@ export class App {
   private opponent: Promise<Opponent>;
   private analyst: Promise<Analyst>;
   private book: Promise<OpeningBook>;
+  /** The book once loaded, for words that can't wait (a line's name). */
+  private bookNow?: OpeningBook;
   private coach!: Promise<Coach>;
   /** The mode of the game in progress (a new setting applies from the next game). */
   private mode: Mode = MODES[0];
@@ -444,6 +446,8 @@ export class App {
   private openingProgress = new OpeningProgress();
   /** Spaced repetition cards (task 6.3): learned opening moves (puzzles later, 3.3). */
   private deck = new PracticeDeck();
+  /** The last drill run's path per course, so the next run takes other replies when it can. */
+  private lastDrill = new Map<string, CourseNode[]>();
   /** The coach shown in the Openings tab, and the course page open there (none: the tab itself). */
   private openingPick = 0;
   private openingView?: string;
@@ -460,6 +464,7 @@ export class App {
     this.render();
     this.analyst = Analyst.create();
     this.book = loadOpeningBook();
+    void this.book.then((b) => (this.bookNow = b)).catch(() => {});
     this.opponent = createOpponent(levelInfo(this.settings.level).maiaElo, (loaded, total) => {
       if (this.game.moves.length === 0 && total) this.status(`Getting ready… ${Math.round((loaded / total) * 100)}%`);
     });
@@ -2484,7 +2489,7 @@ export class App {
       cont.type = 'button';
       cont.className = 'p-continue';
       cont.dataset.continue = '1';
-      const what = waiting.current ? themeName(waiting.current) : 'Puzzle';
+      const what = waiting.current && waiting.theme ? themeName(waiting.current) : 'Puzzle'; // a mix's theme is a clue
       cont.innerHTML = '<strong>Continue your puzzle</strong><span></span>';
       cont.lastElementChild!.textContent = `${what} · ${waiting.level.coach.name} · rated ${p.rating}`;
       box.replaceChildren(cont, picker, focus);
@@ -2772,17 +2777,16 @@ export class App {
     this.sync();
     this.status('Solved.');
     const box = this.el.choices;
-    const again = words.theme && (POOL_THEMES as readonly string[]).includes(words.theme) ? words.theme : undefined;
-    box.innerHTML =
-      (again ? `<button data-choice="again">Another ${themeName(again).toLowerCase()}?</button>` : '') +
-      `<button data-choice="next" class="primary">Next puzzle</button>`;
+    // The user's call: just two ways on, as in a drill's end (a theme's own puzzles are picked on the tab).
+    box.innerHTML = `<button data-choice="tab">Back to puzzles</button><button data-choice="next" class="primary">Next puzzle</button>`;
     box.hidden = false;
     box.onclick = (e) => {
       const c = (e.target as HTMLElement).closest('button')?.dataset.choice;
       if (!c) return;
       box.hidden = true;
       box.onclick = null;
-      void this.nextPuzzle(c === 'again' ? again : undefined);
+      if (c === 'tab') void this.exitPuzzles();
+      else void this.nextPuzzle();
     };
   }
 
@@ -2884,10 +2888,13 @@ export class App {
     bar.hidden = !pz || !!this.sideline;
     if (!pz) return;
     const p = pz.run?.puzzle;
-    const what = pz.current ? themeName(pz.current) : `${pz.level.coach.name}'s puzzles`;
+    // In the coach's mix the theme is a clue, so it shows once the puzzle is solved; a theme you picked shows always.
+    const mix = `${pz.level.coach.name}'s puzzles`;
+    const what = pz.current && (pz.theme || pz.phase === 'solved') ? (pz.theme ? themeName(pz.current) : `${mix} · ${themeName(pz.current)}`) : mix;
     this.el['puzzle-text'].textContent = [what, p ? `rated ${p.rating}` : '', pz.solvedCount ? `${pz.solvedCount} solved` : ''].filter(Boolean).join(' · ');
     (this.el['puzzle-skip'] as HTMLButtonElement).disabled = pz.phase === 'intro';
     this.el['puzzle-skip'].hidden = pz.phase === 'solved'; // the card under the coach offers Next puzzle then
+    this.el['puzzle-exit'].hidden = pz.phase === 'solved'; // and Back to puzzles
   }
 
   // --- Openings (task 6.2) ------------------------------------------------
@@ -3238,7 +3245,7 @@ export class App {
     if (!cur) return;
     const ls = this.lesson;
     if (ls?.course && ls.tree.id === cur.course && ls.level.level === cur.tier) return this.showScreen('play');
-    await this.startLesson(cur.course, cur.tier, cur.line);
+    await this.startLesson(cur.course, cur.tier, cur.line, true);
   }
 
   // --- Learn: the course as one tree in the Lines chart (task 6.6, STATE decision 61) ------------------
@@ -3250,7 +3257,7 @@ export class App {
   // unless the engine's moves are asked for.
 
   /** Opens a course as a tree with a coach: at the route's next question, or at a line of the course page (`lineKey`). */
-  private async startLesson(courseId: string, tier: number, lineKey?: string): Promise<void> {
+  private async startLesson(courseId: string, tier: number, lineKey?: string, resume = false): Promise<void> {
     let tree: CourseTree;
     try {
       tree = await loadCourse(courseId);
@@ -3268,7 +3275,7 @@ export class App {
     this.openingView = courseId;
     this.thinking = false;
     const learned = this.courseLearned(ls);
-    const point = openingPoint(tree, tier, learned, lineKey || undefined);
+    const point = openingPoint(tree, tier, learned, lineKey || undefined, resume);
     // The first visit to a course starts at the start position, so › walks the defining moves (shown with a
     // sentence each, never asked); later visits open at the route's next question, the defining moves one tap back.
     const first = !lineKey && !Object.keys(this.openingProgress.learned(courseId)).length;
@@ -3323,8 +3330,20 @@ export class App {
       return goalQuestion(cn.fen, mine); // a trap's own words already say to punish it
     }
     if (who === 'opponent') return childrenAt(tree, cn, tier).some((c) => c.defining) ? 'Tap › for the next move.' : 'Their replies are the dashed moves: tap one, or › for the most common.';
-    if (!nearestOpenFork(tree, cn, tier, this.courseLearned(ls))) return "That's the end of this line, and you know every line of this course with me now. Drill keeps them fresh; a stronger coach adds more.";
-    return "That's the end of this line. Tap › for the next one.";
+    // The line's name at its end, as on the course page, so the name sticks to the moves (the user's request).
+    const name = this.lineName(tree, cn);
+    const end = name ? `That's the end of this line: the ${name}.` : "That's the end of this line.";
+    if (!nearestOpenFork(tree, cn, tier, this.courseLearned(ls))) return `${end} You know every line of this course with me now. Drill keeps them fresh; a stronger coach adds more.`;
+    return `${end} Tap › for the next one.`;
+  }
+
+  /** The Lichess name a course line reaches past the course's defining moves (as on the course page), if any. */
+  private lineName(tree: CourseTree, cn: CourseNode): string | undefined {
+    const path = pathTo(tree, cn);
+    const d = tree.defining.length;
+    if (path.length <= d) return undefined;
+    const startFen = d ? path[d - 1].fen : tree.nodes[0].fen;
+    return this.bookNow?.nameBeyond(startFen, path.slice(d).map((n) => n.fen));
   }
 
   /** Opens a move of the course from `parent` (or finds it open), with its words: `found` when the player just played it. */
@@ -3740,7 +3759,8 @@ export class App {
     }
     const { keys, due } = this.drillDeck(id, tier);
     const known = new Set(keys);
-    const path = drillPath(tree, tier, (k) => known.has(k), (k) => due.has(k));
+    const path = drillPath(tree, tier, (k) => known.has(k), (k) => due.has(k), Math.random, this.lastDrill.get(id));
+    this.lastDrill.set(id, path);
     const steps = drillSteps(path);
     const asked = steps.filter((s) => s.kind === 'quiz').length;
     if (!asked) {
@@ -3833,14 +3853,15 @@ export class App {
     const total = d.hits + d.misses;
     const left = d.from === 'tab' ? this.drillOverview(tier).due : this.drillDeck(ls.tree.id, tier).due.size;
     const where = d.from === 'tab' ? 'over all your courses' : 'in this course';
-    let text = `That's the end of this run: ${d.hits} of ${total} move${total === 1 ? '' : 's'} found without a hint.`;
+    const name = ls.line.nodes.length ? this.lineName(ls.tree, ls.line.nodes.at(-1)!) : undefined;
+    let text = `That's the end of this run${name ? `, the ${name}` : ''}: ${d.hits} of ${total} move${total === 1 ? '' : 's'} found without a hint.`;
     text += left ? ` ${left} move${left === 1 ? ' is' : 's are'} still due ${where}.` : ` Nothing else is due ${where}.`;
     if (d.misses) text += ` ${d.misses === 1 ? 'The one' : `The ${d.misses}`} you missed come${d.misses === 1 ? 's' : ''} back tomorrow.`;
     this.say({ kind: 'praise', text, mood: 'pleased', cue: 'lessonDone' });
     this.status('Run done.');
     this.sync();
     const box = this.el.choices;
-    box.innerHTML = `<button data-choice="course">${d.from === 'tab' ? 'Back to openings' : 'Back to course'}</button><button data-choice="again" class="primary">Drill again</button>`;
+    box.innerHTML = `<button data-choice="course">${d.from === 'tab' ? 'Back to openings' : 'Back to course'}</button><button data-choice="again" class="primary">${left ? `Next run · ${left} due` : 'Extra practice'}</button>`;
     box.hidden = false;
     box.onclick = (e) => {
       const c = (e.target as HTMLElement).closest('button')?.dataset.choice;

@@ -100,14 +100,16 @@ function firstUnlearned(tree: CourseTree, from: CourseNode, tier: number, learne
  * fork (the question), or for a line given by its key, the first unlearned move of that line. When nothing is
  * left to learn, the end of the line (or the fork).
  */
-export function openingPoint(tree: CourseTree, tier: number, learned: (key: string) => boolean, lineKey?: string): CourseNode {
+export function openingPoint(tree: CourseTree, tier: number, learned: (key: string) => boolean, lineKey?: string, resume = false): CourseNode {
   const fork = forkNode(tree);
   if (lineKey) {
     const end = nodeByKey(tree, lineKey, tier);
     if (end) {
       const path = pathTo(tree, end);
       const first = path.find((n) => n.who === 'player' && !n.defining && !learned(pathKey(tree, n)));
-      return first ? tree.nodes[first.parent] : end;
+      if (first) return tree.nodes[first.parent];
+      // Resuming (Continue learning) from a line already learned: the route's next question instead of its end.
+      if (!resume) return end;
     }
   }
   let n = fork;

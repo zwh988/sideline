@@ -452,5 +452,13 @@ The user's idea (Nov 30): our edge over step-by-step courses (Lichess-style "pla
 - ✅ **6.6a** Course route, pure: `coach/opening-route.ts` (the course's children at a node with shares, the route's next step from a node, the nearest fork with an unlearned branch, branch done), the course node ↔ `LineTree` node mapping, ratings from `loss`/`eval`; tests on the real Vienna and Caro-Kann files.
 - ✅ **6.6b** The course in the sideline screen: Learn opens the tree, ghosts with shares, the question at your move, Next's route, wrong moves as Lines, the course colour, ticks, leaving the course, the lesson saved for Continue; the old lesson walk removed (Drill keeps its walk). Checked in the browser at 375×650 (Cheese, Vienna White) and desktop (Mortimer, Caro-Kann Black). Built with a gray casing for the course's moves instead of an author colour, and no tap-the-board Next in the tree (STATE known issues).
 
+## The user's notes of Dec 1 (to discuss before building)
+Done the same day: drill runs vary, the line's name said at its end (Learn) and at a drill's end, no theme shown during a mix puzzle, the solved card is Back to puzzles / Next puzzle, Continue learning goes on past a finished line, the drill's end button says Next run / Extra practice (STATE decision 66). Still to discuss:
+- ⬜ **Opening search.** What a result opens: a course, a line in a course, or "not in a course yet". The user's case, the Fantasy Caro-Kann (3.f3), is in no course (below the share cut for every coach) and Lichess names it "Caro-Kann Defense: Maróczy Variation", so search needs common aliases and ties in with "more openings" (trees grow, memory: openings design).
+- ⬜ **More openings and more puzzles.** Which openings next (14 courses now); puzzles: bigger band files cost download size on a static site, so more of which themes or ratings?
+- ⬜ **Endgame training.** A new pillar: which endgames (king and pawn, basic mates, rook endings), from where (Lichess puzzles tagged endgame, or built positions played out against Stockfish), and how the coach teaches them. A phase of its own.
+- ⬜ **Board vision trainer.** Name the square / find the square, timed or not, from both sides. Small and self-contained; where it sits (Puzzles tab?) and whether it fits the improvement loop.
+- ⬜ **Bug: game chat on screen after a drill.** Not reproduced (a Vienna drill to its end, Back to course, Play: all fine at 800×600). Needs the user's steps: which screen, phone or desktop, Drill from the tab or a course.
+
 ## Phase 7: Higher levels
 - ⬜ 7.1 Levels 4–6 content and patterns, with input from stronger players.

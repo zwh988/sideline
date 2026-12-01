@@ -17,6 +17,8 @@ export const openingCardId = (course: string, key: string): string => `opening:$
 export const MIN_SHARE = 0.02;
 /** How much a due card below a reply adds to its weight, per card, relative to a reply with none. */
 export const DUE_BOOST = 20;
+/** A reply the last run took keeps this much of its weight, so runs vary even when nothing is due. */
+export const RECENT_FACTOR = 0.15;
 
 export interface DrillCounts {
   /** Learned player moves reachable below (and at) the node: a drill only follows learned moves. */
@@ -69,9 +71,11 @@ function pick<T extends { weight: number }>(rows: T[], rand: number): T | undefi
 
 /**
  * One drill run: the nodes from the first move to where it stops (the end of the branch, or before the first
- * player move not learned yet). `rand` is called once per choice of reply.
+ * player move not learned yet). `rand` is called once per choice of reply. Replies on `recent` (the last run's
+ * path) are weighted down by `RECENT_FACTOR` when another reply has learned moves below it.
  */
-export function drillPath(tree: CourseTree, tier: number, known: (key: string) => boolean, due: (key: string) => boolean, rand: () => number = Math.random): CourseNode[] {
+export function drillPath(tree: CourseTree, tier: number, known: (key: string) => boolean, due: (key: string) => boolean, rand: () => number = Math.random, recent?: readonly CourseNode[]): CourseNode[] {
+  const last = new Set(recent ?? []);
   const path: CourseNode[] = [];
   let node = tree.nodes[0];
   for (;;) {
@@ -83,7 +87,11 @@ export function drillPath(tree: CourseTree, tier: number, known: (key: string) =
     else if (kids[0].who === 'player') {
       next = kids[0];
       if (!known(pathKey(tree, next))) break;
-    } else next = pick(replyWeights(tree, node, tier, known, due), rand())?.node;
+    } else {
+      const rows = replyWeights(tree, node, tier, known, due);
+      if (rows.some((r) => r.weight > 0 && !last.has(r.node))) for (const r of rows) if (last.has(r.node)) r.weight *= RECENT_FACTOR;
+      next = pick(rows, rand())?.node;
+    }
     if (!next) break;
     path.push(next);
     node = next;

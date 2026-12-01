@@ -56,6 +56,22 @@ describe('reply weighting', () => {
     expect(hits / 400).toBeGreaterThan(3 * (shareAt(rare.node, tier) ?? 0));
   });
 
+  it('a run rarely repeats the line of the run before it', () => {
+    let seed = 7;
+    const rand = () => ((seed = (seed * 16807) % 2147483647) / 2147483647);
+    let same = 0;
+    let sameRecent = 0;
+    let prev = drillPath(vienna, tier, isKnown, never, rand);
+    for (let i = 0; i < 300; i++) {
+      const plain = drillPath(vienna, tier, isKnown, never, rand);
+      if (plain.at(-1) === prev.at(-1)) same++;
+      const varied = drillPath(vienna, tier, isKnown, never, rand, prev);
+      if (varied.at(-1) === prev.at(-1)) sameRecent++;
+      prev = varied;
+    }
+    expect(sameRecent).toBeLessThan(same / 2);
+  });
+
   it('a reply with no learned move below it is not chosen while another has one', () => {
     const rows = replyWeights(vienna, branch, tier, isKnown, never);
     const keep = rows[0].node;
