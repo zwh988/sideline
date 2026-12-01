@@ -255,6 +255,12 @@ export function introWords(tree: CourseTree, tier: number): string {
   // The first position after the defining moves where they choose: the shares there.
   let node = tree.nodes[0];
   for (let i = 0; i < tree.defining.length; i++) node = tree.nodes[node.children.find((id) => tree.nodes[id].defining) ?? node.children[0]];
+  // Rule 2, honest narration: a gambit the engine rates as worse for you is said to be so, from the start.
+  let honest = '';
+  if (tree.role === 'play' && node.eval <= -DUBIOUS_CP && node.eval > -90000) {
+    honest = ` With their best replies the engine rates it about ${(-node.eval / 100).toFixed(1)} pawns in their favour.`;
+    if (tree.nodes.some((n) => n.trap && n.tier <= tier)) honest += ' Its point is the common replies that go wrong for them, and this course shows how to punish them.';
+  }
   let at = node;
   while (at && repliesAt(tree, at, tier).length === 0) {
     const next = childrenAt(tree, at, tier)[0];
@@ -262,9 +268,12 @@ export function introWords(tree: CourseTree, tier: number): string {
     at = next;
   }
   const replies = repliesAt(tree, at, tier).filter((r) => !r.node.trap);
-  if (!replies.length) return head;
-  return `${head} At this level, ${replyList(tree, replies)}.`;
+  if (!replies.length) return head + honest;
+  return `${head}${honest} At this level, ${replyList(tree, replies)}.`;
 }
+
+/** From this far behind (centipawns, the player's side) after the defining moves, the intro says the engine's view. */
+export const DUBIOUS_CP = 100;
 
 /**
  * How the engine's line goes on after the course move (stored after the reply), as a deeper coach shows it:

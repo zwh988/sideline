@@ -53,7 +53,9 @@ describe.skipIf(!file('index'))('opening course files', () => {
       });
 
       it('no player move is a mistake (Stockfish at build time)', () => {
-        for (const n of tree.nodes) if (n.who === 'player') expect(n.loss, `${n.id} ${n.san}`).toBeLessThan(MAX_PLAYER_LOSS_CP);
+        // A dubious gambit's own defining moves are the exception (its intro says what they cost).
+        const dubious = COURSES.find((c) => c.id === tree.id)?.dubious;
+        for (const n of tree.nodes) if (n.who === 'player' && !(dubious && n.defining)) expect(n.loss, `${n.id} ${n.san}`).toBeLessThan(MAX_PLAYER_LOSS_CP);
       });
 
       it('replies carry their shares and sources; traps have a stored punishment', () => {

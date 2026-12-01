@@ -21,6 +21,11 @@ export interface CourseDef {
   moves?: Record<string, string>;
   /** System moves (SAN) the player prefers, in this order, when they are near the best move. */
   prefer?: string[];
+  /**
+   * A gambit the engine rates as a mistake (the Stafford): its defining moves skip the build's loss check. The
+   * course intro says the engine's verdict (rule 2); every move after them is still checked.
+   */
+  dubious?: true;
 }
 
 export const COURSES: CourseDef[] = [
@@ -67,4 +72,43 @@ export const COURSES: CourseDef[] = [
   { id: 'queens-gambit-black', opening: "Queen's Gambit Declined", side: 'b', role: 'meet', defining: ['d4', 'd5', 'c4', 'e6'] },
   { id: 'scandinavian-black', opening: 'Scandinavian Defence', side: 'b', role: 'play', defining: ['e4', 'd5'] },
   { id: 'scandinavian-white', opening: 'Scandinavian Defence', side: 'w', role: 'meet', defining: ['e4', 'd5'] },
+  // Batch 1 of Dec 1 (the user's picks, PLAN). Defences start at the player's first move, so the
+  // opponent's systems are branches of the course (the King's Indian covers the London).
+  {
+    id: 'stafford-black',
+    opening: 'Stafford Gambit',
+    side: 'b',
+    role: 'play',
+    defining: ['e4', 'e5', 'Nf3', 'Nf6', 'Nxe5', 'Nc6'],
+    dubious: true,
+    moves: { 'e4 e5 Nf3 Nf6 Nxe5 Nc6 Nxc6': 'dxc6' },
+  },
+  { id: 'ponziani-white', opening: 'Ponziani Opening', side: 'w', role: 'play', defining: ['e4', 'e5', 'Nf3', 'Nc6', 'c3'] },
+  {
+    id: 'accelerated-dragon-black',
+    opening: 'Sicilian Defence: Accelerated Dragon',
+    side: 'b',
+    role: 'play',
+    defining: ['e4', 'c5'],
+    moves: { 'e4 c5 Nf3': 'Nc6', 'e4 c5 Nf3 Nc6 d4': 'cxd4', 'e4 c5 Nf3 Nc6 d4 cxd4 Nxd4': 'g6' },
+    prefer: ['g6', 'Bg7', 'Nc6', 'Nf6', 'O-O'],
+  },
+  {
+    id: 'albin-black',
+    opening: 'Albin Countergambit',
+    side: 'b',
+    role: 'play',
+    defining: ['d4', 'd5', 'c4', 'e5'],
+    moves: { 'd4 d5 c4 e5 dxe5': 'd4' },
+  },
+  {
+    id: 'kings-indian-black',
+    opening: "King's Indian Defence",
+    side: 'b',
+    role: 'play',
+    defining: ['d4', 'Nf6'],
+    // g6 where the engine's top lines leave it out (it picked 2…e6 or 2…d5 there).
+    moves: { 'd4 Nf6 Nf3': 'g6', 'd4 Nf6 Nc3': 'g6', 'd4 Nf6 e3': 'g6' },
+    prefer: ['g6', 'Bg7', 'O-O', 'd6'],
+  },
 ];

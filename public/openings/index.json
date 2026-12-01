@@ -456,6 +456,172 @@
     "m"
    ],
    "bytes": 96769
+  },
+  {
+   "id": "stafford-black",
+   "opening": "Stafford Gambit",
+   "side": "b",
+   "role": "play",
+   "defining": [
+    "e4",
+    "e5",
+    "Nf3",
+    "Nf6",
+    "Nxe5",
+    "Nc6"
+   ],
+   "startFen": "r1bqkb1r/pppp1ppp/2n2n2/4N3/4P3/8/PPPP1PPP/RNBQKB1R w KQkq - 1 4",
+   "nodes": [
+    33,
+    43,
+    53,
+    105,
+    175,
+    243
+   ],
+   "playerNodes": [
+    13,
+    18,
+    23,
+    49,
+    84,
+    118
+   ],
+   "sources": [
+    "e",
+    "m"
+   ],
+   "bytes": 105649
+  },
+  {
+   "id": "ponziani-white",
+   "opening": "Ponziani Opening",
+   "side": "w",
+   "role": "play",
+   "defining": [
+    "e4",
+    "e5",
+    "Nf3",
+    "Nc6",
+    "c3"
+   ],
+   "startFen": "r1bqkbnr/pppp1ppp/2n5/4p3/4P3/2P2N2/PP1P1PPP/RNBQKB1R b KQkq - 0 3",
+   "nodes": [
+    42,
+    62,
+    94,
+    114,
+    178,
+    248
+   ],
+   "playerNodes": [
+    18,
+    28,
+    44,
+    54,
+    86,
+    121
+   ],
+   "sources": [
+    "e",
+    "m"
+   ],
+   "bytes": 101564
+  },
+  {
+   "id": "accelerated-dragon-black",
+   "opening": "Sicilian Defence: Accelerated Dragon",
+   "side": "b",
+   "role": "play",
+   "defining": [
+    "e4",
+    "c5"
+   ],
+   "startFen": "rnbqkbnr/pp1ppppp/8/2p5/4P3/8/PPPP1PPP/RNBQKBNR w KQkq - 0 2",
+   "nodes": [
+    31,
+    33,
+    47,
+    61,
+    99,
+    161
+   ],
+   "playerNodes": [
+    14,
+    15,
+    22,
+    29,
+    48,
+    79
+   ],
+   "sources": [
+    "e"
+   ],
+   "bytes": 63048
+  },
+  {
+   "id": "albin-black",
+   "opening": "Albin Countergambit",
+   "side": "b",
+   "role": "play",
+   "defining": [
+    "d4",
+    "d5",
+    "c4",
+    "e5"
+   ],
+   "startFen": "rnbqkbnr/ppp2ppp/8/3pp3/2PP4/8/PP2PPPP/RNBQKBNR w KQkq - 0 3",
+   "nodes": [
+    43,
+    63,
+    89,
+    119,
+    167,
+    209
+   ],
+   "playerNodes": [
+    19,
+    29,
+    42,
+    57,
+    81,
+    102
+   ],
+   "sources": [
+    "e"
+   ],
+   "bytes": 85187
+  },
+  {
+   "id": "kings-indian-black",
+   "opening": "King's Indian Defence",
+   "side": "b",
+   "role": "play",
+   "defining": [
+    "d4",
+    "Nf6"
+   ],
+   "startFen": "rnbqkb1r/pppppppp/5n2/8/3P4/8/PPP1PPPP/RNBQKBNR w KQkq - 1 2",
+   "nodes": [
+    19,
+    23,
+    39,
+    55,
+    79,
+    117
+   ],
+   "playerNodes": [
+    8,
+    10,
+    18,
+    26,
+    38,
+    57
+   ],
+   "sources": [
+    "e"
+   ],
+   "bytes": 42151
   }
  ]
 }

@@ -99,6 +99,10 @@ describe('the coach’s words', () => {
     expect(t1).toContain('The Vienna Game: 1.e4 e5 2.Nc3. You play it as White.');
     expect(t1).toMatch(/2…Nf6 \(35%\)/);
     expect(introWords(caro, 1)).toMatch(/^The Caro-Kann Defence: 1\.e4 c6\. You play it as Black\. At this level, the most common reply is 2\.(Nf3|d4)/);
+    // A dubious gambit says the engine's verdict (rule 2), and why it is still played; a sound opening doesn't.
+    const stafford = introWords(load('stafford-black'), 1);
+    expect(stafford).toMatch(/the engine rates it about \d\.\d pawns in their favour\. Its point is the common replies that go wrong for them/);
+    expect(introWords(vienna, 1)).not.toContain('in their favour');
   });
 
   it('gives the shares at a branch, and a trap its own beat', () => {

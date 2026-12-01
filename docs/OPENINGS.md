@@ -1369,3 +1369,515 @@ Player moves taught per tier 1–6: 6 / 10 / 26 / 41 / 73 / 118
 - e4 d5 exd5 c6 dxc6 e5 **cxb7** (tier 6) 1.83, gives 0
 - e4 d5 exd5 c6 dxc6 e5 cxb7 Bxb7 **Nc3** (tier 6) 1.73, gives 9
 - e4 d5 exd5 c6 dxc6 e6 **cxb7** (tier 6) 3.15, gives 0 ⚠
+
+## Stafford Gambit, as Black (stafford-black)
+
+Main line: e4 e5 Nf3 Nf6 Nxe5 Nc6 Nxc6 dxc6 d3 Bc5 Be2 Ng4 Bxg4 Qh4 g3 Qxg4 Qxg4 Bxg4 O-O Bh3 Re1 O-O-O
+
+Player moves taught per tier 1–6: 13 / 18 / 23 / 49 / 84 / 118
+
+- e4 e5 Nf3 Nf6 Nxe5 Nc6 Nxc6 **dxc6** (tier 1) -2.17, gives 39
+- e4 e5 Nf3 Nf6 Nxe5 Nc6 Nxc6 dxc6 Nc3 **Bc5** (tier 1) -1.77, gives 2
+- e4 e5 Nf3 Nf6 Nxe5 Nc6 Nxc6 dxc6 Nc3 Bc5 Bc4 **Ng4** (tier 1) 1.35, gives 0 ⚠
+- e4 e5 Nf3 Nf6 Nxe5 Nc6 Nxc6 dxc6 Nc3 Bc5 d3 **Ng4** (tier 1) 1.01, gives 0 ⚠
+- e4 e5 Nf3 Nf6 Nxe5 Nc6 Nxc6 dxc6 Nc3 Bc5 e5 **Ng4** (tier 1) 2.12, gives 0 ⚠
+- e4 e5 Nf3 Nf6 Nxe5 Nc6 Nxc6 dxc6 Nc3 Bc5 h3 **Qd4** (tier 3) -2.14, gives 8
+- e4 e5 Nf3 Nf6 Nxe5 Nc6 Nxc6 dxc6 Nc3 Bc5 h3 Qd4 d3 **Qxf2#** (tier 3) 1000.00, gives 0 ⚠
+- e4 e5 Nf3 Nf6 Nxe5 Nc6 Nxc6 dxc6 Nc3 Bc5 h3 Qd4 Qf3 **Be6** (tier 4) -1.95, gives 8
+- e4 e5 Nf3 Nf6 Nxe5 Nc6 Nxc6 dxc6 Nc3 Bc5 h3 Qd4 Qf3 Be6 d3 **O-O-O** (tier 4) -2.15, gives 0
+- e4 e5 Nf3 Nf6 Nxe5 Nc6 Nxc6 dxc6 Nc3 Bc5 h3 Qd4 Qf3 Be6 d3 O-O-O Bg5 **Qb4** (tier 4) -0.03, gives 0 ⚠
+- e4 e5 Nf3 Nf6 Nxe5 Nc6 Nxc6 dxc6 Nc3 Bc5 h3 Qd4 Qf3 Be6 d3 O-O-O Be3 **Qb4** (tier 5) -1.99, gives 0
+- e4 e5 Nf3 Nf6 Nxe5 Nc6 Nxc6 dxc6 Nc3 Bc5 h3 Qd4 Qf3 Be6 d3 O-O-O Be3 Qb4 Bxc5 **Qxb2** (tier 5) 1.62, gives 0 ⚠
+- e4 e5 Nf3 Nf6 Nxe5 Nc6 Nxc6 dxc6 Nc3 Bc5 h3 Qd4 Qf3 Be6 Ne2 **Qxe4** (tier 4) 0.11, gives 0 ⚠
+- e4 e5 Nf3 Nf6 Nxe5 Nc6 Nxc6 dxc6 Nc3 Bc5 h3 Qd4 Qe2 **Bb4** (tier 4) -1.32, gives 0
+- e4 e5 Nf3 Nf6 Nxe5 Nc6 Nxc6 dxc6 Nc3 Bc5 h3 Qd4 Qe2 Bb4 d3 **Bxc3+** (tier 4) 6.31, gives 0 ⚠
+- e4 e5 Nf3 Nf6 Nxe5 Nc6 Nxc6 dxc6 Nc3 Bc5 h3 Qd4 Qe2 Bb4 a3 **Bxc3** (tier 6) -0.61, gives 0
+- e4 e5 Nf3 Nf6 Nxe5 Nc6 Nxc6 dxc6 Nc3 Bc5 d4 **Bxd4** (tier 4) -0.08, gives 0
+- e4 e5 Nf3 Nf6 Nxe5 Nc6 Nxc6 dxc6 Nc3 Bc5 d4 Bxd4 Bc4 **Ng4** (tier 4) 1.72, gives 0 ⚠
+- e4 e5 Nf3 Nf6 Nxe5 Nc6 Nxc6 dxc6 Nc3 Bc5 d4 Bxd4 Ne2 **Bxf2+** (tier 4) 9.86, gives 0 ⚠
+- e4 e5 Nf3 Nf6 Nxe5 Nc6 Nxc6 dxc6 Nc3 Bc5 d4 Bxd4 Qxd4 **Qxd4** (tier 4) 7.05, gives 0 ⚠
+- e4 e5 Nf3 Nf6 Nxe5 Nc6 Nxc6 dxc6 Nc3 Bc5 d4 Bxd4 e5 **Ng4** (tier 4) 4.96, gives 0 ⚠
+- e4 e5 Nf3 Nf6 Nxe5 Nc6 Nxc6 dxc6 Nc3 Bc5 d4 Bxd4 Bd2 **Ng4** (tier 4) 4.40, gives 0 ⚠
+- e4 e5 Nf3 Nf6 Nxe5 Nc6 Nxc6 dxc6 Nc3 Bc5 d4 Bxd4 Bd3 **Ng4** (tier 4) 3.48, gives 0 ⚠
+- e4 e5 Nf3 Nf6 Nxe5 Nc6 Nxc6 dxc6 Nc3 Bc5 Be2 **Qd4** (tier 5) -0.21, gives 0
+- e4 e5 Nf3 Nf6 Nxe5 Nc6 Nxc6 dxc6 Nc3 Bc5 Be2 Qd4 O-O **Nxe4** (tier 5) -0.28, gives 0
+- e4 e5 Nf3 Nf6 Nxe5 Nc6 Nxc6 dxc6 Nc3 Bc5 Be2 Qd4 O-O Nxe4 Nxe4 **Qxe4** (tier 5) -0.04, gives 0
+- e4 e5 Nf3 Nf6 Nxe5 Nc6 Nxc6 dxc6 Nc3 Bc5 Be2 Qd4 O-O Nxe4 Nxe4 Qxe4 Bf3 **Qh4** (tier 6) -0.07, gives 0
+- e4 e5 Nf3 Nf6 Nxe5 Nc6 Nxc6 dxc6 Nc3 Bc5 Be2 Qd4 O-O Nxe4 Nxe4 Qxe4 Re1 **O-O** (tier 6) -0.01, gives 0
+- e4 e5 Nf3 Nf6 Nxe5 Nc6 Nxc6 dxc6 e5 **Nd5** (tier 1) -0.97, gives 0
+- e4 e5 Nf3 Nf6 Nxe5 Nc6 Nxc6 dxc6 e5 Nd5 Bc4 **Qh4** (tier 1) -0.58, gives 0
+- e4 e5 Nf3 Nf6 Nxe5 Nc6 Nxc6 dxc6 e5 Nd5 Bc4 Qh4 g3 **Qe4+** (tier 2) 8.12, gives 0 ⚠
+- e4 e5 Nf3 Nf6 Nxe5 Nc6 Nxc6 dxc6 e5 Nd5 Bc4 Qh4 O-O **Qxc4** (tier 2) 6.15, gives 0 ⚠
+- e4 e5 Nf3 Nf6 Nxe5 Nc6 Nxc6 dxc6 e5 Nd5 Bc4 Qh4 Qf3 **Qxc4** (tier 2) 7.74, gives 0 ⚠
+- e4 e5 Nf3 Nf6 Nxe5 Nc6 Nxc6 dxc6 e5 Nd5 Bc4 Qh4 Bb3 **Bg4** (tier 5) 8.17, gives 0 ⚠
+- e4 e5 Nf3 Nf6 Nxe5 Nc6 Nxc6 dxc6 e5 Nd5 d4 **Bf5** (tier 3) -1.02, gives 22
+- e4 e5 Nf3 Nf6 Nxe5 Nc6 Nxc6 dxc6 e5 Nd5 d4 Bf5 Nc3 **Nb4** (tier 3) 2.04, gives 0 ⚠
+- e4 e5 Nf3 Nf6 Nxe5 Nc6 Nxc6 dxc6 e5 Nd5 d4 Bf5 Bd3 **Bxd3** (tier 5) -0.18, gives 0
+- e4 e5 Nf3 Nf6 Nxe5 Nc6 Nxc6 dxc6 e5 Nd5 d4 Bf5 Bd3 Bxd3 Qxd3 **Nb4** (tier 5) -0.14, gives 0
+- e4 e5 Nf3 Nf6 Nxe5 Nc6 Nxc6 dxc6 e5 Nd5 d4 Bf5 Bd3 Bxd3 Qxd3 Nb4 Qc3 **Qxd4** (tier 5) 2.37, gives 0 ⚠
+- e4 e5 Nf3 Nf6 Nxe5 Nc6 Nxc6 dxc6 e5 Nd5 d4 Bf5 Bc4 **Nb4** (tier 5) -0.90, gives 0
+- e4 e5 Nf3 Nf6 Nxe5 Nc6 Nxc6 dxc6 e5 Nd5 d4 Bf5 Bc4 Nb4 Bd3 **Nxd3+** (tier 5) 3.46, gives 0 ⚠
+- e4 e5 Nf3 Nf6 Nxe5 Nc6 Nxc6 dxc6 e5 Nd5 d4 Bf5 Bc4 Nb4 Qf3 **Nxc2+** (tier 5) 6.93, gives 0 ⚠
+- e4 e5 Nf3 Nf6 Nxe5 Nc6 Nxc6 dxc6 e5 Nd5 d4 Bf5 Bc4 Nb4 c3 **Nc2+** (tier 5) 4.55, gives 0 ⚠
+- e4 e5 Nf3 Nf6 Nxe5 Nc6 Nxc6 dxc6 e5 Nd5 d4 Bf5 c4 **Nb4** (tier 6) 0.77, gives 0
+- e4 e5 Nf3 Nf6 Nxe5 Nc6 Nxc6 dxc6 e5 Nd5 d4 Bf5 c4 Nb4 Na3 **f6** (tier 6) 0.80, gives 0
+- e4 e5 Nf3 Nf6 Nxe5 Nc6 Nxc6 dxc6 e5 Nd5 d4 Bf5 c4 Nb4 Na3 f6 f4 **fxe5** (tier 6) 3.97, gives 0 ⚠
+- e4 e5 Nf3 Nf6 Nxe5 Nc6 Nxc6 dxc6 e5 Nd5 d4 Bf5 c4 Nb4 Na3 f6 Bd2 **Qxd4** (tier 6) 5.44, gives 0 ⚠
+- e4 e5 Nf3 Nf6 Nxe5 Nc6 Nxc6 dxc6 e5 Nd5 d4 Bf5 c4 Nb4 a3 **Nc2+** (tier 6) 7.87, gives 0 ⚠
+- e4 e5 Nf3 Nf6 Nxe5 Nc6 Nxc6 dxc6 e5 Nd5 c4 **Nb4** (tier 5) 0.85, gives 0
+- e4 e5 Nf3 Nf6 Nxe5 Nc6 Nxc6 dxc6 e5 Nd5 c4 Nb4 Qb3 **Bf5** (tier 5) 2.97, gives 0 ⚠
+- e4 e5 Nf3 Nf6 Nxe5 Nc6 Nxc6 dxc6 d3 **Bc5** (tier 1) -2.05, gives 14
+- e4 e5 Nf3 Nf6 Nxe5 Nc6 Nxc6 dxc6 d3 Bc5 Bg5 **Nxe4** (tier 1) 5.29, gives 0 ⚠
+- e4 e5 Nf3 Nf6 Nxe5 Nc6 Nxc6 dxc6 d3 Bc5 Nc3 **Ng4** (tier 1) 0.81, gives 0 ⚠
+- e4 e5 Nf3 Nf6 Nxe5 Nc6 Nxc6 dxc6 d3 Bc5 d4 **Bxd4** (tier 1) 2.10, gives 0 ⚠
+- e4 e5 Nf3 Nf6 Nxe5 Nc6 Nxc6 dxc6 d3 Bc5 Be2 **Ng4** (tier 3) -2.15, gives 0
+- e4 e5 Nf3 Nf6 Nxe5 Nc6 Nxc6 dxc6 d3 Bc5 Be2 Ng4 Bxg4 **Qh4** (tier 4) -1.98, gives 0
+- e4 e5 Nf3 Nf6 Nxe5 Nc6 Nxc6 dxc6 d3 Bc5 Be2 Ng4 Bxg4 Qh4 Bxc8 **Qxf2#** (tier 4) 1000.00, gives 0 ⚠
+- e4 e5 Nf3 Nf6 Nxe5 Nc6 Nxc6 dxc6 d3 Bc5 Be2 Ng4 Bxg4 Qh4 g3 **Qxg4** (tier 5) -1.77, gives 0
+- e4 e5 Nf3 Nf6 Nxe5 Nc6 Nxc6 dxc6 d3 Bc5 Be2 Ng4 Bxg4 Qh4 g3 Qxg4 Qxg4 **Bxg4** (tier 5) -1.71, gives 0
+- e4 e5 Nf3 Nf6 Nxe5 Nc6 Nxc6 dxc6 d3 Bc5 Be2 Ng4 Bxg4 Qh4 g3 Qxg4 Qxg4 Bxg4 O-O **Bh3** (tier 5) -1.45, gives 0
+- e4 e5 Nf3 Nf6 Nxe5 Nc6 Nxc6 dxc6 d3 Bc5 Be2 Ng4 Bxg4 Qh4 g3 Qxg4 Qxg4 Bxg4 O-O Bh3 Re1 **O-O-O** (tier 6) -1.36, gives 12
+- e4 e5 Nf3 Nf6 Nxe5 Nc6 Nxc6 dxc6 d3 Bc5 Be2 Ng4 Bxg4 Qh4 g3 Qxg4 Qxg4 Bxg4 Be3 **Bxe3** (tier 6) -1.64, gives 0
+- e4 e5 Nf3 Nf6 Nxe5 Nc6 Nxc6 dxc6 d3 Bc5 Be2 Ng4 Bxg4 Qh4 g3 Qxg4 Qxg4 Bxg4 Be3 Bxe3 fxe3 **Bh3** (tier 6) -1.49, gives 0
+- e4 e5 Nf3 Nf6 Nxe5 Nc6 Nxc6 dxc6 d3 Bc5 Be2 Ng4 Bxg4 Qh4 O-O **Bxg4** (tier 5) -1.41, gives 0
+- e4 e5 Nf3 Nf6 Nxe5 Nc6 Nxc6 dxc6 d3 Bc5 Be2 Ng4 Bxg4 Qh4 O-O Bxg4 Qe1 **O-O-O** (tier 5) -1.49, gives 4
+- e4 e5 Nf3 Nf6 Nxe5 Nc6 Nxc6 dxc6 d3 Bc5 Be2 Ng4 Bxg4 Qh4 O-O Bxg4 Qe1 O-O-O Be3 **Bd6** (tier 5) -1.41, gives 0
+- e4 e5 Nf3 Nf6 Nxe5 Nc6 Nxc6 dxc6 d3 Bc5 Be2 Ng4 Bxg4 Qh4 O-O Bxg4 Qe1 O-O-O Be3 Bd6 f4 **Qxe1** (tier 6) -1.46, gives 0
+- e4 e5 Nf3 Nf6 Nxe5 Nc6 Nxc6 dxc6 d3 Bc5 Be2 Ng4 Bxg4 Qh4 O-O Bxg4 Qe1 O-O-O c3 **Rxd3** (tier 5) 4.31, gives 0 ⚠
+- e4 e5 Nf3 Nf6 Nxe5 Nc6 Nxc6 dxc6 d3 Bc5 Be2 Ng4 Bxg4 Qh4 O-O Bxg4 g3 **Qh3** (tier 5) 7.65, gives 0 ⚠
+- e4 e5 Nf3 Nf6 Nxe5 Nc6 Nxc6 dxc6 d3 Bc5 Be2 Ng4 Bxg4 Qh4 O-O Bxg4 Qd2 **Bd6** (tier 6) -1.16, gives 0
+- e4 e5 Nf3 Nf6 Nxe5 Nc6 Nxc6 dxc6 d3 Bc5 Be2 Ng4 Bxg4 Qh4 O-O Bxg4 Qd2 Bd6 e5 **Bxe5** (tier 6) 2.02, gives 0 ⚠
+- e4 e5 Nf3 Nf6 Nxe5 Nc6 Nxc6 dxc6 d3 Bc5 Be2 Ng4 Bxg4 Qh4 d4 **Bxg4** (tier 5) -0.12, gives 0
+- e4 e5 Nf3 Nf6 Nxe5 Nc6 Nxc6 dxc6 d3 Bc5 Be2 Ng4 Bxg4 Qh4 d4 Bxg4 g3 **Qh5** (tier 5) 4.54, gives 0 ⚠
+- e4 e5 Nf3 Nf6 Nxe5 Nc6 Nxc6 dxc6 d3 Bc5 Be2 Ng4 Bxg4 Qh4 d4 Bxg4 Qd3 **O-O-O** (tier 6) -0.15, gives 0
+- e4 e5 Nf3 Nf6 Nxe5 Nc6 Nxc6 dxc6 d3 Bc5 Be2 Ng4 Bxg4 Qh4 d4 Bxg4 Qd3 O-O-O c3 **Rhe8** (tier 6) -0.67, gives 23
+- e4 e5 Nf3 Nf6 Nxe5 Nc6 Nxc6 dxc6 d3 Bc5 Be2 Ng4 Bxg4 Qh4 d4 Bxg4 Qd3 O-O-O c3 Rhe8 g3 **Qh5** (tier 6) 3.06, gives 0 ⚠
+- e4 e5 Nf3 Nf6 Nxe5 Nc6 Nxc6 dxc6 d3 Bc5 Be2 Ng4 Bxg4 Qh4 d4 Bxg4 Qd3 O-O-O O-O **Bxd4** (tier 6) 1.73, gives 0 ⚠
+- e4 e5 Nf3 Nf6 Nxe5 Nc6 Nxc6 dxc6 d3 Bc5 Be2 Ng4 Bxg4 Qh4 Qf3 **Bxg4** (tier 5) -2.33, gives 23
+- e4 e5 Nf3 Nf6 Nxe5 Nc6 Nxc6 dxc6 d3 Bc5 Be2 Ng4 Bxg4 Qh4 Qf3 Bxg4 Qg3 **Qxg3** (tier 5) -2.40, gives 0
+- e4 e5 Nf3 Nf6 Nxe5 Nc6 Nxc6 dxc6 d3 Bc5 Be2 Ng4 Bxg4 Qh4 Qf3 Bxg4 Qg3 Qxg3 hxg3 **h5** (tier 5) -1.96, gives 0
+- e4 e5 Nf3 Nf6 Nxe5 Nc6 Nxc6 dxc6 d3 Bc5 Be2 Ng4 O-O **h5** (tier 5) -0.57, gives 0
+- e4 e5 Nf3 Nf6 Nxe5 Nc6 Nxc6 dxc6 d3 Bc5 Be2 Ng4 O-O h5 Nd2 **Qh4** (tier 5) 2.47, gives 0 ⚠
+- e4 e5 Nf3 Nf6 Nxe5 Nc6 Nxc6 dxc6 d3 Bc5 Be2 Ng4 O-O h5 h3 **Qd6** (tier 6) -0.24, gives 0
+- e4 e5 Nf3 Nf6 Nxe5 Nc6 Nxc6 dxc6 d3 Bc5 Be2 Ng4 O-O h5 h3 Qd6 Bxg4 **hxg4** (tier 6) 4.22, gives 0 ⚠
+- e4 e5 Nf3 Nf6 Nxe5 Nc6 Nxc6 dxc6 d3 Bc5 Be2 Ng4 O-O h5 h3 Qd6 hxg4 **hxg4** (tier 6) 999.96, gives 0 ⚠
+- e4 e5 Nf3 Nf6 Nxe5 Nc6 Nxc6 dxc6 d3 Bc5 Be2 Ng4 O-O h5 h3 Qd6 g3 **Qxg3+** (tier 6) 999.99, gives 0 ⚠
+- e4 e5 Nf3 Nf6 Nxe5 Nc6 Nxc6 dxc6 d3 Bc5 Be2 Ng4 O-O h5 h3 Qd6 c3 **Qh2#** (tier 6) 1000.00, gives 0 ⚠
+- e4 e5 Nf3 Nf6 Nxe5 Nc6 Nxc6 dxc6 d3 Bc5 Be2 Ng4 O-O h5 h3 Qd6 Nc3 **Qh2#** (tier 6) 1000.00, gives 0 ⚠
+- e4 e5 Nf3 Nf6 Nxe5 Nc6 Nxc6 dxc6 d3 Bc5 Be2 Ng4 O-O h5 h3 Qd6 Nd2 **Qh2#** (tier 6) 1000.00, gives 0 ⚠
+- e4 e5 Nf3 Nf6 Nxe5 Nc6 Nxc6 dxc6 d3 Bc5 Be2 Ng4 O-O h5 c3 **Qd6** (tier 6) -0.01, gives 0
+- e4 e5 Nf3 Nf6 Nxe5 Nc6 Nxc6 dxc6 d3 Bc5 Be2 Ng4 O-O h5 c3 Qd6 d4 **Qxh2#** (tier 6) 1000.00, gives 0 ⚠
+- e4 e5 Nf3 Nf6 Nxe5 Nc6 Nxc6 dxc6 d3 Bc5 h3 **Be6** (tier 4) -2.00, gives 13
+- e4 e5 Nf3 Nf6 Nxe5 Nc6 Nxc6 dxc6 d3 Bc5 h3 Be6 Bg5 **Bxf2+** (tier 4) 2.33, gives 0 ⚠
+- e4 e5 Nf3 Nf6 Nxe5 Nc6 Nxc6 dxc6 d3 Bc5 h3 Be6 c3 **Nxe4** (tier 4) 0.47, gives 0 ⚠
+- e4 e5 Nf3 Nf6 Nxe5 Nc6 Nxc6 dxc6 d3 Bc5 h3 Be6 a3 **Nxe4** (tier 4) 4.07, gives 0 ⚠
+- e4 e5 Nf3 Nf6 Nxe5 Nc6 Nxc6 dxc6 d3 Bc5 h3 Be6 Be2 **Qe7** (tier 5) -1.90, gives 0
+- e4 e5 Nf3 Nf6 Nxe5 Nc6 Nxc6 dxc6 d3 Bc5 h3 Be6 Nc3 **Qd7** (tier 5) -1.93, gives 2
+- e4 e5 Nf3 Nf6 Nxe5 Nc6 Nxc6 dxc6 d3 Bc5 Be3 **Bxe3** (tier 4) -0.61, gives 0
+- e4 e5 Nf3 Nf6 Nxe5 Nc6 Nxc6 dxc6 d3 Bc5 Be3 Bxe3 fxe3 **Ng4** (tier 4) -1.11, gives 30
+- e4 e5 Nf3 Nf6 Nxe5 Nc6 Nxc6 dxc6 d3 Bc5 Be3 Bxe3 fxe3 Ng4 Be2 **Nxe3** (tier 4) 2.36, gives 0 ⚠
+- e4 e5 Nf3 Nf6 Nxe5 Nc6 Nxc6 dxc6 d3 Bc5 Be3 Bxe3 fxe3 Ng4 Qf3 **O-O** (tier 5) -1.15, gives 30
+- e4 e5 Nf3 Nf6 Nxe5 Nc6 Nxc6 dxc6 d3 Bc5 Be3 Bxe3 fxe3 Ng4 Qf3 O-O h3 **Ne5** (tier 6) -1.19, gives 0
+- e4 e5 Nf3 Nf6 Nxe5 Nc6 Nxc6 dxc6 d3 Bc5 Be3 Bxe3 fxe3 Ng4 Qf3 O-O Be2 **Qh4+** (tier 6) -0.44, gives 0
+- e4 e5 Nf3 Nf6 Nxe5 Nc6 Nxc6 dxc6 Bc4 **Nxe4** (tier 1) -0.14, gives 0 ⚠
+- e4 e5 Nf3 Nf6 Nxe5 Nc6 Nxc6 dxc6 d4 **Nxe4** (tier 1) 0.03, gives 0 ⚠
+- e4 e5 Nf3 Nf6 Nxe5 Nc6 d4 **Qe7** (tier 2) -0.99, gives 0
+- e4 e5 Nf3 Nf6 Nxe5 Nc6 d4 Qe7 d5 **Nxe5** (tier 2) 4.35, gives 0 ⚠
+- e4 e5 Nf3 Nf6 Nxe5 Nc6 d4 Qe7 Nxc6 **Qxe4+** (tier 4) -0.24, gives 0
+- e4 e5 Nf3 Nf6 Nxe5 Nc6 d4 Qe7 Nxc6 Qxe4+ Qe2 **Qxe2+** (tier 5) -0.03, gives 3
+- e4 e5 Nf3 Nf6 Nxe5 Nc6 d4 Qe7 Nxc6 Qxe4+ Qe2 Qxe2+ Bxe2 **dxc6** (tier 5) -0.01, gives 0
+- e4 e5 Nf3 Nf6 Nxe5 Nc6 d4 Qe7 Nxc6 Qxe4+ Qe2 Qxe2+ Bxe2 dxc6 O-O **Bd6** (tier 6) -0.03, gives 12
+- e4 e5 Nf3 Nf6 Nxe5 Nc6 Nf3 **Nxe4** (tier 4) -0.06, gives 0
+- e4 e5 Nf3 Nf6 Nxe5 Nc6 Nf3 Nxe4 Qe2 **Qe7** (tier 4) -0.04, gives 0
+- e4 e5 Nf3 Nf6 Nxe5 Nc6 Nf3 Nxe4 Qe2 Qe7 d3 **Nf6** (tier 4) -0.06, gives 0
+- e4 e5 Nf3 Nf6 Nxe5 Nc6 Nf3 Nxe4 d4 **d5** (tier 6) 0.15, gives 0
+- e4 e5 Nf3 Nf6 Nxe5 Nc6 Nf3 Nxe4 d4 d5 Bd3 **Bg4** (tier 6) 0.20, gives 0
+- e4 e5 Nf3 Nf6 Nxe5 Nc6 Nf3 Nxe4 Nc3 **Nxc3** (tier 6) -0.21, gives 2
+- e4 e5 Nf3 Nf6 Nxe5 Nc6 Nf3 Nxe4 Nc3 Nxc3 dxc3 **Bc5** (tier 6) -0.15, gives 0
+
+## Ponziani Opening, as White (ponziani-white)
+
+Main line: e4 e5 Nf3 Nc6 c3 Nf6 d4 exd4 e5 Nd5 cxd4 Bb4+ Bd2 Bxd2+ Nbxd2 O-O Bc4 Nb6 Bb3
+
+Player moves taught per tier 1–6: 18 / 28 / 44 / 54 / 86 / 121
+
+- e4 e5 Nf3 Nc6 c3 Nf6 **d4** (tier 1) -0.04, gives 0
+- e4 e5 Nf3 Nc6 c3 Nf6 d4 exd4 **e5** (tier 1) 0.00, gives 0
+- e4 e5 Nf3 Nc6 c3 Nf6 d4 exd4 e5 Ne4 **cxd4** (tier 1) 0.10, gives 11
+- e4 e5 Nf3 Nc6 c3 Nf6 d4 exd4 e5 Ne4 cxd4 d5 **Nc3** (tier 6) 0.13, gives 5
+- e4 e5 Nf3 Nc6 c3 Nf6 d4 exd4 e5 Ne4 cxd4 d5 Nc3 Bb4 **Bd2** (tier 6) -0.07, gives 26
+- e4 e5 Nf3 Nc6 c3 Nf6 d4 exd4 e5 Ne4 cxd4 d5 Nc3 Bb4 Bd2 Nxd2 **Qxd2** (tier 6) 0.11, gives 0
+- e4 e5 Nf3 Nc6 c3 Nf6 d4 exd4 e5 Ne4 cxd4 Bb4+ **Bd2** (tier 6) -0.14, gives 20
+- e4 e5 Nf3 Nc6 c3 Nf6 d4 exd4 e5 Nd5 **cxd4** (tier 1) 0.06, gives 0
+- e4 e5 Nf3 Nc6 c3 Nf6 d4 exd4 e5 Nd5 cxd4 Bb4+ **Bd2** (tier 3) 0.04, gives 1
+- e4 e5 Nf3 Nc6 c3 Nf6 d4 exd4 e5 Nd5 cxd4 Bb4+ Bd2 Bxd2+ **Nbxd2** (tier 4) 0.05, gives 0
+- e4 e5 Nf3 Nc6 c3 Nf6 d4 exd4 e5 Nd5 cxd4 Bb4+ Bd2 Bxd2+ Nbxd2 O-O **Bc4** (tier 5) -0.06, gives 16
+- e4 e5 Nf3 Nc6 c3 Nf6 d4 exd4 e5 Nd5 cxd4 Bb4+ Bd2 Bxd2+ Nbxd2 O-O Bc4 Nb6 **Bb3** (tier 6) -0.01, gives 19
+- e4 e5 Nf3 Nc6 c3 Nf6 d4 exd4 e5 Nd5 cxd4 Bb4+ Bd2 O-O **Bxb4** (tier 5) 0.26, gives 0
+- e4 e5 Nf3 Nc6 c3 Nf6 d4 exd4 e5 Nd5 cxd4 d6 **Bc4** (tier 4) -0.05, gives 17
+- e4 e5 Nf3 Nc6 c3 Nf6 d4 exd4 e5 Nd5 cxd4 d6 Bc4 Nb6 **Bb5** (tier 6) -0.04, gives 0
+- e4 e5 Nf3 Nc6 c3 Nf6 d4 exd4 e5 Nxe5 **Nxe5** (tier 1) 3.53, gives 0 ⚠
+- e4 e5 Nf3 Nc6 c3 Nf6 d4 exd4 e5 dxc3 **exf6** (tier 1) 5.12, gives 0 ⚠
+- e4 e5 Nf3 Nc6 c3 Nf6 d4 exd4 e5 Ng4 **cxd4** (tier 2) 1.18, gives 0
+- e4 e5 Nf3 Nc6 c3 Nf6 d4 exd4 e5 Ng4 cxd4 Qe7 **h3** (tier 2) 4.33, gives 0 ⚠
+- e4 e5 Nf3 Nc6 c3 Nf6 d4 exd4 e5 Ng4 cxd4 Bb4+ **Nc3** (tier 4) 2.13, gives 0
+- e4 e5 Nf3 Nc6 c3 Nf6 d4 exd4 e5 Ng4 cxd4 Bb4+ Nc3 O-O **h3** (tier 5) 2.13, gives 4
+- e4 e5 Nf3 Nc6 c3 Nf6 d4 exd4 e5 Ng4 cxd4 Bb4+ Nc3 O-O h3 Nxf2 **Kxf2** (tier 5) 5.40, gives 0 ⚠
+- e4 e5 Nf3 Nc6 c3 Nf6 d4 exd4 e5 Ng4 cxd4 Bb4+ Nc3 O-O h3 Ngxe5 **dxe5** (tier 5) 4.74, gives 0 ⚠
+- e4 e5 Nf3 Nc6 c3 Nf6 d4 exd4 e5 Ng4 cxd4 Bb4+ Nc3 d6 **h3** (tier 6) 2.10, gives 0
+- e4 e5 Nf3 Nc6 c3 Nf6 d4 exd4 e5 Ng4 cxd4 Bb4+ Nc3 d6 h3 Nxf2 **Kxf2** (tier 6) 4.84, gives 0 ⚠
+- e4 e5 Nf3 Nc6 c3 Nf6 d4 exd4 e5 Ng4 cxd4 Bb4+ Nc3 h5 **h3** (tier 6) 3.76, gives 0 ⚠
+- e4 e5 Nf3 Nc6 c3 Nf6 d4 exd4 e5 Ng4 cxd4 d6 **h3** (tier 5) 1.36, gives 0
+- e4 e5 Nf3 Nc6 c3 Nf6 d4 exd4 e5 Ng4 cxd4 d6 h3 Nh6 **Bxh6** (tier 5) 1.33, gives 0
+- e4 e5 Nf3 Nc6 c3 Nf6 d4 exd4 e5 Ng4 cxd4 d6 h3 Nh6 Bxh6 gxh6 **Bb5** (tier 5) 1.36, gives 0
+- e4 e5 Nf3 Nc6 c3 Nf6 d4 exd4 e5 Ng4 cxd4 d6 h3 Nxf2 **Kxf2** (tier 5) 5.21, gives 0 ⚠
+- e4 e5 Nf3 Nc6 c3 Nf6 d4 exd4 e5 Ng4 cxd4 d6 h3 dxe5 **hxg4** (tier 5) 3.17, gives 0 ⚠
+- e4 e5 Nf3 Nc6 c3 Nf6 d4 exd4 e5 Qe7 **cxd4** (tier 3) 0.65, gives 0
+- e4 e5 Nf3 Nc6 c3 Nf6 d4 exd4 e5 Qe7 cxd4 Qb4+ **Bd2** (tier 3) 4.31, gives 0 ⚠
+- e4 e5 Nf3 Nc6 c3 Nf6 d4 exd4 e5 Qe7 cxd4 Nxd4 **Qxd4** (tier 3) 5.96, gives 0 ⚠
+- e4 e5 Nf3 Nc6 c3 Nf6 d4 exd4 e5 Qe7 cxd4 Ng4 **h3** (tier 3) 4.33, gives 0 ⚠
+- e4 e5 Nf3 Nc6 c3 Nf6 d4 exd4 e5 Qe7 cxd4 d6 **Bb5** (tier 4) 0.65, gives 0
+- e4 e5 Nf3 Nc6 c3 Nf6 d4 exd4 e5 Qe7 cxd4 d6 Bb5 dxe5 **dxe5** (tier 6) 0.69, gives 17
+- e4 e5 Nf3 Nc6 c3 Nf6 d4 exd4 e5 Qe7 cxd4 d6 Bb5 dxe5 dxe5 Qb4+ **Nc3** (tier 6) 5.41, gives 0 ⚠
+- e4 e5 Nf3 Nc6 c3 Nf6 d4 exd4 e5 Qe7 cxd4 d6 Bb5 Bd7 **O-O** (tier 6) 1.53, gives 0
+- e4 e5 Nf3 Nc6 c3 Nf6 d4 exd4 e5 Qe7 cxd4 d6 Bb5 Bd7 O-O Nd5 **Bg5** (tier 6) 4.45, gives 0 ⚠
+- e4 e5 Nf3 Nc6 c3 Nf6 d4 exd4 e5 Qe7 cxd4 d6 Bb5 Bd7 O-O O-O-O **exf6** (tier 6) 7.79, gives 0 ⚠
+- e4 e5 Nf3 Nc6 c3 Nf6 d4 exd4 e5 Qe7 cxd4 Nd5 **Nc3** (tier 5) 2.16, gives 0
+- e4 e5 Nf3 Nc6 c3 Nf6 d4 exd4 e5 Qe7 cxd4 Nd5 Nc3 d6 **Nxd5** (tier 5) 7.43, gives 0 ⚠
+- e4 e5 Nf3 Nc6 c3 Nf6 d4 Nxe4 **d5** (tier 1) -0.50, gives 18
+- e4 e5 Nf3 Nc6 c3 Nf6 d4 Nxe4 d5 Ne7 **Nxe5** (tier 1) 0.25, gives 0
+- e4 e5 Nf3 Nc6 c3 Nf6 d4 Nxe4 d5 Ne7 Nxe5 d6 **Bb5+** (tier 2) 6.65, gives 0 ⚠
+- e4 e5 Nf3 Nc6 c3 Nf6 d4 Nxe4 d5 Ne7 Nxe5 Nxd5 **Qxd5** (tier 2) 6.61, gives 0 ⚠
+- e4 e5 Nf3 Nc6 c3 Nf6 d4 Nxe4 d5 Na5 **b4** (tier 1) 3.48, gives 0 ⚠
+- e4 e5 Nf3 Nc6 c3 Nf6 d4 Nxe4 d5 Nxf2 **Kxf2** (tier 3) 2.40, gives 0 ⚠
+- e4 e5 Nf3 Nc6 c3 Nf6 d4 Nxe4 d5 Nb8 **Nxe5** (tier 6) 0.24, gives 0
+- e4 e5 Nf3 Nc6 c3 Nf6 d4 Nxe4 d5 Bc5 **dxc6** (tier 6) -0.45, gives 0
+- e4 e5 Nf3 Nc6 c3 Nf6 d4 d6 **d5** (tier 1) 0.53, gives 10
+- e4 e5 Nf3 Nc6 c3 Nf6 d4 d6 d5 Na5 **b4** (tier 1) 4.00, gives 0 ⚠
+- e4 e5 Nf3 Nc6 c3 Nf6 d4 d6 d5 Nxe4 **dxc6** (tier 1) 3.00, gives 0 ⚠
+- e4 e5 Nf3 Nc6 c3 Nf6 d4 d6 d5 Bg4 **dxc6** (tier 1) 6.47, gives 0 ⚠
+- e4 e5 Nf3 Nc6 c3 Nf6 d4 d6 d5 Ne7 **Bd3** (tier 2) 0.55, gives 0
+- e4 e5 Nf3 Nc6 c3 Nf6 d4 d6 d5 Ne7 Bd3 Ng6 **h3** (tier 6) 0.46, gives 0
+- e4 e5 Nf3 Nc6 c3 Nf6 d4 d6 d5 Ne7 Bd3 Ng6 h3 Be7 **c4** (tier 6) 0.61, gives 0
+- e4 e5 Nf3 Nc6 c3 Nf6 d4 d6 d5 Nb8 **Bd3** (tier 6) 0.61, gives 0
+- e4 e5 Nf3 Nc6 c3 Nf6 d4 d5 **Bb5** (tier 2) 0.34, gives 0
+- e4 e5 Nf3 Nc6 c3 Bc5 **d4** (tier 1) 1.04, gives 0
+- e4 e5 Nf3 Nc6 c3 Bc5 d4 exd4 **cxd4** (tier 1) 1.04, gives 0
+- e4 e5 Nf3 Nc6 c3 Bc5 d4 exd4 cxd4 Bb4+ **Nc3** (tier 1) 1.02, gives 0
+- e4 e5 Nf3 Nc6 c3 Bc5 d4 exd4 cxd4 Bb4+ Nc3 Qe7 **Bd3** (tier 2) 3.66, gives 0 ⚠
+- e4 e5 Nf3 Nc6 c3 Bc5 d4 exd4 cxd4 Bb4+ Nc3 Qf6 **e5** (tier 2) 3.45, gives 0 ⚠
+- e4 e5 Nf3 Nc6 c3 Bc5 d4 exd4 cxd4 Bb4+ Nc3 Nf6 **Bd3** (tier 3) 1.39, gives 0
+- e4 e5 Nf3 Nc6 c3 Bc5 d4 exd4 cxd4 Bb4+ Nc3 Nf6 Bd3 O-O **e5** (tier 3) 3.92, gives 0 ⚠
+- e4 e5 Nf3 Nc6 c3 Bc5 d4 exd4 cxd4 Bb4+ Nc3 Nf6 Bd3 Qe7 **O-O** (tier 3) 3.69, gives 0 ⚠
+- e4 e5 Nf3 Nc6 c3 Bc5 d4 exd4 cxd4 Bb4+ Nc3 d6 **d5** (tier 4) 1.69, gives 0
+- e4 e5 Nf3 Nc6 c3 Bc5 d4 exd4 cxd4 Bb4+ Nc3 d6 d5 Ne5 **Qa4+** (tier 4) 7.41, gives 0 ⚠
+- e4 e5 Nf3 Nc6 c3 Bc5 d4 exd4 cxd4 Bb4+ Nc3 d6 d5 Nce7 **Qa4+** (tier 4) 7.75, gives 0 ⚠
+- e4 e5 Nf3 Nc6 c3 Bc5 d4 exd4 cxd4 Bb4+ Nc3 Bxc3+ **bxc3** (tier 4) 1.93, gives 0
+- e4 e5 Nf3 Nc6 c3 Bc5 d4 exd4 cxd4 Bb4+ Nc3 d5 **e5** (tier 5) 0.63, gives 23
+- e4 e5 Nf3 Nc6 c3 Bc5 d4 exd4 cxd4 Bb4+ Nc3 d5 e5 Bg4 **Be2** (tier 6) 1.19, gives 0
+- e4 e5 Nf3 Nc6 c3 Bc5 d4 exd4 cxd4 Nxd4 **Nxd4** (tier 1) 5.50, gives 0 ⚠
+- e4 e5 Nf3 Nc6 c3 Bc5 d4 exd4 cxd4 Bxd4 **Nxd4** (tier 1) 6.53, gives 0 ⚠
+- e4 e5 Nf3 Nc6 c3 Bc5 d4 exd4 cxd4 Bb6 **d5** (tier 3) 0.96, gives 0
+- e4 e5 Nf3 Nc6 c3 Bc5 d4 exd4 cxd4 Bb6 d5 Nce7 **Nc3** (tier 3) 0.80, gives 6
+- e4 e5 Nf3 Nc6 c3 Bc5 d4 exd4 cxd4 Bb6 d5 Nce7 Nc3 c6 **d6** (tier 3) 5.83, gives 0 ⚠
+- e4 e5 Nf3 Nc6 c3 Bc5 d4 exd4 cxd4 Bb6 d5 Nce7 Nc3 d6 **Bb5+** (tier 4) 0.91, gives 0
+- e4 e5 Nf3 Nc6 c3 Bc5 d4 exd4 cxd4 Bb6 d5 Nce7 Nc3 d6 Bb5+ Bd7 **Bxd7+** (tier 5) 0.83, gives 0
+- e4 e5 Nf3 Nc6 c3 Bc5 d4 exd4 cxd4 Bb6 d5 Nce7 Nc3 d6 Bb5+ Bd7 Bxd7+ Qxd7 **O-O** (tier 5) 0.97, gives 1
+- e4 e5 Nf3 Nc6 c3 Bc5 d4 exd4 cxd4 Bb6 d5 Nce7 Nc3 d6 Bb5+ Bd7 Bxd7+ Qxd7 O-O Nf6 **Bg5** (tier 6) 0.99, gives 0
+- e4 e5 Nf3 Nc6 c3 Bc5 d4 exd4 cxd4 Bb6 d5 Nce7 Nc3 d6 Bb5+ Bd7 Bxd7+ Qxd7 O-O O-O-O **a4** (tier 6) 2.95, gives 0 ⚠
+- e4 e5 Nf3 Nc6 c3 Bc5 d4 exd4 cxd4 Bb6 d5 Nce7 Nc3 d6 Bb5+ c6 **dxc6** (tier 6) 0.88, gives 4
+- e4 e5 Nf3 Nc6 c3 Bc5 d4 exd4 cxd4 Bb6 d5 Nce7 Nc3 Nf6 **e5** (tier 5) 1.32, gives 0
+- e4 e5 Nf3 Nc6 c3 Bc5 d4 exd4 cxd4 Bb6 d5 Nce7 Nc3 Nf6 e5 Nfg8 **d6** (tier 5) 6.10, gives 0 ⚠
+- e4 e5 Nf3 Nc6 c3 Bc5 d4 exd4 cxd4 Bb6 d5 Nce7 Nc3 Nf6 e5 Nfxd5 **Nxd5** (tier 5) 6.01, gives 0 ⚠
+- e4 e5 Nf3 Nc6 c3 Bc5 d4 exd4 cxd4 Bb6 d5 Nce7 Nc3 Nf6 e5 Nh5 **g4** (tier 5) 6.02, gives 0 ⚠
+- e4 e5 Nf3 Nc6 c3 Bc5 d4 exd4 cxd4 Bb6 d5 Nce7 Nc3 Ng6 **d6** (tier 6) 2.09, gives 0
+- e4 e5 Nf3 Nc6 c3 Bc5 d4 exd4 cxd4 Bb6 d5 Nce7 Nc3 Ng6 d6 c6 **e5** (tier 6) 5.70, gives 0 ⚠
+- e4 e5 Nf3 Nc6 c3 Bc5 d4 exd4 cxd4 Bb6 d5 Nb4 **Nc3** (tier 3) 3.05, gives 0 ⚠
+- e4 e5 Nf3 Nc6 c3 Bc5 d4 exd4 cxd4 Bb6 d5 Na5 **Bd3** (tier 3) 6.24, gives 0 ⚠
+- e4 e5 Nf3 Nc6 c3 Bc5 d4 exd4 cxd4 Bb6 d5 Ne5 **Nxe5** (tier 3) 6.70, gives 0 ⚠
+- e4 e5 Nf3 Nc6 c3 Bc5 d4 exd4 cxd4 Bb6 d5 Nb8 **d6** (tier 6) 1.91, gives 0
+- e4 e5 Nf3 Nc6 c3 Bc5 d4 exd4 cxd4 Bb6 d5 Nb8 d6 Nf6 **e5** (tier 6) 4.08, gives 0 ⚠
+- e4 e5 Nf3 Nc6 c3 Bc5 d4 exd4 cxd4 Bb6 d5 Nb8 d6 Qf6 **e5** (tier 6) 3.86, gives 0 ⚠
+- e4 e5 Nf3 Nc6 c3 Bc5 d4 exd4 cxd4 Bb6 d5 Nb8 d6 c6 **Bc4** (tier 6) 6.35, gives 0 ⚠
+- e4 e5 Nf3 Nc6 c3 d6 **d4** (tier 2) 0.45, gives 0
+- e4 e5 Nf3 Nc6 c3 d6 d4 Be6 **d5** (tier 2) 6.42, gives 0 ⚠
+- e4 e5 Nf3 Nc6 c3 d6 d4 exd4 **cxd4** (tier 3) 1.11, gives 0
+- e4 e5 Nf3 Nc6 c3 d6 d4 exd4 cxd4 Bg4 **Be2** (tier 5) 1.49, gives 0
+- e4 e5 Nf3 Nc6 c3 d6 d4 exd4 cxd4 Bg4 Be2 Nf6 **h3** (tier 6) 1.66, gives 0
+- e4 e5 Nf3 Nc6 c3 d6 d4 exd4 cxd4 Nf6 **Nc3** (tier 6) 0.86, gives 4
+- e4 e5 Nf3 Nc6 c3 d6 d4 Bg4 **h3** (tier 4) 0.96, gives 28
+- e4 e5 Nf3 Nc6 c3 d6 d4 Bg4 h3 Bxf3 **gxf3** (tier 5) 0.86, gives 0
+- e4 e5 Nf3 Nc6 c3 d6 d4 Bg4 h3 Bh5 **Qb3** (tier 5) 1.52, gives 0
+- e4 e5 Nf3 Nc6 c3 d6 d4 Bg4 h3 Bh5 Qb3 b6 **Bb5** (tier 5) 7.29, gives 0 ⚠
+- e4 e5 Nf3 Nc6 c3 d6 d4 Bg4 h3 Bh5 Qb3 Na5 **Qa4+** (tier 5) 5.58, gives 0 ⚠
+- e4 e5 Nf3 Nc6 c3 d6 d4 Bg4 h3 Bh5 Qb3 Nf6 **Qxb7** (tier 5) 5.50, gives 0 ⚠
+- e4 e5 Nf3 Nc6 c3 d6 d4 Bg4 h3 Bh5 Qb3 exd4 **Qxb7** (tier 5) 7.58, gives 0 ⚠
+- e4 e5 Nf3 Nc6 c3 d5 **exd5** (tier 5) -0.26, gives 0
+- e4 e5 Nf3 Nc6 c3 d5 exd5 Qxd5 **d4** (tier 5) -0.16, gives 0
+- e4 e5 Nf3 Nc6 c3 d5 exd5 Qxd5 d4 exd4 **cxd4** (tier 5) -0.06, gives 0
+- e4 e5 Nf3 Nc6 c3 d5 exd5 Qxd5 d4 exd4 cxd4 Bg4 **Be2** (tier 5) -0.17, gives 0
+- e4 e5 Nf3 Nc6 c3 d5 exd5 Qxd5 d4 exd4 cxd4 Bg4 Be2 O-O-O **Nc3** (tier 6) 0.08, gives 0
+- e4 e5 Nf3 Nc6 c3 d5 exd5 Qxd5 d4 Bg4 **Be2** (tier 5) -0.15, gives 0
+- e4 e5 Nf3 Nc6 c3 d5 exd5 Qxd5 d4 Bg4 Be2 O-O-O **O-O** (tier 6) -0.22, gives 22
+- e4 e5 Nf3 Nc6 c3 d5 exd5 Qxd5 d4 e4 **Nfd2** (tier 5) 0.37, gives 0
+- e4 e5 Nf3 Nc6 c3 d5 exd5 Qxd5 d4 e4 Nfd2 Nf6 **f3** (tier 6) 0.09, gives 24
+- e4 e5 Nf3 Nc6 c3 d5 exd5 Qxd5 d4 e4 Nfd2 Nf6 f3 Bd6 **fxe4** (tier 6) 3.73, gives 0 ⚠
+
+## Sicilian Defence: Accelerated Dragon, as Black (accelerated-dragon-black)
+
+Main line: e4 c5 Nf3 Nc6 d4 cxd4 Nxd4 g6 Nc3 Bg7 Be3 Nf6 f3 O-O Qd2 d5
+
+Player moves taught per tier 1–6: 14 / 15 / 22 / 29 / 48 / 79
+
+- e4 c5 Nf3 **Nc6** (tier 1) -0.40, gives 13
+- e4 c5 Nf3 Nc6 Bc4 **Nf6** (tier 1) -0.01, gives 0
+- e4 c5 Nf3 Nc6 Bc4 Nf6 Ng5 **e6** (tier 3) 1.12, gives 0
+- e4 c5 Nf3 Nc6 Bc4 Nf6 Ng5 e6 Qf3 **h6** (tier 3) 3.86, gives 0 ⚠
+- e4 c5 Nf3 Nc6 Bc4 Nf6 Ng5 e6 e5 **Nxe5** (tier 3) 3.52, gives 0 ⚠
+- e4 c5 Nf3 Nc6 Bc4 Nf6 Ng5 e6 Nxf7 **Kxf7** (tier 3) 5.42, gives 0 ⚠
+- e4 c5 Nf3 Nc6 Bc4 Nf6 d3 **g6** (tier 4) -0.14, gives 0
+- e4 c5 Nf3 Nc6 Bc4 Nf6 Nc3 **e6** (tier 4) 0.02, gives 0
+- e4 c5 Nf3 Nc6 Bc4 Nf6 e5 **Ng4** (tier 5) -0.24, gives 0
+- e4 c5 Nf3 Nc6 Bc4 Nf6 e5 Ng4 Ng5 **Ngxe5** (tier 5) 3.22, gives 0 ⚠
+- e4 c5 Nf3 Nc6 Bc4 Nf6 e5 Ng4 h3 **Ngxe5** (tier 5) 2.04, gives 0 ⚠
+- e4 c5 Nf3 Nc6 d4 **cxd4** (tier 1) -0.43, gives 0
+- e4 c5 Nf3 Nc6 d4 cxd4 Nxd4 **g6** (tier 1) -0.49, gives 23
+- e4 c5 Nf3 Nc6 d4 cxd4 Nxd4 g6 Nxc6 **bxc6** (tier 3) -0.06, gives 0
+- e4 c5 Nf3 Nc6 d4 cxd4 Nxd4 g6 Nxc6 bxc6 Nc3 **Bg7** (tier 4) -0.01, gives 0
+- e4 c5 Nf3 Nc6 d4 cxd4 Nxd4 g6 Nxc6 bxc6 Qd4 **Nf6** (tier 6) -0.07, gives 0
+- e4 c5 Nf3 Nc6 d4 cxd4 Nxd4 g6 Nxc6 bxc6 Qd4 Nf6 e5 **Nd5** (tier 6) -0.01, gives 0
+- e4 c5 Nf3 Nc6 d4 cxd4 Nxd4 g6 Nc3 **Bg7** (tier 4) -0.12, gives 0
+- e4 c5 Nf3 Nc6 d4 cxd4 Nxd4 g6 Nc3 Bg7 Be3 **Nf6** (tier 5) -0.15, gives 0
+- e4 c5 Nf3 Nc6 d4 cxd4 Nxd4 g6 Nc3 Bg7 Be3 Nf6 f3 **O-O** (tier 5) 0.12, gives 0
+- e4 c5 Nf3 Nc6 d4 cxd4 Nxd4 g6 Nc3 Bg7 Be3 Nf6 f3 O-O Qd2 **d5** (tier 6) 0.08, gives 0
+- e4 c5 Nf3 Nc6 d4 cxd4 Nxd4 g6 Nc3 Bg7 Be3 Nf6 Bc4 **O-O** (tier 6) -0.48, gives 0
+- e4 c5 Nf3 Nc6 d4 cxd4 Nxd4 g6 Nc3 Bg7 Be3 Nf6 Be2 **O-O** (tier 6) -0.09, gives 0
+- e4 c5 Nf3 Nc6 d4 cxd4 Nxd4 g6 Nc3 Bg7 Nxc6 **bxc6** (tier 5) -0.02, gives 0
+- e4 c5 Nf3 Nc6 d4 cxd4 Nxd4 g6 Be3 **Bg7** (tier 5) -0.60, gives 32
+- e4 c5 Nf3 Nc6 d4 cxd4 Nxd4 g6 Be3 Bg7 Nc3 **Nf6** (tier 6) -0.15, gives 0
+- e4 c5 Nf3 Nc6 d4 cxd4 Nxd4 g6 c4 **Bg7** (tier 6) -0.60, gives 12
+- e4 c5 Nf3 Nc6 d4 cxd4 Nxd4 g6 c4 Bg7 Be3 **Nf6** (tier 6) -0.81, gives 5
+- e4 c5 Nf3 Nc6 d4 cxd4 Nxd4 g6 c4 Bg7 Be3 Nf6 Nc3 **O-O** (tier 6) -0.63, gives 0
+- e4 c5 Nf3 Nc6 d4 cxd4 Nxd4 g6 c4 Bg7 Be3 Nf6 Nc3 O-O Be2 **d6** (tier 6) -0.60, gives 7
+- e4 c5 Nf3 Nc6 d4 cxd4 Nxd4 g6 c4 Bg7 Be3 Nf6 Nc3 O-O Be2 d6 O-O **a6** (tier 6) -0.63, gives 5
+- e4 c5 Nf3 Nc6 Nc3 **g6** (tier 1) -0.17, gives 0
+- e4 c5 Nf3 Nc6 Nc3 g6 d4 **cxd4** (tier 6) -0.14, gives 0
+- e4 c5 Nf3 Nc6 Nc3 g6 d4 cxd4 Nxd4 **Bg7** (tier 6) -0.18, gives 0
+- e4 c5 Nf3 Nc6 Nc3 g6 d4 cxd4 Nxd4 Bg7 Be3 **Nf6** (tier 6) -0.24, gives 0
+- e4 c5 Nf3 Nc6 Bb5 **g6** (tier 3) -0.41, gives 0
+- e4 c5 Nf3 Nc6 Bb5 g6 Bxc6 **bxc6** (tier 4) -0.33, gives 0
+- e4 c5 Nf3 Nc6 Bb5 g6 Bxc6 bxc6 O-O **Bg7** (tier 6) -0.30, gives 0
+- e4 c5 Nf3 Nc6 Bb5 g6 O-O **Bg7** (tier 5) -0.33, gives 0
+- e4 c5 Nf3 Nc6 Bb5 g6 O-O Bg7 c3 **Nf6** (tier 6) -0.39, gives 4
+- e4 c5 Nf3 Nc6 c3 **Nf6** (tier 4) -0.16, gives 0
+- e4 c5 Nf3 Nc6 c3 Nf6 e5 **Nd5** (tier 5) -0.20, gives 0
+- e4 c5 Nf3 Nc6 c3 Nf6 e5 Nd5 d4 **cxd4** (tier 5) -0.27, gives 0
+- e4 c5 Nf3 Nc6 c3 Nf6 e5 Nd5 d4 cxd4 cxd4 **d6** (tier 6) -0.17, gives 0
+- e4 c5 Nf3 Nc6 c3 Nf6 d3 **g6** (tier 6) 0.19, gives 1
+- e4 c5 Bc4 **Nc6** (tier 1) 0.01, gives 4
+- e4 c5 Bc4 Nc6 Qf3 **Nf6** (tier 1) 0.67, gives 1
+- e4 c5 Bc4 Nc6 Qf3 Nf6 e5 **Nxe5** (tier 1) 3.85, gives 0 ⚠
+- e4 c5 Bc4 Nc6 Qf3 Nf6 Nh3 **Nd4** (tier 1) 2.73, gives 0 ⚠
+- e4 c5 Bc4 Nc6 Qf3 Nf6 g4 **Nd4** (tier 1) 3.74, gives 0 ⚠
+- e4 c5 Bc4 Nc6 Nf3 **Nf6** (tier 2) -0.01, gives 0
+- e4 c5 Bc4 Nc6 d3 **g6** (tier 4) -0.03, gives 24
+- e4 c5 Bc4 Nc6 Nc3 **g6** (tier 5) -0.02, gives 7
+- e4 c5 Bc4 Nc6 Bxf7+ **Kxf7** (tier 5) 4.67, gives 0 ⚠
+- e4 c5 d4 **cxd4** (tier 1) -0.15, gives 0
+- e4 c5 d4 cxd4 Qxd4 **Nc6** (tier 1) -0.09, gives 0
+- e4 c5 d4 cxd4 Qxd4 Nc6 Qd1 **g6** (tier 3) 0.07, gives 5
+- e4 c5 d4 cxd4 c3 **Nf6** (tier 5) -0.11, gives 37
+- e4 c5 d4 cxd4 c3 Nf6 e5 **Nd5** (tier 5) -0.16, gives 0
+- e4 c5 d4 cxd4 c3 Nf6 e5 Nd5 cxd4 **Nc6** (tier 5) -0.28, gives 10
+- e4 c5 d4 cxd4 c3 Nf6 e5 Nd5 cxd4 Nc6 Nf3 **d6** (tier 6) -0.17, gives 0
+- e4 c5 Nc3 **Nc6** (tier 1) -0.23, gives 3
+- e4 c5 Nc3 Nc6 Nf3 **g6** (tier 1) -0.17, gives 0
+- e4 c5 Nc3 Nc6 f4 **g6** (tier 6) 0.11, gives 0
+- e4 c5 Nc3 Nc6 f4 g6 Nf3 **Bg7** (tier 6) 0.24, gives 0
+- e4 c5 Nc3 Nc6 g3 **g6** (tier 6) -0.02, gives 0
+- e4 c5 Nc3 Nc6 g3 g6 Bg2 **Bg7** (tier 6) -0.02, gives 0
+- e4 c5 Nc3 Nc6 Bb5 **g6** (tier 6) -0.09, gives 17
+- e4 c5 f4 **g6** (tier 5) 0.04, gives 7
+- e4 c5 f4 g6 Nf3 **Bg7** (tier 5) -0.06, gives 0
+- e4 c5 f4 g6 Nf3 Bg7 Bc4 **Nc6** (tier 5) 0.04, gives 5
+- e4 c5 f4 g6 Nf3 Bg7 Bc4 Nc6 Bxf7+ **Kxf7** (tier 5) 4.30, gives 0 ⚠
+- e4 c5 f4 g6 Nf3 Bg7 c3 **Nc6** (tier 6) 0.00, gives 0
+- e4 c5 c3 **Nc6** (tier 6) -0.24, gives 6
+- e4 c5 c3 Nc6 d4 **cxd4** (tier 6) -0.46, gives 2
+- e4 c5 c3 Nc6 d4 cxd4 cxd4 **e6** (tier 6) -0.52, gives 13
+- e4 c5 c3 Nc6 d4 cxd4 cxd4 e6 Nf3 **Nf6** (tier 6) -0.65, gives 31
+- e4 c5 c3 Nc6 d4 cxd4 cxd4 e6 Nf3 Nf6 Nc3 **Bb4** (tier 6) -0.73, gives 13
+- e4 c5 c3 Nc6 d4 cxd4 cxd4 e6 Nc3 **d5** (tier 6) -0.44, gives 0
+
+## Albin Countergambit, as Black (albin-black)
+
+Main line: d4 d5 c4 e5 dxe5 d4 Nf3 Nc6 a3 a5 e3 Bg4 Be2 dxe3 Qxd8+ Rxd8 Bxe3 Bxf3 Bxf3 Nxe5
+
+Player moves taught per tier 1–6: 19 / 29 / 42 / 57 / 81 / 102
+
+- d4 d5 c4 e5 dxe5 **d4** (tier 1) -0.79, gives 0
+- d4 d5 c4 e5 dxe5 d4 Nf3 **Nc6** (tier 1) -0.67, gives 0
+- d4 d5 c4 e5 dxe5 d4 Nf3 Nc6 e3 **Bb4+** (tier 1) -0.12, gives 0
+- d4 d5 c4 e5 dxe5 d4 Nf3 Nc6 e3 Bb4+ Bd2 **dxe3** (tier 2) -0.12, gives 0
+- d4 d5 c4 e5 dxe5 d4 Nf3 Nc6 e3 Bb4+ Bd2 dxe3 fxe3 **Bxd2+** (tier 3) -0.06, gives 0
+- d4 d5 c4 e5 dxe5 d4 Nf3 Nc6 e3 Bb4+ Bd2 dxe3 fxe3 Bxd2+ Qxd2 **Qxd2+** (tier 4) -0.11, gives 2
+- d4 d5 c4 e5 dxe5 d4 Nf3 Nc6 e3 Bb4+ Bd2 dxe3 fxe3 Bxd2+ Qxd2 Qxd2+ Nbxd2 **Nge7** (tier 5) -0.10, gives 0
+- d4 d5 c4 e5 dxe5 d4 Nf3 Nc6 e3 Bb4+ Bd2 dxe3 fxe3 Bxd2+ Qxd2 Qxd2+ Nbxd2 Nge7 Bd3 **Bg4** (tier 6) -0.12, gives 16
+- d4 d5 c4 e5 dxe5 d4 Nf3 Nc6 e3 Bb4+ Bd2 dxe3 fxe3 Bxd2+ Nbxd2 **Qe7** (tier 4) 0.36, gives 0
+- d4 d5 c4 e5 dxe5 d4 Nf3 Nc6 e3 Bb4+ Bd2 dxe3 Bxb4 **exf2+** (tier 3) 1.46, gives 0
+- d4 d5 c4 e5 dxe5 d4 Nf3 Nc6 e3 Bb4+ Bd2 dxe3 Bxb4 exf2+ Ke2 **Qxd1+** (tier 4) 1.60, gives 0
+- d4 d5 c4 e5 dxe5 d4 Nf3 Nc6 e3 Bb4+ Bd2 dxe3 Bxb4 exf2+ Ke2 Qxd1+ Kxd1 **Nxb4** (tier 5) 1.54, gives 0
+- d4 d5 c4 e5 dxe5 d4 Nf3 Nc6 e3 Bb4+ Bd2 dxe3 Bxb4 exf2+ Kxf2 **Qxd1** (tier 4) 8.03, gives 0 ⚠
+- d4 d5 c4 e5 dxe5 d4 Nf3 Nc6 e3 Bb4+ Nc3 **dxc3** (tier 2) 6.37, gives 0 ⚠
+- d4 d5 c4 e5 dxe5 d4 Nf3 Nc6 Bg5 **Be7** (tier 3) -0.12, gives 21
+- d4 d5 c4 e5 dxe5 d4 Nf3 Nc6 Bg5 Be7 Bxe7 **Ngxe7** (tier 3) -0.13, gives 0
+- d4 d5 c4 e5 dxe5 d4 Nf3 Nc6 Bf4 **Bf5** (tier 4) -0.38, gives 16
+- d4 d5 c4 e5 dxe5 d4 Nf3 Nc6 Bf4 Bf5 Nbd2 **Nge7** (tier 5) -0.23, gives 11
+- d4 d5 c4 e5 dxe5 d4 Nf3 Nc6 Bf4 Bf5 a3 **Nge7** (tier 6) -0.22, gives 0
+- d4 d5 c4 e5 dxe5 d4 Nf3 Nc6 a3 **a5** (tier 5) -0.82, gives 19
+- d4 d5 c4 e5 dxe5 d4 Nf3 Nc6 a3 a5 e3 **Bg4** (tier 5) -1.07, gives 0
+- d4 d5 c4 e5 dxe5 d4 Nf3 Nc6 a3 a5 e3 Bg4 Be2 **dxe3** (tier 6) -0.89, gives 0
+- d4 d5 c4 e5 dxe5 d4 Nf3 Nc6 a3 a5 e3 Bg4 Be2 dxe3 Qxd8+ **Rxd8** (tier 6) -0.70, gives 0
+- d4 d5 c4 e5 dxe5 d4 Nf3 Nc6 a3 a5 e3 Bg4 Be2 dxe3 Qxd8+ Rxd8 Bxe3 **Bxf3** (tier 6) -0.73, gives 0
+- d4 d5 c4 e5 dxe5 d4 Nf3 Nc6 a3 a5 e3 Bg4 Be2 dxe3 Qxd8+ Rxd8 Bxe3 Bxf3 Bxf3 **Nxe5** (tier 6) -0.83, gives 0
+- d4 d5 c4 e5 dxe5 d4 Nf3 Nc6 a3 a5 e3 Bg4 exd4 **Bxf3** (tier 6) -0.80, gives 0
+- d4 d5 c4 e5 dxe5 d4 Nf3 Nc6 a3 a5 Nbd2 **Bc5** (tier 6) -1.05, gives 25
+- d4 d5 c4 e5 dxe5 d4 Nf3 Nc6 a3 a5 Bf4 **Bc5** (tier 6) -0.74, gives 9
+- d4 d5 c4 e5 dxe5 d4 Nf3 Nc6 a3 a5 g3 **Nge7** (tier 6) -0.57, gives 0
+- d4 d5 c4 e5 dxe5 d4 Nf3 Nc6 a3 a5 g3 Nge7 Bg2 **Ng6** (tier 6) -0.23, gives 0
+- d4 d5 c4 e5 dxe5 d4 Nf3 Nc6 g3 **Nge7** (tier 5) -0.47, gives 0
+- d4 d5 c4 e5 dxe5 d4 Nf3 Nc6 g3 Nge7 Bg2 **Ng6** (tier 5) -0.72, gives 0
+- d4 d5 c4 e5 dxe5 d4 Nf3 Nc6 g3 Nge7 Bg2 Ng6 O-O **Ngxe5** (tier 5) -0.65, gives 0
+- d4 d5 c4 e5 dxe5 d4 Nf3 Nc6 g3 Nge7 Bg2 Ng6 O-O Ngxe5 Nxe5 **Nxe5** (tier 5) -0.66, gives 0
+- d4 d5 c4 e5 dxe5 d4 Nf3 Nc6 g3 Nge7 Bg2 Ng6 Bg5 **Qd7** (tier 6) -0.23, gives 0
+- d4 d5 c4 e5 dxe5 d4 Nf3 Nc6 Nbd2 **Nge7** (tier 5) -0.80, gives 5
+- d4 d5 c4 e5 dxe5 d4 Nf3 Nc6 Nbd2 Nge7 Nb3 **Nf5** (tier 5) -0.81, gives 10
+- d4 d5 c4 e5 dxe5 d4 e3 **Bb4+** (tier 1) 0.28, gives 0
+- d4 d5 c4 e5 dxe5 d4 e3 Bb4+ Bd2 **dxe3** (tier 1) 0.16, gives 0
+- d4 d5 c4 e5 dxe5 d4 e3 Bb4+ Bd2 dxe3 Bxb4 **exf2+** (tier 2) 6.92, gives 0 ⚠
+- d4 d5 c4 e5 dxe5 d4 e3 Bb4+ Bd2 dxe3 fxe3 **Bxd2+** (tier 4) 0.01, gives 23
+- d4 d5 c4 e5 dxe5 d4 e3 Bb4+ Bd2 dxe3 fxe3 Bxd2+ Qxd2 **Qxd2+** (tier 5) -0.07, gives 0
+- d4 d5 c4 e5 dxe5 d4 e3 Bb4+ Bd2 dxe3 fxe3 Bxd2+ Qxd2 Qxd2+ Nxd2 **Nc6** (tier 5) -0.07, gives 2
+- d4 d5 c4 e5 dxe5 d4 e3 Bb4+ Bd2 dxe3 fxe3 Bxd2+ Qxd2 Qxd2+ Nxd2 Nc6 Ngf3 **Nge7** (tier 5) -0.02, gives 0
+- d4 d5 c4 e5 dxe5 d4 e3 Bb4+ Nc3 **dxc3** (tier 1) 6.02, gives 0 ⚠
+- d4 d5 c4 e5 dxe5 d4 a3 **Nc6** (tier 5) -0.67, gives 0
+- d4 d5 c4 e5 dxe5 d4 a3 Nc6 Nf3 **Nge7** (tier 5) -0.77, gives 5
+- d4 d5 c4 e5 dxe5 d4 a3 Nc6 Nf3 Nge7 e3 **Bg4** (tier 6) -0.10, gives 0
+- d4 d5 c4 e5 e3 **exd4** (tier 1) 0.05, gives 0
+- d4 d5 c4 e5 e3 exd4 exd4 **Nf6** (tier 1) -0.08, gives 6
+- d4 d5 c4 e5 e3 exd4 exd4 Nf6 cxd5 **Nxd5** (tier 2) 0.14, gives 2
+- d4 d5 c4 e5 e3 exd4 exd4 Nf6 Nc3 **Bb4** (tier 3) 0.07, gives 0
+- d4 d5 c4 e5 e3 exd4 exd4 Nf6 Nc3 Bb4 Nf3 **O-O** (tier 6) 0.06, gives 5
+- d4 d5 c4 e5 e3 exd4 exd4 Nf6 Nf3 **Bb4+** (tier 4) 0.08, gives 0
+- d4 d5 c4 e5 e3 exd4 exd4 Nf6 Nf3 Bb4+ Nc3 **O-O** (tier 6) 0.06, gives 5
+- d4 d5 c4 e5 e3 exd4 Qxd4 **Nf6** (tier 2) 0.18, gives 0
+- d4 d5 c4 e5 e3 exd4 Qxd4 Nf6 Bd3 **Nc6** (tier 2) 7.46, gives 0 ⚠
+- d4 d5 c4 e5 e3 exd4 Qxd4 Nf6 cxd5 **Qxd5** (tier 6) 0.22, gives 0
+- d4 d5 c4 e5 Nc3 **exd4** (tier 1) -0.53, gives 5
+- d4 d5 c4 e5 Nc3 exd4 Qxd4 **Nc6** (tier 1) -0.22, gives 0
+- d4 d5 c4 e5 Nc3 exd4 Qxd4 Nc6 Qd1 **d4** (tier 1) 1.50, gives 0 ⚠
+- d4 d5 c4 e5 Nc3 exd4 Qxd4 Nc6 cxd5 **Nxd4** (tier 1) 10.08, gives 0 ⚠
+- d4 d5 c4 e5 Nc3 exd4 Qxd4 Nc6 Qxd5 **Be6** (tier 3) -0.23, gives 0
+- d4 d5 c4 e5 Nc3 exd4 Qxd4 Nc6 Qxd5 Be6 Qxd8+ **Rxd8** (tier 3) -0.30, gives 0
+- d4 d5 c4 e5 Nc3 exd4 Qxd4 Nc6 Qxd5 Be6 Qxd8+ Rxd8 e3 **Nb4** (tier 3) 4.32, gives 0 ⚠
+- d4 d5 c4 e5 Nc3 exd4 Qxd4 Nc6 Qxd5 Be6 Qxd8+ Rxd8 b3 **Nb4** (tier 3) 5.87, gives 0 ⚠
+- d4 d5 c4 e5 Nc3 exd4 Qxd4 Nc6 Qxd5 Be6 Qxd8+ Rxd8 e4 **Nb4** (tier 3) 4.21, gives 0 ⚠
+- d4 d5 c4 e5 Nc3 exd4 Qxd4 Nc6 Qxd5 Be6 Qxd8+ Rxd8 Nf3 **Nb4** (tier 3) 4.28, gives 0 ⚠
+- d4 d5 c4 e5 Nc3 exd4 Qxd4 Nc6 Qxd5 Be6 Qxd8+ Rxd8 a3 **Nd4** (tier 5) 6.90, gives 0 ⚠
+- d4 d5 c4 e5 Nc3 exd4 Qxd4 Nc6 Qe3+ **Be6** (tier 4) 0.31, gives 5
+- d4 d5 c4 e5 Nc3 exd4 Qxd4 Nc6 Qe3+ Be6 Nf3 **d4** (tier 4) 7.26, gives 0 ⚠
+- d4 d5 c4 e5 Nc3 exd4 Nb5 **dxc4** (tier 1) 1.80, gives 0 ⚠
+- d4 d5 c4 e5 Nc3 exd4 Nxd5 **c6** (tier 2) 0.24, gives 0
+- d4 d5 c4 e5 Nc3 exd4 Nxd5 c6 Nb4 **Bxb4+** (tier 2) 7.73, gives 0 ⚠
+- d4 d5 c4 e5 Nc3 exd4 Nxd5 c6 Qxd4 **cxd5** (tier 2) 5.10, gives 0 ⚠
+- d4 d5 c4 e5 Nc3 exd4 Nxd5 c6 Qa4 **b5** (tier 2) 5.24, gives 0 ⚠
+- d4 d5 c4 e5 Nc3 exd4 Nxd5 c6 Nf4 **Nf6** (tier 6) 0.36, gives 0
+- d4 d5 c4 e5 cxd5 **Qxd5** (tier 1) -0.22, gives 0
+- d4 d5 c4 e5 cxd5 Qxd5 Nc3 **Qxd4** (tier 1) 0.27, gives 0
+- d4 d5 c4 e5 cxd5 Qxd5 Nc3 Qxd4 Qa4+ **Qxa4** (tier 1) 3.28, gives 0 ⚠
+- d4 d5 c4 e5 cxd5 Qxd5 Nc3 Qxd4 Qxd4 **exd4** (tier 3) 0.26, gives 0
+- d4 d5 c4 e5 cxd5 Qxd5 Nc3 Qxd4 Qxd4 exd4 Ne4 **Nc6** (tier 3) 2.43, gives 0 ⚠
+- d4 d5 c4 e5 cxd5 Qxd5 Nc3 Qxd4 Qxd4 exd4 Nb5 **Na6** (tier 4) 0.40, gives 30
+- d4 d5 c4 e5 cxd5 Qxd5 Nc3 Qxd4 Qxd4 exd4 Nb5 Na6 Nxd4 **Bb4+** (tier 5) 0.10, gives 0
+- d4 d5 c4 e5 cxd5 Qxd5 Nc3 Qxd4 Qxd4 exd4 Nb5 Na6 Nxd4 Bb4+ Bd2 **Bxd2+** (tier 5) 0.17, gives 0
+- d4 d5 c4 e5 cxd5 Qxd5 Nc3 Qxd4 Qxd4 exd4 Nb5 Na6 Nxd4 Bb4+ Bd2 Bxd2+ Kxd2 **Nf6** (tier 5) 0.18, gives 17
+- d4 d5 c4 e5 cxd5 Qxd5 Nc3 Qxd4 Qxd4 exd4 Nb5 Na6 Nxd4 Bb4+ Bd2 Bxd2+ Kxd2 Nf6 e3 **c5** (tier 6) 0.25, gives 0
+- d4 d5 c4 e5 cxd5 Qxd5 Nf3 **e4** (tier 4) -0.17, gives 10
+- d4 d5 c4 e5 cxd5 Qxd5 Nf3 e4 Ne5 **f6** (tier 4) 2.34, gives 0 ⚠
+- d4 d5 c4 e5 cxd5 Qxd5 Nf3 e4 Nc3 **Bb4** (tier 5) -0.30, gives 0
+- d4 d5 c4 e5 cxd5 Qxd5 Nf3 e4 Nc3 Bb4 Ne5 **Bxc3+** (tier 5) 2.66, gives 0 ⚠
+- d4 d5 c4 e5 cxd5 Qxd5 e3 **exd4** (tier 4) -0.03, gives 0
+- d4 d5 c4 e5 cxd5 Qxd5 e3 exd4 exd4 **Nc6** (tier 6) -0.02, gives 0
+- d4 d5 c4 e5 cxd5 Qxd5 e3 exd4 exd4 Nc6 Nf3 **Bg4** (tier 6) -0.04, gives 0
+- d4 d5 c4 e5 cxd5 Qxd5 dxe5 **Qxd1+** (tier 5) -0.02, gives 0
+- d4 d5 c4 e5 cxd5 Qxd5 dxe5 Qxd1+ Kxd1 **Nc6** (tier 5) 0.01, gives 0
+- d4 d5 c4 e5 cxd5 Qxd5 dxe5 Qxd1+ Kxd1 Nc6 Nf3 **Bg4** (tier 6) -0.13, gives 17
+- d4 d5 c4 e5 Nf3 **e4** (tier 1) 0.26, gives 0
+- d4 d5 c4 e5 Nf3 e4 Ne5 **f6** (tier 1) 2.66, gives 0 ⚠
+- d4 d5 c4 e5 Nf3 e4 Bg5 **f6** (tier 1) 4.36, gives 0 ⚠
+- d4 d5 c4 e5 Nf3 e4 Nfd2 **c6** (tier 4) 0.29, gives 0
+- d4 d5 c4 e5 Nf3 e4 Nfd2 c6 f3 **e3** (tier 4) 3.71, gives 0 ⚠
+
+## King's Indian Defence, as Black (kings-indian-black)
+
+Main line: d4 Nf6 c4 g6 Nc3 Bg7 e4 O-O e5 Ne8 f4 d6 Nf3 dxe5 fxe5 c5 d5 Bg4
+
+Player moves taught per tier 1–6: 8 / 10 / 18 / 26 / 38 / 57
+
+- d4 Nf6 Bf4 **g6** (tier 1) -0.14, gives 3
+- d4 Nf6 Bf4 g6 e3 **Bg7** (tier 1) -0.16, gives 2
+- d4 Nf6 Bf4 g6 e3 Bg7 Nf3 **O-O** (tier 3) -0.09, gives 0
+- d4 Nf6 Bf4 g6 Nf3 **Bg7** (tier 2) 0.00, gives 0
+- d4 Nf6 Bf4 g6 Nf3 Bg7 e3 **O-O** (tier 3) -0.10, gives 0
+- d4 Nf6 Bf4 g6 Nc3 **d5** (tier 3) -0.03, gives 0
+- d4 Nf6 Bf4 g6 Nc3 d5 e3 **Bg7** (tier 6) -0.05, gives 0
+- d4 Nf6 Nf3 **g6** (tier 1) -0.32, gives 10
+- d4 Nf6 Nf3 g6 Nc3 **Bg7** (tier 2) -0.57, gives 46
+- d4 Nf6 Nf3 g6 e3 **Bg7** (tier 3) -0.24, gives 0
+- d4 Nf6 Nf3 g6 Bf4 **Bg7** (tier 4) 0.00, gives 0
+- d4 Nf6 Nf3 g6 Bf4 Bg7 e3 **O-O** (tier 5) -0.10, gives 0
+- d4 Nf6 Nf3 g6 c4 **Bg7** (tier 5) -0.40, gives 0
+- d4 Nf6 Nf3 g6 c4 Bg7 Nc3 **O-O** (tier 5) -0.50, gives 1
+- d4 Nf6 Nf3 g6 c4 Bg7 Nc3 O-O e4 **d6** (tier 6) -0.42, gives 0
+- d4 Nf6 Nf3 g6 Bg5 **Bg7** (tier 5) -0.08, gives 0
+- d4 Nf6 Nf3 g6 g3 **Bg7** (tier 6) -0.16, gives 0
+- d4 Nf6 Nf3 g6 g3 Bg7 Bg2 **O-O** (tier 6) -0.15, gives 0
+- d4 Nf6 Nf3 g6 g3 Bg7 Bg2 O-O O-O **d5** (tier 6) -0.17, gives 0
+- d4 Nf6 Nc3 **g6** (tier 1) -0.67, gives 77
+- d4 Nf6 Nc3 g6 e4 **d6** (tier 1) -0.68, gives 0
+- d4 Nf6 Nc3 g6 e4 d6 Nf3 **Bg7** (tier 4) -0.56, gives 0
+- d4 Nf6 Nc3 g6 Bf4 **d5** (tier 3) -0.03, gives 0
+- d4 Nf6 c4 **g6** (tier 1) -0.40, gives 20
+- d4 Nf6 c4 g6 Nc3 **Bg7** (tier 1) -0.51, gives 26
+- d4 Nf6 c4 g6 Nc3 Bg7 e4 **O-O** (tier 3) -0.52, gives 0
+- d4 Nf6 c4 g6 Nc3 Bg7 e4 O-O e5 **Ne8** (tier 4) -0.11, gives 0
+- d4 Nf6 c4 g6 Nc3 Bg7 e4 O-O e5 Ne8 f4 **d6** (tier 5) -0.16, gives 0
+- d4 Nf6 c4 g6 Nc3 Bg7 e4 O-O e5 Ne8 f4 d6 Nf3 **dxe5** (tier 5) 0.16, gives 0
+- d4 Nf6 c4 g6 Nc3 Bg7 e4 O-O e5 Ne8 f4 d6 Nf3 dxe5 fxe5 **c5** (tier 5) 0.22, gives 0
+- d4 Nf6 c4 g6 Nc3 Bg7 e4 O-O e5 Ne8 f4 d6 Nf3 dxe5 fxe5 c5 d5 **Bg4** (tier 6) 0.52, gives 0
+- d4 Nf6 c4 g6 Nc3 Bg7 e4 O-O e5 Ne8 Nf3 **d6** (tier 5) -0.29, gives 0
+- d4 Nf6 c4 g6 Nc3 Bg7 e4 O-O Nf3 **d6** (tier 4) -0.42, gives 0
+- d4 Nf6 c4 g6 Nc3 Bg7 e4 O-O Nf3 d6 Be2 **Bg4** (tier 5) -0.68, gives 9
+- d4 Nf6 c4 g6 Nc3 Bg7 e4 O-O Nf3 d6 Be2 Bg4 O-O **Nbd7** (tier 6) -0.68, gives 4
+- d4 Nf6 c4 g6 Nc3 Bg7 e4 O-O Nf3 d6 Bd3 **Bg4** (tier 6) -0.47, gives 7
+- d4 Nf6 c4 g6 Nc3 Bg7 e4 O-O f4 **d6** (tier 5) -0.23, gives 0
+- d4 Nf6 c4 g6 Nc3 Bg7 e4 O-O f4 d6 Nf3 **c5** (tier 6) -0.19, gives 0
+- d4 Nf6 c4 g6 Nc3 Bg7 e4 O-O f4 d6 Nf3 c5 d5 **e6** (tier 6) -0.13, gives 0
+- d4 Nf6 c4 g6 Nc3 Bg7 e4 O-O f3 **d6** (tier 6) -0.25, gives 0
+- d4 Nf6 c4 g6 Nc3 Bg7 e4 O-O f3 d6 Be3 **b6** (tier 6) -0.43, gives 29
+- d4 Nf6 c4 g6 Nc3 Bg7 e4 O-O f3 d6 Be3 b6 Qd2 **c5** (tier 6) -0.60, gives 0
+- d4 Nf6 c4 g6 Nc3 Bg7 e4 O-O Bd3 **d6** (tier 6) -0.37, gives 0
+- d4 Nf6 c4 g6 Nc3 Bg7 e4 O-O Bd3 d6 Nge2 **Nc6** (tier 6) -0.19, gives 0
+- d4 Nf6 c4 g6 Nc3 Bg7 e4 O-O Be2 **d6** (tier 6) -0.51, gives 0
+- d4 Nf6 c4 g6 Nc3 Bg7 Nf3 **O-O** (tier 4) -0.53, gives 16
+- d4 Nf6 c4 g6 Nc3 Bg7 Nf3 O-O e4 **d6** (tier 4) -0.42, gives 0
+- d4 Nf6 c4 g6 Nc3 Bg7 Nf3 O-O e4 d6 Be2 **Bg4** (tier 6) -0.68, gives 9
+- d4 Nf6 c4 g6 Nc3 Bg7 Nf3 O-O Bg5 **d6** (tier 6) -0.31, gives 6
+- d4 Nf6 c4 g6 Nc3 Bg7 Bg5 **d6** (tier 5) -0.18, gives 7
+- d4 Nf6 c4 g6 Nf3 **Bg7** (tier 3) -0.41, gives 0
+- d4 Nf6 c4 g6 Nf3 Bg7 Nc3 **O-O** (tier 4) -0.53, gives 16
+- d4 Nf6 c4 g6 Nf3 Bg7 Nc3 O-O e4 **d6** (tier 6) -0.42, gives 0
+- d4 Nf6 c4 g6 e3 **Bg7** (tier 4) -0.20, gives 0
+- d4 Nf6 e3 **g6** (tier 1) -0.14, gives 5
+- d4 Nf6 e3 g6 Nf3 **Bg7** (tier 3) -0.34, gives 8
+- d4 Nf6 e3 g6 Bd3 **Bg7** (tier 5) -0.24, gives 26

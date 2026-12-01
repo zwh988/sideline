@@ -327,7 +327,7 @@ export async function buildCourse(def: CourseDef, p: TreeProviders, rules: TierR
   for (const san of def.defining) {
     const m = new Chess(node.fen).move(san);
     node = await add(node, m.from + m.to + (m.promotion ?? ''), { tier: 1, defining: true });
-    checkPlayerMove(node);
+    if (!def.dubious) checkPlayerMove(node); // a dubious gambit's own moves are allowed, and its intro says what they cost
   }
   const reach = Array(n).fill(1);
   if (sideOf(node.fen) === def.side) await expandPlayer(node, reach, 0, false);

@@ -24,7 +24,7 @@ export const CATALOG: CatalogSide[] = [
       {
         title: '1.e4',
         rows: [
-          { courses: [{ id: 'vienna-white', title: 'Vienna Gambit' }, { id: 'italian-white', title: 'Italian Game' }, { id: 'scotch-white', title: 'Scotch Game' }] },
+          { courses: [{ id: 'vienna-white', title: 'Vienna Gambit' }, { id: 'italian-white', title: 'Italian Game' }, { id: 'scotch-white', title: 'Scotch Game' }, { id: 'ponziani-white', title: 'Ponziani' }] },
           { label: 'When they reply', hidden: true, courses: [{ id: 'caro-kann-white', title: 'vs Caro-Kann' }, { id: 'scandinavian-white', title: 'vs Scandinavian' }] },
         ],
       },
@@ -37,7 +37,8 @@ export const CATALOG: CatalogSide[] = [
       {
         title: 'Against 1.e4',
         rows: [
-          { courses: [{ id: 'caro-kann-black', title: 'Caro-Kann' }, { id: 'scandinavian-black', title: 'Scandinavian' }] },
+          { courses: [{ id: 'caro-kann-black', title: 'Caro-Kann' }, { id: 'scandinavian-black', title: 'Scandinavian' }, { id: 'accelerated-dragon-black', title: 'Accelerated Dragon' }] },
+          { label: 'After 1…e5 2.Nf3 Nf6 3.Nxe5', courses: [{ id: 'stafford-black', title: 'Stafford Gambit' }] },
           {
             label: 'Or 1…e5, and then',
             hidden: true,
@@ -46,7 +47,7 @@ export const CATALOG: CatalogSide[] = [
           },
         ],
       },
-      { title: 'Against 1.d4', rows: [{ courses: [{ id: 'queens-gambit-black', title: "Queen's Gambit Declined" }] }, { hidden: true, courses: [{ id: 'london-black', title: 'vs London' }] }] },
+      { title: 'Against 1.d4', rows: [{ courses: [{ id: 'kings-indian-black', title: "King's Indian" }] }, { label: 'After 1…d5 2.c4', courses: [{ id: 'queens-gambit-black', title: "Queen's Gambit Declined" }, { id: 'albin-black', title: 'Albin Countergambit' }] }, { hidden: true, courses: [{ id: 'london-black', title: 'vs London' }] }] },
     ],
   },
 ];
