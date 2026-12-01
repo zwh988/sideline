@@ -454,9 +454,9 @@ The user's idea (Nov 30): our edge over step-by-step courses (Lichess-style "pla
 
 ## The user's notes of Dec 1 (to discuss before building)
 Done the same day: drill runs vary, the line's name said at its end (Learn) and at a drill's end, no theme shown during a mix puzzle, the solved card is Back to puzzles / Next puzzle, Continue learning goes on past a finished line, the drill's end button says Next run / Extra practice (STATE decision 66). Still to discuss:
-- ⬜ **Opening search.** What a result opens: a course, a line in a course, or "not in a course yet". The user's case, the Fantasy Caro-Kann (3.f3), is in no course (below the share cut for every coach) and Lichess names it "Caro-Kann Defense: Maróczy Variation", so search needs common aliases and ties in with "more openings" (trees grow, memory: openings design).
+- ✖ **Opening search.** Dropped (the user, Dec 1).
 - ⬜ **More openings and more puzzles.** Which openings next (14 courses now); puzzles: bigger band files cost download size on a static site, so more of which themes or ratings?
-- ⬜ **Endgame training.** A new pillar: which endgames (king and pawn, basic mates, rook endings), from where (Lichess puzzles tagged endgame, or built positions played out against Stockfish), and how the coach teaches them. A phase of its own.
+- ⬜ **Endgame training.** Agreed as a new part of the app with its own design (the user, Dec 1); design to discuss: which endgames (king and pawn, basic mates, rook endings), from where (Lichess puzzles tagged endgame, or built positions played out against Stockfish), and how the coach teaches them. A phase of its own.
 - ⬜ **Board vision trainer.** Name the square / find the square, timed or not, from both sides. Small and self-contained; where it sits (Puzzles tab?) and whether it fits the improvement loop.
 - ⬜ **Bug: game chat on screen after a drill.** Not reproduced (a Vienna drill to its end, Back to course, Play: all fine at 800×600). Needs the user's steps: which screen, phone or desktop, Drill from the tab or a course.
 
