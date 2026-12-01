@@ -136,14 +136,48 @@ export function moveLoss(best: PositionEval, played: string, after: PositionEval
   const top = best.lines[0]?.pv[0] === played;
   const valueCp = -after.bestCp;
   if (top) return { lossCp: 0, top, valueCp };
-  // Slower mates are still mates; being far ahead (or behind) either way is the same story.
+  // Slower mates are still mates.
   if (valueCp >= MATE_CP) return { lossCp: 0, top, valueCp };
-  if (valueCp >= WINNING_CP && best.bestCp >= WINNING_CP) return { lossCp: 0, top, valueCp };
-  // Already lost either way, unless the move walks into a forced mate that best play still avoided (a hung mate
-  // in 1 is a blunder even at -9).
-  if (best.bestCp <= -WINNING_CP && valueCp <= -WINNING_CP && !(valueCp <= -MATE_CP && best.bestCp > -MATE_CP)) return { lossCp: 0, top, valueCp };
+  // Walking into a forced mate that best play still avoided is the whole loss, however lost the side already was.
+  const intoMate = valueCp <= -MATE_CP && best.bestCp > -MATE_CP;
+  // A game already decided still teaches (the user's call: you don't stop learning because you're winning or
+  // losing), but big engine numbers there wobble, so the loss is the material the move gives away (or lets go)
+  // against the best line, read through the trades, never the gap between two large scores.
+  const decided = (valueCp >= WINNING_CP && best.bestCp >= WINNING_CP) || (best.bestCp <= -WINNING_CP && valueCp <= -WINNING_CP);
+  if (decided && !intoMate) {
+    const bestPv = best.lines[0]?.pv ?? [];
+    const pawns = materialAfter(best.fen, bestPv, DECIDED_PLIES) - materialAfter(best.fen, [played, ...(after.lines[0]?.pv ?? [])], DECIDED_PLIES);
+    return { lossCp: bestPv.length ? Math.max(0, pawns * 100) : 0, top, valueCp };
+  }
   return { lossCp: Math.max(0, best.bestCp - valueCp), top, valueCp };
 }
+
+/** How far into the lines a decided position's material is compared (then on through any captures pending). */
+const DECIDED_PLIES = 4;
+
+/**
+ * The material (pawns) the side to move at `fen` has gained after the first `plies` moves of `ucis`, read on
+ * through any captures still pending, so a count is never taken in the middle of an exchange.
+ */
+export function materialAfter(fen: string, ucis: string[], plies: number): number {
+  const chess = new Chess(fen);
+  const side = chess.turn();
+  const start = materialBalance(chess, side);
+  let gain = 0;
+  for (let i = 0; i < ucis.length; i++) {
+    let move;
+    try {
+      move = new Chess(chess.fen()).move({ from: ucis[i].slice(0, 2), to: ucis[i].slice(2, 4), promotion: ucis[i][4] });
+    } catch {
+      break;
+    }
+    if (i >= plies && !move.captured) break;
+    chess.move(move.san);
+    gain = materialBalance(chess, side) - start;
+  }
+  return gain;
+}
+
 
 export async function checkLine(analyst: LineEvaluator, line: Line, opts: LineCheckOptions): Promise<LineVerdict> {
   if (!line.moves.length) return { kind: 'empty' };

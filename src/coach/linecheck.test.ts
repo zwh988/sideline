@@ -207,8 +207,15 @@ describe('moveLoss when already lost', () => {
     const r = moveLoss(ev(-900, ['g7g6']), 'd7e5', ev(100000));
     expect(r.lossCp).toBeGreaterThanOrEqual(300);
   });
-  it('another lost move, or a slower mate when already mated, is not', () => {
-    expect(moveLoss(ev(-900, ['g7g6']), 'h7h6', ev(1000)).lossCp).toBe(0);
+  it('when already lost, the material a move gives away still counts; a bigger engine number alone does not', () => {
+    // Best is 22…fxe6, winning the knight back; 22…Rc8 lets Qxd7 take a knight first: three pawns worse.
+    const before = ev(-900, ['f7e6', 'h2h3']);
+    expect(moveLoss(before, 'd8c8', ev(1200, ['d2d7', 'f7e6'])).lossCp).toBe(300);
+    // 22…h6 lets the knight go too (fxe6 not played): also counted.
+    expect(moveLoss(before, 'h7h6', ev(1100, ['h2h3'])).lossCp).toBe(300);
+    // Same material as the best line, only a larger score: no loss.
+    expect(moveLoss(ev(-900, ['h7h6', 'h2h3']), 'g7g6', ev(1400, ['h2h3'])).lossCp).toBe(0);
+    // A slower mate when already mated is not a loss.
     expect(moveLoss(ev(-99990, ['g7g6']), 'h7h6', ev(99998)).lossCp).toBe(0);
   });
 });

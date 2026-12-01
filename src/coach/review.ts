@@ -14,9 +14,8 @@ import { Chess, type Color } from 'chess.js';
 import type { SavedMoment } from '../app/store';
 import type { Analyst, PositionEval } from './analyst';
 import { lineConceptOf } from './explain';
-import { materialBalance } from './facts';
 import { isMereRecapture, type TaughtLine } from './lines';
-import { moveLoss } from './linecheck';
+import { moveLoss, materialAfter } from './linecheck';
 import type { Moment, Remark } from './coach';
 import type { NoteConcept } from './explain';
 import type { OpeningBook } from './openings';
@@ -297,28 +296,6 @@ export async function reviewGame(
   return out;
 }
 
-/**
- * The material (pawns) the side to move at `fen` has gained after the first `plies` moves of `ucis`, read on
- * through any captures still pending, so a count is never taken in the middle of an exchange.
- */
-function materialAfter(fen: string, ucis: string[], plies: number): number {
-  const chess = new Chess(fen);
-  const side = chess.turn();
-  const start = materialBalance(chess, side);
-  let gain = 0;
-  for (let i = 0; i < ucis.length; i++) {
-    let move;
-    try {
-      move = new Chess(chess.fen()).move({ from: ucis[i].slice(0, 2), to: ucis[i].slice(2, 4), promotion: ucis[i][4] });
-    } catch {
-      break;
-    }
-    if (i >= plies && !move.captured) break;
-    chess.move(move.san);
-    gain = materialBalance(chess, side) - start;
-  }
-  return gain;
-}
 
 /** White's evaluation of a position, in whole centipawns, clamped (mates count as the cap). */
 function curveValue(fen: string, ev: PositionEval): number {
