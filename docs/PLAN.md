@@ -455,9 +455,10 @@ The user's idea (Nov 30): our edge over step-by-step courses (Lichess-style "pla
 ## The user's notes of Dec 1 (to discuss before building)
 Done the same day: drill runs vary, the line's name said at its end (Learn) and at a drill's end, no theme shown during a mix puzzle, the solved card is Back to puzzles / Next puzzle, Continue learning goes on past a finished line, the drill's end button says Next run / Extra practice (STATE decision 66). Still to discuss:
 - ✖ **Opening search.** Dropped (the user, Dec 1).
-- ⬜ **More openings and more puzzles.** Which openings next (14 courses now); puzzles: bigger band files cost download size on a static site, so more of which themes or ratings?
+- ⬜ **More openings (agreed Dec 1).** Batch 1, the user's picks: Stafford Gambit (Black), Ponziani (White), Accelerated Dragon (Black, the Sicilian course), Albin Countergambit (Black vs 2.c4), King's Indian (Black vs 1.d4). Batch 2, gaps in the catalog: vs Sicilian as White (Smith-Morra Gambit or Alapin, to pick), vs French (White), vs Stafford/Petrov (White, 2…Nf6), vs Ruy Lopez (Black, for 1…e5 players). Later: Ruy Lopez, Dutch. Skipped: Queen's Indian, Modern (their value is plans, decision 65), ICBM (too rare for a course). More puzzles: still to discuss (bigger band files cost download size).
+- ⬜ **Train tab (agreed in principle Dec 1; layout to discuss).** Puzzles becomes Train, holding Openings, Puzzles, Endgames and Board vision; the rail goes to Play, Train, Review, Settings. Not "Learn": that is already the Openings button's name. Board vision is a card in it.
 - ⬜ **Endgame training.** Agreed as a new part of the app with its own design (the user, Dec 1); design to discuss: which endgames (king and pawn, basic mates, rook endings), from where (Lichess puzzles tagged endgame, or built positions played out against Stockfish), and how the coach teaches them. A phase of its own.
-- ⬜ **Board vision trainer.** Name the square / find the square, timed or not, from both sides. Small and self-contained; where it sits (Puzzles tab?) and whether it fits the improvement loop.
+- ⬜ **Board vision trainer.** Name the square / find the square, timed or not, from both sides. Small and self-contained; it lives in the Train tab.
 - ⬜ **Bug: game chat on screen after a drill.** Not reproduced (a Vienna drill to its end, Back to course, Play: all fine at 800×600). Needs the user's steps: which screen, phone or desktop, Drill from the tab or a course.
 
 ## Phase 7: Higher levels
