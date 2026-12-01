@@ -3266,7 +3266,10 @@ export class App {
     const cur = this.openingProgress.current;
     if (!cur) return;
     const ls = this.lesson;
-    if (ls?.course && ls.tree.id === cur.course && ls.level.level === cur.tier) return this.showScreen('play');
+    // The lesson still on the board is kept only while a question of yours waits there; after a finished line
+    // (or anywhere else) it opens again at the next move to learn, not where you left it (the user's report).
+    const cn = ls?.course && this.sideline ? this.courseAt(ls, this.sideline.cursor) : undefined;
+    if (ls?.course && ls.tree.id === cur.course && ls.level.level === cur.tier && cn && this.courseQuestion(ls, cn)) return this.showScreen('play');
     await this.startLesson(cur.course, cur.tier, cur.line, true);
   }
 
