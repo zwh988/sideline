@@ -55,6 +55,8 @@ interface Settings {
   plain?: boolean;
   /** Sounds on moves and big moments (task 1.12f); off unless the player turns them on. */
   sound?: boolean;
+  /** Openings tab groups the player collapsed ("w 1.e4"); all open until then. */
+  collapsed?: string[];
 }
 
 const SETTINGS_KEY = 'sideline.settings';
@@ -3036,7 +3038,26 @@ export class App {
         sec.append(gbox);
         const gh = document.createElement('h4');
         gh.className = 'o-group';
-        gh.textContent = g.title;
+        // A group folds away from its heading (the user's request); the choice is kept in the settings.
+        const key = `${si === 0 ? 'w' : 'b'} ${g.title}`;
+        const fold = document.createElement('button');
+        fold.type = 'button';
+        fold.className = 'o-fold';
+        fold.textContent = g.title;
+        const closed = () => (this.settings.collapsed ?? []).includes(key);
+        const show = () => {
+          gbox.classList.toggle('collapsed', closed());
+          fold.setAttribute('aria-expanded', String(!closed()));
+        };
+        fold.addEventListener('click', () => {
+          const set = new Set(this.settings.collapsed ?? []);
+          if (!set.delete(key)) set.add(key);
+          this.settings.collapsed = [...set];
+          saveSettings(this.settings);
+          show();
+        });
+        show();
+        gh.append(fold);
         gbox.append(gh);
         for (const row of g.rows) {
           if (row.hidden) continue;

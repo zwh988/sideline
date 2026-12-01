@@ -2496,6 +2496,40 @@ button.primary {
   color: var(--text);
 }
 
+.o-fold {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  width: 100%;
+  min-height: 32px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.o-fold::after {
+  content: '';
+  width: 8px;
+  height: 8px;
+  margin-right: var(--sp-1);
+  border-right: 2px solid var(--muted);
+  border-bottom: 2px solid var(--muted);
+  transform: rotate(45deg);
+  transition: transform 0.15s;
+}
+
+.o-groupbox.collapsed .o-fold::after {
+  transform: rotate(-45deg);
+}
+
+.o-groupbox.collapsed > :not(.o-group) {
+  display: none;
+}
+
 .o-groupbox .o-row-label {
   margin-top: var(--sp-1);
   padding-top: var(--sp-2);

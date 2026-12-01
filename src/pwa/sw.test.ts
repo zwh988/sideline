@@ -60,7 +60,7 @@ function boot(files = FILES, existing: [string, FakeCache][] = []) {
     if (net.slow) await new Promise((res) => setTimeout(res, 3500));
     return new Response(`net:${url}`);
   };
-  const self = { registration: { scope: SCOPE }, addEventListener: (t: string, f: (e: unknown) => void) => (listeners[t] = f), clients: { claim: async () => undefined } };
+  const self = { registration: { scope: SCOPE }, addEventListener: (t: string, f: (e: unknown) => void) => (listeners[t] = f), clients: { claim: async () => undefined }, skipWaiting: async () => undefined };
   const code = renderSw(template, files);
   new Function('self', 'caches', 'fetch', 'location', 'setTimeout', 'Request', 'Response', 'URL', code)(self, caches, fakeFetch, new URL(SCOPE), setTimeout, Request, Response, URL);
   const wait = async (name: string) => {
@@ -117,6 +117,17 @@ describe('service worker', () => {
     sw.net.slow = true;
     expect(await sw.get(SCOPE, 'navigate')).toBe(`net:${SCOPE}`); // slow network: the cached copy answers after 3 s
   }, 10000);
+
+  it('data files come from the network first (a new deploy never reads old data), the cache when offline', async () => {
+    const stale = new FakeCache();
+    await stale.put(SCOPE + 'openings/index.json', new Response('old index'));
+    const sw = boot(FILES, [['sideline-shell-oldversion', stale]]);
+    await sw.wait('install');
+    expect(await sw.get(SCOPE + 'openings/index.json')).toBe(`net:${SCOPE}openings/index.json`);
+    sw.net.online = false;
+    expect(await sw.get(SCOPE + 'openings/index.json')).toBe(`net:${SCOPE}openings/index.json`); // the fresh copy, kept
+    expect(await sw.get(SCOPE + 'puzzles/pool/0-600.json')).toBe(''); // never fetched: an error response
+  });
 
   it('lets other sites, ranged and non-GET requests through', async () => {
     const sw = boot();
