@@ -24,7 +24,7 @@ import { REVIEW_VERSION, reviewCoachLevel, reviewGame } from '../coach/review';
 import { Game, resultOf, type Color } from './game';
 import { LEVELS, levelInfo, levelLabel, type Level } from './levels';
 import { MODES, OPENING, PUZZLE, REVIEW, modeInfo, type Mode, type ModeId } from './modes';
-import { CATALOG, courseTitle, loadCourse, loadIndex } from './openingcatalog';
+import { CATALOG, courseShown, courseTitle, loadCourse, loadIndex } from './openingcatalog';
 import { OpeningProgress } from './openingstore';
 import { PracticeDeck, isDue as cardDue, newCard } from './practice';
 import { deckKeys, drillPath, drillSteps, openingCardId } from '../coach/opening-drill';
@@ -3039,6 +3039,7 @@ export class App {
         gh.textContent = g.title;
         gbox.append(gh);
         for (const row of g.rows) {
+          if (row.hidden) continue;
           if (row.label) {
             const p = document.createElement('p');
             p.className = 'o-row-label';
@@ -3733,6 +3734,7 @@ export class App {
     let known = 0;
     let best: { id: string; due: number; known: number } | undefined;
     for (const id of Object.keys(this.openingProgress.all())) {
+      if (!courseShown(id)) continue; // a hidden course is not drilled from the tab
       const d = this.drillDeck(id, tier);
       if (!d.keys.length) continue;
       due += d.due.size;

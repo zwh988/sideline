@@ -71,7 +71,7 @@ export function momentBudget(myMoves: number): number {
 }
 export const CURVE_CAP = 1000;
 /** Raised when the moment-finding changes, so saved games are analysed again the next time they are opened. */
-export const REVIEW_VERSION = 9;
+export const REVIEW_VERSION = 10;
 const MATE_CP = 90000;
 
 type Draft = Moment & { ply: number };

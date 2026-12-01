@@ -1,7 +1,7 @@
 import { Chess } from 'chess.js';
 import { describe, expect, it } from 'vitest';
 import type { PositionEval } from './analyst';
-import { checkLine, lineMoveLabel, type Line, type LineEvaluator } from './linecheck';
+import { checkLine, lineMoveLabel, moveLoss, type Line, type LineEvaluator } from './linecheck';
 import { narrateSidelineMove } from './sideline';
 
 /** Hand-checked engine output per position; unknown positions are quiet (0.00, no line). */
@@ -196,5 +196,19 @@ describe('narrateSidelineMove (one move, checked by the engine, named by the boa
     expect(narrateSidelineMove(root, v, new Set())).toBe(
       "f3 doesn't hold up. I'd answer with e5, and the engine then rates the position +4.0 for me. I can't name a reason I can check.",
     );
+  });
+});
+
+describe('moveLoss when already lost', () => {
+  // Black, a rook and more down (from a user's reviewed game): 22…Nde5?? opens the d-file and allows Qxd8#.
+  const fen = 'rn1r2k1/pp1n1ppp/4N3/8/5P2/8/PPPQ3P/R3KB1R b KQ - 0 1';
+  const ev = (bestCp: number, pv: string[] = []) => ({ fen, bestCp, lines: [{ pv, scoreCp: bestCp }] }) as unknown as PositionEval;
+  it('a move into a forced mate is a loss, even when lost already', () => {
+    const r = moveLoss(ev(-900, ['g7g6']), 'd7e5', ev(100000));
+    expect(r.lossCp).toBeGreaterThanOrEqual(300);
+  });
+  it('another lost move, or a slower mate when already mated, is not', () => {
+    expect(moveLoss(ev(-900, ['g7g6']), 'h7h6', ev(1000)).lossCp).toBe(0);
+    expect(moveLoss(ev(-99990, ['g7g6']), 'h7h6', ev(99998)).lossCp).toBe(0);
   });
 });

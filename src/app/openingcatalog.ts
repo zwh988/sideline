@@ -8,7 +8,8 @@ export interface CatalogGroup {
   /** A short note under the title, where the grouping needs explaining. */
   note?: string;
   /** Sub-groups in order: an optional label, then the course ids with the card's title. */
-  rows: { label?: string; note?: string; courses: { id: string; title: string }[] }[];
+  /** `hidden`: kept (titles, progress, files) but not on the tab, as the "vs" courses for now (the user, Dec 1). */
+  rows: { label?: string; note?: string; hidden?: boolean; courses: { id: string; title: string }[] }[];
 }
 
 export interface CatalogSide {
@@ -24,7 +25,7 @@ export const CATALOG: CatalogSide[] = [
         title: '1.e4',
         rows: [
           { courses: [{ id: 'vienna-white', title: 'Vienna Gambit' }, { id: 'italian-white', title: 'Italian Game' }, { id: 'scotch-white', title: 'Scotch Game' }] },
-          { label: 'When they reply', courses: [{ id: 'caro-kann-white', title: 'vs Caro-Kann' }, { id: 'scandinavian-white', title: 'vs Scandinavian' }] },
+          { label: 'When they reply', hidden: true, courses: [{ id: 'caro-kann-white', title: 'vs Caro-Kann' }, { id: 'scandinavian-white', title: 'vs Scandinavian' }] },
         ],
       },
       { title: '1.d4', rows: [{ courses: [{ id: 'london-white', title: 'London System' }, { id: 'queens-gambit-white', title: "Queen's Gambit" }] }] },
@@ -39,12 +40,13 @@ export const CATALOG: CatalogSide[] = [
           { courses: [{ id: 'caro-kann-black', title: 'Caro-Kann' }, { id: 'scandinavian-black', title: 'Scandinavian' }] },
           {
             label: 'Or 1…e5, and then',
+            hidden: true,
             note: 'White picks the second move, so a 1…e5 player needs all three.',
             courses: [{ id: 'vienna-black', title: 'vs Vienna' }, { id: 'italian-black', title: 'vs Italian' }, { id: 'scotch-black', title: 'vs Scotch' }],
           },
         ],
       },
-      { title: 'Against 1.d4', rows: [{ courses: [{ id: 'queens-gambit-black', title: "Queen's Gambit Declined" }, { id: 'london-black', title: 'vs London' }] }] },
+      { title: 'Against 1.d4', rows: [{ courses: [{ id: 'queens-gambit-black', title: "Queen's Gambit Declined" }] }, { hidden: true, courses: [{ id: 'london-black', title: 'vs London' }] }] },
     ],
   },
 ];
@@ -101,4 +103,10 @@ export function loadCourse(id: string): Promise<CourseTree> {
     );
   }
   return trees.get(id)!;
+}
+
+/** Whether a course is on the Openings tab (not in a hidden row). */
+export function courseShown(id: string): boolean {
+  for (const s of CATALOG) for (const g of s.groups) for (const r of g.rows) if (!r.hidden && r.courses.some((c) => c.id === id)) return true;
+  return false;
 }

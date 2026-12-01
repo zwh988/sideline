@@ -139,7 +139,9 @@ export function moveLoss(best: PositionEval, played: string, after: PositionEval
   // Slower mates are still mates; being far ahead (or behind) either way is the same story.
   if (valueCp >= MATE_CP) return { lossCp: 0, top, valueCp };
   if (valueCp >= WINNING_CP && best.bestCp >= WINNING_CP) return { lossCp: 0, top, valueCp };
-  if (best.bestCp <= -WINNING_CP && valueCp <= -WINNING_CP) return { lossCp: 0, top, valueCp };
+  // Already lost either way, unless the move walks into a forced mate that best play still avoided (a hung mate
+  // in 1 is a blunder even at -9).
+  if (best.bestCp <= -WINNING_CP && valueCp <= -WINNING_CP && !(valueCp <= -MATE_CP && best.bestCp > -MATE_CP)) return { lossCp: 0, top, valueCp };
   return { lossCp: Math.max(0, best.bestCp - valueCp), top, valueCp };
 }
 
