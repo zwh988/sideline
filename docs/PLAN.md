@@ -470,7 +470,8 @@ Done the same day: drill runs vary, the line's name said at its end (Learn) and 
 - ✅ **8.1** Train tab hub (rail, tab bar, cards, back to Train).
 - ✅ **8.2** Board vision trainer (Find it, Name it, sides, round of 20, bests in the backup).
 - ✅ **8.3** Endgame data: build script fetching the Lichess Practice endgame studies, parsing positions and lines, tablebase verdict as the goal (Lichess's own goal tags are on pages that refuse scripts), data file in `public/endgames/`.
-- ⬜ **8.4** Endgame screen: the topic list in Train, goal first, play out against Stockfish, coach words from engine numbers, learned + practice cards.
+- **8.4 screen (agreed Dec 2):** played on the game screen in an endgame mode (like puzzles: bubble, hints, sounds, a bar under the board). The Endgames card opens the coach row and the studies by group (Checkmates, Pawn endings; Rook endings marked later), each with solved counts; a study lists its positions in Lichess's order. Your coach marks the next study for its tier (Beans/Cheese: Piece Checkmates I; Jimmeny: Key Squares, Opposition; Kelpie: Queen vs pawn, Piece Checkmates II; Oscar/Mortimer: Knight and Bishop, later rooks). A position with a Lichess line: watch it first with Next, then Your turn from the start. Goal first. Stockfish defends at full strength. A move that throws away the win or the draw: the coach says the engine now sees a draw / loss and offers a takeback (not a clean solve). Stalemate warned. The end: your moves against the tablebase's fastest mate from the start. A clean solve (no hint, no takeback) goes to the practice scheduler.
+- ✅ **8.4** Endgame screen: the topic list in Train, goal first, play out against Stockfish, coach words from engine numbers, learned + practice cards.
 - ⬜ **8.5** Rook endings (Lucena, Philidor, Lichess Practice's rook sections).
 
 ## Phase 7: Higher levels

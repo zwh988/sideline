@@ -90,6 +90,8 @@ export interface BackupFile {
   practice?: unknown[];
   /** Board vision rounds (task 8.2; `VisionResult` in vision.ts). */
   vision?: unknown[];
+  /** Endgame positions solved (task 8.4; `EndgameSolved` in endgames.ts). */
+  endgames?: unknown[];
 }
 
 /** The part of localStorage used here (tests pass a Map-backed one). */

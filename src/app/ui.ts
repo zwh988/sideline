@@ -25,7 +25,9 @@ import { studyNames, gameStats, kindLabel, momentDot, momentUniverses, needsAnal
 import { REVIEW_VERSION, reviewCoachLevel, reviewGame } from '../coach/review';
 import { Game, resultOf, type Color } from './game';
 import { LEVELS, levelInfo, levelLabel, type Level } from './levels';
-import { MODES, OPENING, PUZZLE, REVIEW, modeInfo, type Mode, type ModeId } from './modes';
+import { ENDGAME, MODES, OPENING, PUZZLE, REVIEW, modeInfo, type Mode, type ModeId } from './modes';
+import { EndgameSolved, loadEndgames, studyTitle, type EndgameChapter, type EndgameStudy } from './endgames';
+import { ENDGAME_DEPTH, HOLD_MOVES, OPEN_TOPICS, TIER_STUDIES, endWords, endgameCardId, fastestMate, freshFen, goalWords, slipWords, slipped, solvedWords as endgameSolvedWords, startVerdict, verdictOf as endgameVerdict, wonByMaterial, type Verdict as EndgameVerdict } from './endgame-run';
 import { CATALOG, courseShown, courseTitle, loadCourse, loadIndex } from './openingcatalog';
 import { OpeningProgress } from './openingstore';
 import { PracticeDeck, isDue as cardDue, newCard } from './practice';
@@ -293,9 +295,37 @@ function miniBoard(fen: string, side: 'w' | 'b', pieceUrl: (code: string) => str
   return d;
 }
 
-type Screen = 'play' | 'review' | 'settings' | 'puzzles' | 'openings' | 'train' | 'vision';
+type Screen = 'play' | 'review' | 'settings' | 'puzzles' | 'openings' | 'train' | 'vision' | 'endgames';
 
 /** A puzzle session (task 3.2): the coach's set, the puzzle on the board and how this try is going. */
+/** "3. " or "3… " for the `ply`th move (1-based) from a start FEN. */
+function endgameMoveNumber(ply: number, fen: string): string {
+  const [, turn, , , , full] = fen.split(' ');
+  const idx = ply - 1 + (turn === 'b' ? 1 : 0); // plies from White's first move of the start's move number
+  return `${Number(full) + Math.floor(idx / 2)}${idx % 2 ? '… ' : '. '}`;
+}
+
+/** An endgame position on the board (task 8.4). */
+interface EndgameSession {
+  study: EndgameStudy;
+  chapter: EndgameChapter;
+  level: Level;
+  /** The start, counters reset, and Lichess's line in UCI. */
+  fen: string;
+  line: string[];
+  phase: 'watch' | 'play' | 'done';
+  watched: number;
+  /** The engine's last clear verdict for the player's side. */
+  verdict: EndgameVerdict;
+  hints: number;
+  hintStep: number;
+  takebacks: number;
+  /** The player played on after throwing the goal away: this try is not solved. */
+  failed: boolean;
+  /** The player's moves in this try. */
+  moves: number;
+}
+
 interface PuzzleSession {
   level: Level;
   /** The theme picked in the Puzzles tab, or none for the coach's mix. */
@@ -463,6 +493,10 @@ export class App {
   /** Board vision rounds (task 8.2) and its screen, made with the page. */
   private visionResults = new VisionResults();
   private vision?: VisionScreen;
+  /** Endgames (task 8.4): positions solved, the study open on the Endgames screen, the position on the board. */
+  private endgameSolved = new EndgameSolved();
+  private endgameView?: string;
+  private endgame?: EndgameSession;
   /** The last drill run's path per course, so the next run takes other replies when it can. */
   private lastDrill = new Map<string, CourseNode[]>();
   /** The coach shown in the Openings tab, and the course page open there (none: the tab itself). */
@@ -570,6 +604,11 @@ export class App {
         <div class="history-head"><h2>Train</h2><button id="train-close" class="ghost">Back to play</button></div>
         <div id="train-list" class="puzzles-list"></div>
       </dialog>
+      <dialog id="endgames-screen" class="history puzzles-screen endgames-screen" aria-label="Endgames">
+        <div class="history-head"><h2 id="endgames-title">Endgames</h2><button id="endgames-close" class="ghost">Back to Train</button></div>
+        <div id="endgames-list" class="puzzles-list"></div>
+        <p id="endgames-note" class="history-note" aria-live="polite"></p>
+      </dialog>
       <dialog id="puzzles-screen" class="history puzzles-screen" aria-label="Puzzles">
         <div class="history-head"><h2>Puzzles</h2><button id="puzzles-close" class="ghost">Back to Train</button></div>
         <div id="puzzles-list" class="puzzles-list"></div>
@@ -665,6 +704,14 @@ export class App {
               <button id="puzzle-exit">Back to puzzles</button>
             </div>
           </div>
+          <div id="endgame-bar" class="viewbar reviewbar puzzlebar" hidden>
+            <span id="endgame-text"></span>
+            <div class="review-buttons">
+              <button id="endgame-next" class="primary">Next ›</button>
+              <button id="endgame-restart">Restart</button>
+              <button id="endgame-exit">Back to endgames</button>
+            </div>
+          </div>
           <div id="lesson-bar" class="viewbar reviewbar puzzlebar lessonbar" hidden>
             <span id="lesson-text"></span>
             <div class="review-buttons">
@@ -675,7 +722,7 @@ export class App {
         </aside>
       </main>`;
 
-    for (const id of ['board', 'promotion', 'bubble', 'bubble-box', 'mood', 'portrait', 'choices', 'status', 'moves', 'level', 'mode', 'color', 'takeback', 'hint', 'board-area', 'viewbar', 'viewtext', 'nav-start', 'nav-back', 'nav-forward', 'nav-live', 'back-to-game', 'cap-top', 'cap-bottom', 'board-note', 'ask', 'ask-menu', 'sideline', 'sideline-bar', 'chart', 'chart-wrap', 'sideline-arrows', 'sideline-undo', 'sideline-hint', 'focus-back', 'history', 'history-open', 'history-close', 'history-note', 'history-list', 'rail-play', 'rail-settings', 'newgame', 'ng-level', 'ng-mode', 'plain', 'sound', 'ng-color', 'ng-cancel', 'ng-start', 'settings-screen', 'settings-close', 'review-bar', 'review-text', 'review-strip', 'review-dots', 'review-timeline', 'review-next', 'review-play', 'review-head', 'review-count', 'import-open', 'backup', 'restore', 'restore-file', 'rail-train', 'train-screen', 'train-close', 'train-list', 'puzzles-screen', 'puzzles-close', 'puzzles-note', 'puzzles-list', 'puzzle-bar', 'puzzle-text', 'puzzle-skip', 'puzzle-exit', 'openings-screen', 'openings-close', 'openings-note', 'openings-list', 'openings-title', 'lesson-bar', 'lesson-text', 'lesson-exit']) {
+    for (const id of ['board', 'promotion', 'bubble', 'bubble-box', 'mood', 'portrait', 'choices', 'status', 'moves', 'level', 'mode', 'color', 'takeback', 'hint', 'board-area', 'viewbar', 'viewtext', 'nav-start', 'nav-back', 'nav-forward', 'nav-live', 'back-to-game', 'cap-top', 'cap-bottom', 'board-note', 'ask', 'ask-menu', 'sideline', 'sideline-bar', 'chart', 'chart-wrap', 'sideline-arrows', 'sideline-undo', 'sideline-hint', 'focus-back', 'history', 'history-open', 'history-close', 'history-note', 'history-list', 'rail-play', 'rail-settings', 'newgame', 'ng-level', 'ng-mode', 'plain', 'sound', 'ng-color', 'ng-cancel', 'ng-start', 'settings-screen', 'settings-close', 'review-bar', 'review-text', 'review-strip', 'review-dots', 'review-timeline', 'review-next', 'review-play', 'review-head', 'review-count', 'import-open', 'backup', 'restore', 'restore-file', 'rail-train', 'train-screen', 'train-close', 'train-list', 'puzzles-screen', 'puzzles-close', 'puzzles-note', 'puzzles-list', 'puzzle-bar', 'puzzle-text', 'puzzle-skip', 'puzzle-exit', 'openings-screen', 'openings-close', 'openings-note', 'openings-list', 'openings-title', 'lesson-bar', 'lesson-text', 'lesson-exit', 'endgames-screen', 'endgames-title', 'endgames-close', 'endgames-list', 'endgames-note', 'endgame-bar', 'endgame-text', 'endgame-next', 'endgame-restart', 'endgame-exit']) {
       this.el[id] = this.root.querySelector(`#${id}`)!;
     }
     const level = this.el.level as HTMLSelectElement;
@@ -738,7 +785,7 @@ export class App {
     // The rail (a column on desktop, the tab bar on phones) switches screens; Game review and Settings sit over the game.
     for (const [id, screen] of [['rail-play', 'play'], ['rail-train', 'train'], ['history-open', 'review'], ['rail-settings', 'settings']] as const) {
       this.el[id].addEventListener('click', () => {
-        if (screen === 'play' && (this.puzzling || this.lesson)) return void this.backToGame();
+        if (screen === 'play' && (this.puzzling || this.lesson || this.endgame)) return void this.backToGame();
         if (screen === 'train') this.openingView = undefined; // Train always opens on its hub
         this.showScreen(screen);
       });
@@ -749,6 +796,12 @@ export class App {
     this.el['train-list'].addEventListener('click', (e) => this.onTrainClick(e));
     this.vision = new VisionScreen(this.root, this.visionResults, () => this.showScreen('train'));
     this.vision.dialog.addEventListener('close', () => this.railCurrent());
+    this.el['endgames-screen'].addEventListener('close', () => this.railCurrent());
+    this.el['endgames-close'].addEventListener('click', () => (this.endgameView ? (this.endgameView = undefined, void this.renderEndgamesScreen()) : this.showScreen('train')));
+    this.el['endgames-list'].addEventListener('click', (e) => this.onEndgamesClick(e));
+    this.el['endgame-next'].addEventListener('click', () => this.endgameNext());
+    this.el['endgame-restart'].addEventListener('click', () => this.endgame && void this.startEndgame(this.endgame.study, this.endgame.chapter, this.endgame.level, false));
+    this.el['endgame-exit'].addEventListener('click', () => void this.exitEndgame());
     this.el['openings-screen'].addEventListener('close', () => this.railCurrent());
     this.el['openings-close'].addEventListener('click', () => (this.openingView ? (this.openingView = undefined, this.renderOpeningsScreen()) : this.showScreen('train')));
     this.el['openings-list'].addEventListener('click', (e) => this.onOpeningsClick(e));
@@ -898,6 +951,12 @@ export class App {
     const train = this.el['train-screen'] as HTMLDialogElement;
     if (screen !== 'train' && train.open) train.close();
     if (screen !== 'vision') this.vision?.close();
+    const endgames = this.el['endgames-screen'] as HTMLDialogElement;
+    if (screen !== 'endgames' && endgames.open) endgames.close();
+    if (screen === 'endgames') {
+      void this.renderEndgamesScreen();
+      if (!endgames.open) endgames.show();
+    }
     if (screen === 'vision') this.vision?.open();
     if (screen === 'train') {
       this.renderTrainScreen();
@@ -930,7 +989,7 @@ export class App {
   /** Marks the rail item of the screen that is open. */
   private railCurrent(): void {
     const open = (id: string) => (this.el[id] as HTMLDialogElement).open;
-    const training = !!this.vision?.isOpen || open('train-screen') || open('openings-screen') || open('puzzles-screen') || !!this.puzzling || !!this.lesson;
+    const training = !!this.vision?.isOpen || open('endgames-screen') || !!this.endgame || open('train-screen') || open('openings-screen') || open('puzzles-screen') || !!this.puzzling || !!this.lesson;
     const screen = open('history') ? 'history-open' : open('settings-screen') ? 'rail-settings' : training ? 'rail-train' : 'rail-play';
     for (const id of ['rail-play', 'rail-train', 'history-open', 'rail-settings']) {
       if (id === screen) this.el[id].setAttribute('aria-current', 'page');
@@ -947,6 +1006,7 @@ export class App {
     this.parkPuzzle();
     this.courseGame = course && { tree: course.tree, tier: course.tier, offSaid: false, endSaid: false };
     this.endLesson();
+    this.endEndgame();
     const id = ++this.gameId;
     this.waitingReply = false;
     this.reviewing?.abort?.abort();
@@ -1057,7 +1117,7 @@ export class App {
   /** Writes the game in progress to this device (nothing is saved before the first move). */
   private save(): void {
     const r = this.record;
-    if (!r || !this.game || this.reviewing || this.puzzling || this.lesson) return; // a reviewed game is saved only when a sideline is kept
+    if (!r || !this.game || this.reviewing || this.puzzling || this.lesson || this.endgame) return; // a reviewed game is saved only when a sideline is kept
     r.moves = this.game.moves.map((m) => m.uci);
     if (!r.moves.length) {
       // Nothing worth keeping yet; and if moves were saved before (a takeback to the start), forget that game
@@ -1085,6 +1145,7 @@ export class App {
     this.renderFocus();
     this.renderReviewBar();
     this.renderPuzzleBar();
+    this.renderEndgameBar();
     this.renderLessonBar();
     if (this.sideline) return this.renderSideline();
     this.board.set({ viewOnly: false });
@@ -1092,9 +1153,9 @@ export class App {
     const shown = view ?? { fen: g.fen, turn: g.turn, inCheck: g.inCheck, lastMove: g.lastMove };
     const last = shown.lastMove;
     // Viewing the past: the board is read-only.
-    const canMove = !this.reviewing && !nav.viewing && g.isPlayerTurn && !g.result.over && !this.thinking && (!this.puzzling || this.puzzling.phase === 'solving') && (!this.lesson || this.lesson.phase === 'quiz');
+    const canMove = !this.reviewing && !nav.viewing && g.isPlayerTurn && !g.result.over && !this.thinking && (!this.puzzling || this.puzzling.phase === 'solving') && (!this.lesson || this.lesson.phase === 'quiz') && (!this.endgame || this.endgame.phase === 'play');
     // While the coach picks its reply in a plain game, the player may queue a move (a premove).
-    const canPremove = !canMove && this.waitingReply && !this.reviewing && !nav.viewing && !this.puzzling && !this.lesson && !g.result.over;
+    const canPremove = !canMove && this.waitingReply && !this.reviewing && !nav.viewing && !this.puzzling && !this.lesson && !this.endgame && !g.result.over;
     if (!canMove && !canPremove) this.board.cancelPremove();
     this.board.set({
       fen: shown.fen,
@@ -1123,7 +1184,7 @@ export class App {
       this.board.set({ movable: { color: shown.turn, dests: dests as Map<Key, Key[]> } });
     }
     this.renderMaterial(shown.fen);
-    this.renderEndSignals(shown.fen, !nav.viewing && !this.reviewing && !this.puzzling && !this.lesson && g.result.over);
+    this.renderEndSignals(shown.fen, !nav.viewing && !this.reviewing && !this.puzzling && !this.lesson && !this.endgame && g.result.over);
     this.renderMoves();
     this.renderBubble();
     this.renderNav(shown.lastMove?.san);
@@ -1149,6 +1210,7 @@ export class App {
       const taken = side === 'w' ? 'b' : 'w'; // the colour of those pieces
       const ahead = side === 'w' ? m.balance : -m.balance;
       el.replaceChildren();
+      if (this.endgame) return; // a built endgame position: missing pieces were never captured
       for (const type of ['q', 'r', 'b', 'n', 'p']) {
         const n = pieces.filter((p) => p === type).length;
         if (!n) continue;
@@ -1462,7 +1524,7 @@ export class App {
     const mine = this.settings.level;
     const picked = open('newgame')
       ? Number((this.el['ng-level'] as HTMLSelectElement).value)
-      : open('puzzles-screen') || open('train-screen')
+      : open('puzzles-screen') || open('train-screen') || open('endgames-screen')
         ? this.puzzlePick || mine
         : open('openings-screen')
           ? this.openingPick || mine
@@ -1672,6 +1734,7 @@ export class App {
     if (this.reviewing) return this.sidelineFromReview(from, to);
     if (this.puzzling) return this.onPuzzleMove(from, to);
     if (this.lesson) return this.onLessonMove(from, to);
+    if (this.endgame) return this.onEndgameMove(from, to);
     this.clearOpportunity();
     const id = this.gameId;
     let promotion = '';
@@ -1906,6 +1969,7 @@ export class App {
     if (this.nav.viewing || this.sideline) return;
     if (this.puzzling) return this.puzzleHint();
     if (this.lesson) return this.lessonHint();
+    if (this.endgame) return this.endgameHint();
     const id = this.gameId;
     const ply = this.game.moves.length;
     const coach = await this.coach;
@@ -1934,6 +1998,7 @@ export class App {
     this.save(); // the game in progress stays as it is, to come back to
     this.parkPuzzle();
     this.endLesson();
+    this.endEndgame();
     ++this.gameId; // drops whatever the live game was waiting for
     this.waitingReply = false;
     this.puzzling = undefined;
@@ -2502,7 +2567,7 @@ export class App {
 
   private backup(): void {
     this.save();
-    const data = { ...this.store.exportAll(), puzzles: this.puzzleResults.all(), puzzleLevels: this.puzzleResults.allLevels(), openings: this.openingProgress.all(), practice: this.deck.all(), vision: this.visionResults.all() };
+    const data = { ...this.store.exportAll(), puzzles: this.puzzleResults.all(), puzzleLevels: this.puzzleResults.allLevels(), openings: this.openingProgress.all(), practice: this.deck.all(), vision: this.visionResults.all(), endgames: this.endgameSolved.all() };
     this.download(JSON.stringify(data), `sideline-backup-${new Date().toISOString().slice(0, 10)}.json`, 'application/json');
     this.el['history-note'].textContent = `Backed up ${data.games.length} game${data.games.length === 1 ? '' : 's'} and ${data.puzzles.length} puzzle result${data.puzzles.length === 1 ? '' : 's'} to a file.`;
   }
@@ -2521,6 +2586,7 @@ export class App {
       if (result) this.openingProgress.importAll(data.openings);
       if (result) this.deck.importAll(data.practice);
       if (result) this.visionResults.importAll(data.vision);
+      if (result) this.endgameSolved.importAll(data.endgames);
       note.textContent = result ? `Restored ${result.added} game${result.added === 1 ? '' : 's'}${puzzles ? ` and ${puzzles} puzzle result${puzzles === 1 ? '' : 's'}` : ''}; ${result.skipped} skipped (already here or unreadable).` : 'That file is not a Sideline backup.';
     } catch {
       note.textContent = 'That file could not be read.';
@@ -2666,7 +2732,8 @@ export class App {
     };
     card('openings', RAIL_ICONS.openings, 'Openings', openings);
     card('puzzles', RAIL_ICONS.puzzles, 'Puzzles', puzzles);
-    card('endgames', RAIL_ICONS.endgames, 'Endgames', 'Coming soon', false);
+    const egSolved = this.endgameSolved.all().length;
+    card('endgames', RAIL_ICONS.endgames, 'Endgames', egSolved ? `${egSolved} position${egSolved === 1 ? '' : 's'} solved` : 'Mates and pawn endings, from Lichess Practice');
     const last = this.visionResults.all().at(-1);
     card('vision', RAIL_ICONS.vision, 'Board vision', last ? `Last round: ${last.right} / ${last.total} in ${formatTime(last.ms)}` : 'Find and name squares, from both sides');
     focus.append(hero, cards);
@@ -2686,6 +2753,10 @@ export class App {
     if (!go || go.disabled) return;
     const what = go.dataset.train;
     if (what === 'vision') return this.showScreen('vision');
+    if (what === 'endgames') {
+      this.endgameView = undefined;
+      return this.showScreen('endgames');
+    }
     if (what === 'openings' || what === 'puzzles') {
       this.openingPick = this.puzzlePick; // the hub's coach
       if (what === 'openings') this.openingView = undefined;
@@ -2698,6 +2769,7 @@ export class App {
     this.el['puzzles-note'].textContent = '';
     this.save(); // the game in progress stays as it is, to come back to
     this.endLesson();
+    this.endEndgame();
     this.reviewing?.abort?.abort();
     this.reviewing = undefined;
     if (this.sideline) this.exitSideline();
@@ -3043,6 +3115,7 @@ export class App {
     this.parked = undefined;
     this.save(); // the game in progress stays as it is
     this.endLesson();
+    this.endEndgame();
     ++this.gameId;
     this.waitingReply = false;
     this.reviewing?.abort?.abort();
@@ -3092,6 +3165,397 @@ export class App {
     (this.el['puzzle-skip'] as HTMLButtonElement).disabled = pz.phase === 'intro';
     this.el['puzzle-skip'].hidden = pz.phase === 'solved'; // the card under the coach offers Next puzzle then
     this.el['puzzle-exit'].hidden = pz.phase === 'solved'; // and Back to puzzles
+  }
+
+  // --- Endgames (task 8.4, agreed Dec 2) ------------------------------------------------------------------------
+  // Lichess Practice's endgame positions, played on the game screen against full-strength Stockfish. A position
+  // with Lichess's line is watched first (Next), then played from the start. The coach says the goal, a move that
+  // throws the goal away (with a takeback offer), stalemate, and at the end the moves against the tablebase's best.
+
+  /** The Endgames screen: the coach row and the studies by group, or one study's positions. */
+  private async renderEndgamesScreen(): Promise<void> {
+    const box = this.el['endgames-list'];
+    const note = this.el['endgames-note'];
+    note.textContent = '';
+    let data;
+    try {
+      data = await loadEndgames();
+    } catch {
+      note.textContent = 'The endgames could not be loaded. Check your connection and try again.';
+      return;
+    }
+    const mine = this.settings.level;
+    const chosen = levelInfo(this.puzzlePick || mine);
+    const study = this.endgameView ? data.studies.find((s) => s.id === this.endgameView) : undefined;
+    this.el['endgames-close'].textContent = study ? 'All endgames' : 'Back to Train';
+    this.el['endgames-title'].textContent = study ? studyTitle(study) : 'Endgames';
+    if (study) {
+      const focus = this.tinted(document.createElement('section'), chosen);
+      focus.className = 'p-focus';
+      const intro = document.createElement('p');
+      intro.className = 'p-say';
+      intro.textContent = `From Lichess Practice, in its order. ${study.chapters.some((c) => c.line.length) ? 'A position marked “watch” shows Lichess’s line first, then you play it. ' : ''}Stockfish defends; the goal comes from the tablebase.`;
+      const list = document.createElement('div');
+      list.className = 'e-list';
+      for (const c of study.chapters) {
+        const b = document.createElement('button');
+        b.type = 'button';
+        b.className = 'e-item';
+        b.dataset.echapter = c.id;
+        const done = this.endgameSolved.has(c.id);
+        b.innerHTML = '<span class="e-name"></span><span class="p-meta"></span>';
+        b.querySelector('.e-name')!.textContent = `${done ? '✓ ' : ''}${c.name}`;
+        b.querySelector('.p-meta')!.textContent = [c.goal === 'draw' ? 'Hold the draw' : c.goal === 'win' ? 'Win' : 'Play it out', `as ${c.side === 'white' ? 'White' : 'Black'}`, c.line.length ? 'watch first' : ''].filter(Boolean).join(' · ');
+        list.append(b);
+      }
+      focus.append(intro, list);
+      box.replaceChildren(focus);
+      return;
+    }
+    const picker = this.coachPicker(chosen, mine, 'epick');
+    const focus = this.tinted(document.createElement('section'), chosen);
+    focus.className = 'p-focus';
+    const hero = document.createElement('div');
+    hero.className = 'p-hero';
+    const who = document.createElement('div');
+    const title = document.createElement('h3');
+    title.textContent = `${chosen.coach.name} · about ${chosen.shownRating}`;
+    const say = document.createElement('p');
+    say.className = 'p-say';
+    const next = TIER_STUDIES[chosen.level] ?? [];
+    const names = data.studies.filter((s) => next.includes(s.id)).map(studyTitle);
+    say.textContent = `Lichess Practice's endgames. At my level, start with ${listAnd(names)}.`;
+    who.append(title, say);
+    hero.append(coachFace(chosen, 'lg'), who);
+    focus.append(hero);
+    const groups: [string, string][] = [['mates', 'Checkmates'], ['pawns', 'Pawn endings'], ['rooks', 'Rook endings']];
+    for (const [topic, name] of groups) {
+      const h = document.createElement('h4');
+      h.className = 'o-group';
+      h.textContent = OPEN_TOPICS.has(topic) ? name : `${name} · coming later`;
+      const tiles = document.createElement('div');
+      tiles.className = 'p-themes';
+      for (const s of data.studies.filter((x) => x.topic === topic)) {
+        const b = document.createElement('button');
+        b.type = 'button';
+        b.className = 'p-tile';
+        b.dataset.estudy = s.id;
+        b.disabled = !OPEN_TOPICS.has(topic);
+        const solved = this.endgameSolved.count(s.chapters.map((c) => c.id));
+        const bar = document.createElement('span');
+        bar.className = 'p-bar';
+        const fill = document.createElement('i');
+        fill.style.width = `${(solved / s.chapters.length) * 100}%`;
+        bar.append(fill);
+        b.innerHTML = '<span class="p-name"></span>';
+        b.querySelector('.p-name')!.textContent = studyTitle(s);
+        const meta = document.createElement('span');
+        meta.className = 'p-meta';
+        meta.textContent = `${solved} / ${s.chapters.length} solved${next.includes(s.id) ? ` · ${chosen.coach.name}'s pick` : ''}`;
+        b.append(bar, meta);
+        if (next.includes(s.id)) b.classList.add('e-next');
+        tiles.append(b);
+      }
+      focus.append(h, tiles);
+    }
+    box.replaceChildren(picker, focus);
+  }
+
+  private async onEndgamesClick(e: MouseEvent): Promise<void> {
+    const t = e.target as HTMLElement;
+    const pick = t.closest<HTMLElement>('[data-epick]');
+    if (pick) {
+      this.puzzlePick = this.openingPick = Number(pick.dataset.epick);
+      this.keepPickerScroll(this.el['endgames-list'], () => this.renderEndgamesScreen());
+      return this.screenCoach();
+    }
+    const st = t.closest<HTMLButtonElement>('[data-estudy]');
+    if (st && !st.disabled) {
+      this.endgameView = st.dataset.estudy;
+      await this.renderEndgamesScreen();
+      this.el['endgames-list'].scrollTop = 0;
+      return;
+    }
+    const ch = t.closest<HTMLElement>('[data-echapter]');
+    if (ch && this.endgameView) {
+      const data = await loadEndgames();
+      const study = data.studies.find((s) => s.id === this.endgameView);
+      const chapter = study?.chapters.find((c) => c.id === ch.dataset.echapter);
+      if (study && chapter) await this.startEndgame(study, chapter, levelInfo(this.puzzlePick || this.settings.level), true);
+    }
+  }
+
+  /** Puts a position on the game screen: Lichess's line to watch first (when it has one and `watch`), else play. */
+  private async startEndgame(study: EndgameStudy, chapter: EndgameChapter, level: Level, watch: boolean): Promise<void> {
+    if (!this.endgame) this.save(); // the game in progress stays as it is, to come back to
+    this.parkPuzzle();
+    this.endLesson();
+    this.endEndgame();
+    this.reviewing?.abort?.abort();
+    this.reviewing = undefined;
+    if (this.sideline) this.exitSideline();
+    const id = ++this.gameId;
+    this.waitingReply = false;
+    this.mode = ENDGAME;
+    void this.showCoach(level);
+    const fen = freshFen(chapter.fen);
+    const line: string[] = [];
+    const walk = new Chess(fen);
+    for (const san of chapter.line) {
+      const m = walk.move(san);
+      line.push(m.from + m.to + (m.promotion ?? ''));
+    }
+    const eg: EndgameSession = { study, chapter, level, fen, line, phase: line.length && watch ? 'watch' : 'play', watched: 0, verdict: startVerdict(chapter.goal), hints: 0, hintStep: 0, takebacks: 0, failed: false, moves: 0 };
+    this.endgame = eg;
+    this.game = new Game(chapter.side, fen);
+    this.record = undefined;
+    this.coach = Promise.all([this.analyst, this.book]).then(([a, book]) => new Coach(a, level, chapter.side === 'white' ? 'w' : 'b', ENDGAME, book));
+    this.nav.reset(0);
+    this.log.clear();
+    this.viewShapes = false;
+    this.stopDemo();
+    this.thinking = false;
+    this.el.choices.hidden = true;
+    this.board.set({ orientation: chapter.side, lastMove: undefined });
+    this.board.setAutoShapes([]);
+    this.showScreen('play');
+    this.railCurrent();
+    if (id !== this.gameId) return;
+    if (eg.phase === 'watch') {
+      this.say({ kind: 'phase', text: `${chapter.name}. First, watch Lichess Practice's line for this position: tap Next to step through it. Then it's your turn from the start.`, mood: 'neutral', shapes: this.lichessShapes(chapter) });
+      this.status('Watching Lichess’s line.');
+    } else this.sayGoal();
+    this.sync();
+  }
+
+  /** Lichess's square marks and arrows of a position, in chessground's form (G green, R red, B blue, Y yellow). */
+  private lichessShapes(ch: EndgameChapter): Shape[] {
+    const brush = (c: string) => (({ G: 'green', R: 'red', B: 'blue', Y: 'yellow' }) as Record<string, Shape['brush']>)[c] ?? 'green';
+    return [
+      ...ch.shapes.squares.map((q) => ({ orig: q.square as Square, brush: brush(q.colour) })),
+      ...ch.shapes.arrows.map((a) => ({ orig: a.from as Square, dest: a.to as Square, brush: brush(a.colour) })),
+    ];
+  }
+
+  private sayGoal(): void {
+    const eg = this.endgame;
+    if (!eg) return;
+    this.say({ kind: 'phase', text: goalWords(eg.study, eg.chapter), mood: 'thinking' });
+    this.status(`${eg.chapter.side === 'white' ? 'White' : 'Black'} to move.`);
+    if (!this.game.isPlayerTurn) void this.endgameReply(this.gameId);
+  }
+
+  /** Next while watching: Lichess's next move; after the last one, back to the start for your turn. */
+  private endgameNext(): void {
+    const eg = this.endgame;
+    if (!eg || eg.phase !== 'watch') return;
+    if (eg.watched < eg.line.length) {
+      const m = this.played(this.game.play(eg.line[eg.watched++]));
+      this.nav.reset(this.game.moves.length);
+      const last = eg.watched === eg.line.length;
+      this.say({ kind: 'line', text: `${endgameMoveNumber(this.game.moves.length, eg.fen)}${m.san}${last ? '. That is the end of the line. Tap Next for your turn.' : ''}`, mood: 'neutral' });
+      this.sync();
+      return;
+    }
+    eg.phase = 'play';
+    this.game = new Game(eg.chapter.side, eg.fen);
+    this.nav.reset(0);
+    this.log.clear();
+    this.board.set({ lastMove: undefined });
+    this.board.setAutoShapes([]);
+    this.say({ kind: 'phase', text: 'Your turn, from the start.', mood: 'neutral' });
+    this.sayGoal();
+    this.sync();
+  }
+
+  private async onEndgameMove(from: Square, to: Square): Promise<void> {
+    const eg = this.endgame;
+    if (!eg || eg.phase !== 'play') return;
+    const id = this.gameId;
+    let promotion = '';
+    if (this.game.isPromotion(from, to)) {
+      promotion = await this.askPromotion(this.game.playerColor);
+      if (id !== this.gameId) return;
+    }
+    this.el.choices.hidden = true;
+    eg.hintStep = 0;
+    const move = this.played(this.game.play(from + to + promotion));
+    eg.moves++;
+    this.nav.reset(this.game.moves.length);
+    this.board.setAutoShapes([]);
+    this.el['bubble-box'].classList.add('stale');
+    this.sync();
+    if (this.game.result.over) return this.endgameOver();
+    this.thinking = true;
+    this.status('Thinking…');
+    this.sync();
+    const ev = await (await this.analyst).evaluate(this.game.fen, 1, ENDGAME_DEPTH);
+    if (id !== this.gameId || this.endgame !== eg) return;
+    // Scores are from the side to move (the engine now): the player's side is the negation.
+    const v: EndgameVerdict = endgameVerdict(-ev.bestCp, ev.mateIn === undefined ? undefined : -ev.mateIn);
+    const player = eg.chapter.side === 'white' ? 'w' : 'b';
+    if (!eg.failed && slipped(eg.chapter.goal, eg.verdict, v)) {
+      this.thinking = false;
+      this.sync();
+      this.say({ kind: 'mistake', text: slipWords(eg.chapter.goal, move.san, v), mood: 'concerned' });
+      const choice = await this.askEndgame([['takeback', 'Take back', true], ['play', 'Play on', false]]);
+      if (id !== this.gameId || this.endgame !== eg) return;
+      if (choice === 'takeback') {
+        eg.takebacks++;
+        eg.moves--;
+        this.game.takeback();
+        this.nav.reset(this.game.moves.length);
+        this.board.setAutoShapes([]);
+        this.say({ kind: 'phase', text: 'Taken back. Try another move.', mood: 'neutral' });
+        this.status('Your move. Try another one.');
+        this.sync();
+        return;
+      }
+      eg.failed = true;
+      this.say({ kind: 'phase', text: 'Playing on: this try no longer counts as solved. Restart any time.', mood: 'neutral' });
+    }
+    if (v !== 'unclear') eg.verdict = v;
+    if (!eg.failed && eg.chapter.goal === 'win' && wonByMaterial(eg.study, this.game.fen, player, v)) return this.endgameSolvedNow(false, false);
+    if (!eg.failed && eg.chapter.goal === 'draw' && eg.moves >= HOLD_MOVES && v !== 'loss') return this.endgameSolvedNow(false, true);
+    await this.endgameReply(id, ev.lines[0]?.pv[0]);
+  }
+
+  /** The engine's move (`uci` from the search just made, else a new one), then the player's turn. */
+  private async endgameReply(id: number, uci?: string): Promise<void> {
+    const eg = this.endgame;
+    if (!eg) return;
+    this.thinking = true;
+    this.sync();
+    const [best] = await Promise.all([uci ?? (await this.analyst).evaluate(this.game.fen, 1, ENDGAME_DEPTH).then((e) => e.lines[0]?.pv[0]), sleep(MIN_THINK_MS)]);
+    if (id !== this.gameId || this.endgame !== eg || !best) return;
+    this.played(this.game.play(best));
+    this.nav.reset(this.game.moves.length);
+    this.thinking = false;
+    this.board.setAutoShapes([]);
+    this.sync();
+    if (this.game.result.over) return this.endgameOver();
+    this.status('Your move.');
+  }
+
+  /** The game on the board ended: solved, or a fail with Take back / Try again. */
+  private async endgameOver(): Promise<void> {
+    const eg = this.endgame;
+    if (!eg) return;
+    const r = this.game.result;
+    if (!r.over) return;
+    this.thinking = false;
+    const me = eg.chapter.side;
+    const them = me === 'white' ? 'black' : 'white';
+    const w = endWords(eg.chapter.goal, r.winner === me, r.winner === them, r.reason, this.game.turn);
+    if (w.solved && !eg.failed) {
+      this.say({ kind: 'praise', text: w.text, mood: 'pleased', cue: r.winner === me ? 'win' : undefined });
+      return this.endgameSolvedNow(r.winner === me, eg.chapter.goal === 'draw');
+    }
+    eg.phase = 'done';
+    this.say({ kind: 'phase', text: w.text, mood: 'concerned', cue: r.winner === them ? 'loss' : 'draw' });
+    this.status('Over.');
+    this.sync();
+    const id = this.gameId;
+    const choice = await this.askEndgame([['takeback', 'Take back', false], ['restart', 'Try again', true]]);
+    if (id !== this.gameId || this.endgame !== eg) return;
+    if (choice === 'restart') return void this.startEndgame(eg.study, eg.chapter, eg.level, false);
+    eg.takebacks++;
+    eg.phase = 'play';
+    this.game.takeback();
+    eg.moves = this.game.moves.filter((m) => m.color === this.game.playerColor).length;
+    this.nav.reset(this.game.moves.length);
+    this.status('Your move. Try another one.');
+    this.sync();
+  }
+
+  /** The goal is met: recorded (clean when no hint and no takeback), and the way on. */
+  private async endgameSolvedNow(mated: boolean, heldDraw: boolean): Promise<void> {
+    const eg = this.endgame;
+    if (!eg) return;
+    eg.phase = 'done';
+    this.thinking = false;
+    const clean = !eg.hints && !eg.takebacks;
+    this.endgameSolved.add(eg.chapter.id, clean);
+    this.deck.record(endgameCardId(eg.chapter.id), clean);
+    this.say({ kind: 'praise', text: endgameSolvedWords({ mated, moves: eg.moves, fastest: fastestMate(eg.chapter), clean, heldDraw }), mood: 'pleased' });
+    this.setMood('pleased');
+    this.status('Solved.');
+    this.sync();
+    const idx = eg.study.chapters.indexOf(eg.chapter);
+    const next = eg.study.chapters[idx + 1];
+    const id = this.gameId;
+    const choice = await this.askEndgame(next ? [['list', 'All positions', false], ['next', 'Next position', true]] : [['list', 'All positions', true]]);
+    if (id !== this.gameId || this.endgame !== eg) return;
+    if (choice === 'next' && next) return void this.startEndgame(eg.study, next, eg.level, true);
+    await this.exitEndgame();
+  }
+
+  /** Buttons under the coach; resolves with the tapped one's key. */
+  private askEndgame(buttons: [string, string, boolean][]): Promise<string> {
+    const box = this.el.choices;
+    box.innerHTML = buttons.map(([k, label, primary]) => `<button data-choice="${k}"${primary ? ' class="primary"' : ''}>${label}</button>`).join('');
+    box.hidden = false;
+    return new Promise((resolve) => {
+      box.onclick = (e) => {
+        const c = (e.target as HTMLElement).closest<HTMLElement>('button')?.dataset.choice;
+        if (!c) return;
+        box.hidden = true;
+        box.onclick = null;
+        resolve(c);
+      };
+    });
+  }
+
+  /** Hints: first the square the engine's move starts from, then the move itself (counted: not a clean solve). */
+  private async endgameHint(): Promise<void> {
+    const eg = this.endgame;
+    if (!eg || eg.phase !== 'play' || !this.game.isPlayerTurn || this.thinking) return;
+    const id = this.gameId;
+    const ply = this.game.moves.length;
+    const ev = await (await this.analyst).evaluate(this.game.fen, 1, ENDGAME_DEPTH);
+    if (id !== this.gameId || ply !== this.game.moves.length) return;
+    const best = ev.lines[0]?.pv[0];
+    if (!best) return;
+    eg.hints++;
+    const from = best.slice(0, 2) as Square;
+    if (eg.hintStep === 0) {
+      eg.hintStep = 1;
+      this.say({ kind: 'hint', text: `The engine's move starts from ${from}.`, mood: 'thinking', shapes: [{ orig: from, brush: 'green' }] });
+    } else {
+      const san = new Chess(this.game.fen).move({ from, to: best.slice(2, 4), promotion: best[4] }).san;
+      this.say({ kind: 'hint', text: `The engine plays ${san}.`, mood: 'thinking', shapes: [{ orig: from, dest: best.slice(2, 4) as Square, brush: 'green' }] });
+    }
+  }
+
+  /** The bar under the board in an endgame: the study and position, Next while watching, Restart, Back. */
+  private renderEndgameBar(): void {
+    const eg = this.endgame;
+    const bar = this.el['endgame-bar'];
+    bar.hidden = !eg;
+    if (!eg) return;
+    const pos = eg.study.chapters.indexOf(eg.chapter) + 1;
+    this.el['endgame-text'].textContent = `${studyTitle(eg.study)} · ${eg.chapter.name} · ${pos} / ${eg.study.chapters.length}`;
+    this.el['endgame-next'].hidden = eg.phase !== 'watch';
+    this.el['endgame-next'].textContent = eg.watched >= eg.line.length ? 'Your turn ›' : 'Next ›';
+    (this.el['endgame-restart'] as HTMLButtonElement).disabled = this.thinking;
+  }
+
+  /** Back to the Endgames screen at this study; the game in progress comes back underneath. */
+  private async exitEndgame(): Promise<void> {
+    const eg = this.endgame;
+    if (!eg) return;
+    this.endgameView = eg.study.id;
+    await this.backToGame();
+    this.showScreen('endgames');
+  }
+
+  /** Stops the endgame on the board; nothing when there is none. */
+  private endEndgame(): void {
+    if (!this.endgame) return;
+    this.endgame = undefined;
+    this.el.choices.hidden = true;
+    this.el.choices.onclick = null;
+    this.thinking = false;
   }
 
   // --- Openings (task 6.2) ------------------------------------------------
@@ -3811,6 +4275,7 @@ export class App {
     this.reviewing = undefined;
     if (this.sideline) this.exitSideline();
     this.endLesson();
+    this.endEndgame();
     ++this.gameId;
     this.waitingReply = false;
     const token = ++this.lessonToken;
