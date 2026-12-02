@@ -2253,6 +2253,55 @@ button.primary {
     grid-column: span 2;
   }
 
+  /* Focus mode (Learn, sidelines, Review): the words matter most, so the face shrinks to a small portrait with the
+     name beside it, and the stepper and Remove share one row; the bubble gets that height (it had two lines). */
+  :root.focus .coach {
+    gap: 8px;
+  }
+
+  :root.focus .coach .coach-face {
+    flex-direction: row;
+    justify-content: center;
+    gap: 12px;
+  }
+
+  :root.focus .coach .portrait {
+    width: 72px;
+    height: 72px;
+  }
+
+  :root.focus .coach .face-name {
+    max-width: none;
+  }
+
+  :root.focus .nav,
+  :root.focus .board-area.sidelining .nav {
+    display: flex;
+    flex-wrap: wrap;
+  }
+
+  :root.focus .nav > button {
+    flex: 1 1 40px;
+    min-width: 0;
+  }
+
+  :root.focus .nav > .sl-only {
+    flex: 0 1 auto;
+    padding-inline: 10px;
+  }
+
+  /* Remove as an icon here, so the row fits the narrow column (its title and label still say "Remove"). */
+  :root.focus .nav > #sideline-undo {
+    flex: 1 1 40px;
+    padding-inline: 0;
+    font-size: 0;
+  }
+
+  :root.focus .nav > #sideline-undo::before {
+    content: '⌫';
+    font-size: var(--fs-lg);
+  }
+
   /* Focus mode (decision 62): no tab bar and no move strip, so the board takes that height back; under it only
      the timeline (Review) or the chart (a sideline). */
   :root.focus .layout,

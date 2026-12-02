@@ -586,7 +586,7 @@ export class App {
             <button id="nav-forward" aria-label="Next move">›</button>
             <button id="nav-live" aria-label="Latest position">»</button>
             <button id="takeback" class="undo">↶ Take back</button>
-            <button id="sideline-undo" class="sl-only" title="Remove the last move of this line">Remove</button>
+            <button id="sideline-undo" class="sl-only" title="Remove the last move of this line" aria-label="Remove the last move of this line">Remove</button>
             <button id="sideline-arrows" class="sl-only" aria-pressed="false">Engine moves</button>
             <button id="review-next" class="primary moment-next" hidden>Next moment <span id="review-count" class="count"></span> ›</button>
           </div>
