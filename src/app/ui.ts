@@ -62,6 +62,7 @@ interface Settings {
 const SETTINGS_KEY = 'sideline.settings';
 const MIN_THINK_MS = 600; // the coach shouldn't reply instantly
 const DEMO_STEP_MS = 900; // one move of the ghost line (task 1.12a)
+const REWIND_STEP_MS = 220; // one move back on the way to the next line's fork
 
 function loadSettings(): Settings {
   try {
@@ -353,6 +354,8 @@ interface CourseRun {
   /** At a question: what is asked (the goal, then "Try again" or the course move), shown first; and the words on their move, after it. */
   ask: Map<number, string>;
   about: Map<number, string>;
+  /** Moves found with a hint or shown this visit: not learned (they come back next time), but done for now, so › goes on to the next line instead of back to them. */
+  seen: Set<string>;
 }
 
 interface DrillRun {
@@ -3294,7 +3297,7 @@ export class App {
     const lines = courseLines(tree, tier);
     if (!lines.length) return;
     const start = tree.nodes[0];
-    const run: CourseRun = { start, nodeOf: new Map(), shapes: new Map(), asks: new Map(), leftSaid: false, ask: new Map(), about: new Map() };
+    const run: CourseRun = { start, nodeOf: new Map(), shapes: new Map(), asks: new Map(), leftSaid: false, ask: new Map(), about: new Map(), seen: new Set() };
     const ls: LessonSession = { tree, level, lines, line: lines[0], steps: [], index: 0, practice: false, phase: 'auto', hintStep: 0, learnedNow: 0, found: 0, asked: 0, course: run };
     this.lessonOnBoard(ls);
     this.openingView = courseId;
@@ -3322,9 +3325,9 @@ export class App {
     this.cursorMoved(sl);
   }
 
-  /** Whether a move of the course is learned (by its path key). */
+  /** Whether a move of the course is done for this visit: learned, or found with help just now (it comes back next time). */
   private courseLearned(ls: LessonSession): (key: string) => boolean {
-    return (k) => this.openingProgress.isLearned(ls.tree.id, k);
+    return (k) => this.openingProgress.isLearned(ls.tree.id, k) || !!ls.course?.seen.has(k);
   }
 
   /** The course node at a move of the chart: one opened as the course's, or the fork; undefined off the course. */
@@ -3421,7 +3424,10 @@ export class App {
           ls.learnedNow++;
           ln.course = { ...ln.course, learned: true };
           ln.phrase = this.voice.next(this.boardCoach?.coach.id ?? '', 'lessonRight', { plain: this.settings.plain });
-        } else text += ask!.shown ? ' I showed you this one, so it comes back next time.' : ' You had a hint, so this move comes back next time.';
+        } else {
+          run.seen.add(key);
+          text += ask!.shown ? ' I showed you this one, so it comes back next time.' : ' You had a hint, so this move comes back next time.';
+        }
       }
       shapes.push(...tagShapes(foundTags(cn.tags, tier), to, cn.fen, 'green').map(ideaDraw), ...defends(prev.fen, cn.uci).map((p) => ({ orig: p.square as Key, brush: 'green' })));
     }
@@ -3539,16 +3545,17 @@ export class App {
         break;
       }
     }
-    if (back.reply.who === 'player') {
-      sl.goto(forkLn);
-      return this.cursorMoved(sl);
-    }
-    const ln = this.openCourseNode(ls, forkLn, back.reply, 'shown');
-    const words = backToForkWords(tree, back.fork);
-    // At a question the question stays first; "Back to …" goes in front of the words on their move.
-    const at = ln.notes.length > 1 ? 1 : 0;
-    if (!ln.notes.some((n) => n.startsWith('Back to'))) ln.notes = ln.notes.map((n, i) => (i === at ? `${words} ${n}` : n));
-    go(ln);
+    // Back to the fork a move at a time (the user's request: see where the next line leaves this one), then on.
+    void this.rewindTo(sl, forkLn).then((ok) => {
+      if (!ok || this.lesson !== ls) return;
+      if (back.reply.who === 'player') return this.cursorMoved(sl);
+      const ln = this.openCourseNode(ls, forkLn, back.reply, 'shown');
+      const words = backToForkWords(tree, back.fork);
+      // At a question the question stays first; "Back to …" goes in front of the words on their move.
+      const at = ln.notes.length > 1 ? 1 : 0;
+      if (!ln.notes.some((n) => n.startsWith('Back to'))) ln.notes = ln.notes.map((n, i) => (i === at ? `${words} ${n}` : n));
+      go(ln);
+    });
   }
 
   /** The options at a course move: their replies (with shares), or your move once it is learned (never before: that is the question). */
@@ -3880,6 +3887,7 @@ export class App {
     const left = d.from === 'tab' ? this.drillOverview(tier).due : this.drillDeck(ls.tree.id, tier).due.size;
     const where = d.from === 'tab' ? 'over all your courses' : 'in this course';
     const name = ls.line.nodes.length ? this.lineName(ls.tree, ls.line.nodes.at(-1)!) : undefined;
+    this.lineCard(name, 'Run done');
     let text = `That's the end of this run${name ? `, the ${name}` : ''}: ${d.hits} of ${total} move${total === 1 ? '' : 's'} found without a hint.`;
     text += left ? ` ${left} move${left === 1 ? ' is' : 's are'} still due ${where}.` : ` Nothing else is due ${where}.`;
     if (d.misses) text += ` ${d.misses === 1 ? 'The one' : `The ${d.misses}`} you missed come${d.misses === 1 ? 's' : ''} back tomorrow.`;
@@ -4055,9 +4063,43 @@ export class App {
       const total = playerNodes(ls.tree, ls.level.level).length;
       const done = Math.min(total, this.openingProgress.countFor(ls.tree.id, ls.level.level));
       this.status(`${courseTitle(ls.tree.id)} with ${ls.level.coach.name} · ${done} / ${total} learned`);
+      // The line's name, big on the board at its end (the user's request: the name should stick, not pass by).
+      if (cn && toMove(ls.tree, cn, ls.level.level) === 'end') this.lineCard(this.lineName(ls.tree, cn), 'End of the line');
     }
     void this.loadOptions(sl, this.sidelineToken);
   }
+
+  /** A card on the board with a line's name, until the position changes (`renderEndSignals` clears it then). */
+  private lineCard(name: string | undefined, caption: string): void {
+    const note = this.el['board-note'];
+    const card = document.createElement('div');
+    card.className = 'card';
+    const cap = document.createElement('span');
+    cap.textContent = caption;
+    card.append(cap);
+    if (name) {
+      const strong = document.createElement('strong');
+      strong.textContent = name;
+      card.append(strong);
+    }
+    note.className = 'board-note line';
+    note.replaceChildren(card);
+    note.hidden = false;
+  }
+
+  /** Steps the cursor back one move at a time to `target` (an ancestor), so the eye follows; false if something else moved it. */
+  private async rewindTo(sl: LineTree, target: LineNode): Promise<boolean> {
+    const token = ++this.rewindToken;
+    while (sl.cursor !== target && sl.cursor.parent) {
+      const at = sl.cursor;
+      await sleep(REWIND_STEP_MS);
+      if (token !== this.rewindToken || this.sideline !== sl || sl.cursor !== at) return false;
+      sl.goto(at.parent!);
+      this.sync();
+    }
+    return true;
+  }
+  private rewindToken = 0;
 
   /** Steps along the Lines: to the fork, back, forward (an opened move, else the engine's best option), to the end. */
   private sideStep(to: 'start' | 'back' | 'forward' | 'end'): void {

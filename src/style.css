@@ -1965,6 +1965,13 @@ button.primary {
   border-color: var(--game-line);
 }
 
+/* A line's name at its end (Learn) or a drill run's end: the coach's accent, no dimming, the board stays usable. */
+.board-note.line .card {
+  max-width: 85%;
+  border-color: var(--coach-accent);
+  text-align: center;
+}
+
 .board-note .card strong {
   font-size: clamp(1.3rem, 7cqw, 2.2rem);
   font-weight: 800;
@@ -2156,6 +2163,9 @@ button.primary {
     grid-area: coach;
     height: auto;
     min-height: 0;
+    /* The coach column never makes the row taller than the board: long words scroll inside the bubble, and the
+       chart under the board stays on screen (the user had to scroll on a foldable). */
+    contain: size;
     margin: 0;
     flex-direction: column;
     align-items: stretch;
