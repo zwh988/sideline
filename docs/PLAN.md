@@ -427,7 +427,7 @@ The user's idea: the board draws what the coach's words say (red for their move,
 ### ⬜ 6.4 Layer 3: plans and structure (later, per opening)
 LLM-drafted at writing time per course and coach (deeper for Moss and Ardea), e.g. "Black aims for …c5 to hit the centre". A script checks each concrete claim against the course's stored lines and explorer games (does …c5 happen? does the bishop go to b2?); unverifiable sentences are flagged and not shipped as fact. The developer edits for clarity (being a beginner helps); outlines go to the community for review (spec). Added one course at a time.
 
-### ⬜ 6.5 Openings in games (to discuss with the user first)
+### ✅ 6.5 Openings in games (Dec 2; STATE decision 70)
 Proposed, not agreed: in a live game, when the opponent leaves a course you've learned, the coach asks "They've left the book: which principle applies?"; in Review a moment "left your repertoire" ("you played 4.Bc4, your course plays 4.Ng5"); suggestions from the openings met in your games (1.7b data: "you faced the Caro-Kann in 9 of your last 20 games").
 
 ### ✅ 6.6 Courses taught through the sideline tree (Nov 30; STATE decision 61)

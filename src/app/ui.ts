@@ -27,10 +27,10 @@ import { MODES, OPENING, PUZZLE, REVIEW, modeInfo, type Mode, type ModeId } from
 import { CATALOG, courseShown, courseTitle, loadCourse, loadIndex } from './openingcatalog';
 import { OpeningProgress } from './openingstore';
 import { PracticeDeck, isDue as cardDue, newCard } from './practice';
-import { deckKeys, drillPath, drillSteps, openingCardId } from '../coach/opening-drill';
+import { deckKeys, drillPath, drillSteps, gameReply, openingCardId } from '../coach/opening-drill';
 import { childrenAt, courseLines, isCourseMove, lineStatuses, pathKey, playerNodes, quizNodes, sanOf, shareAt, type CourseLine, type LineStatus, type LessonStep } from '../coach/opening-lesson';
 import type { CourseNode, CourseTree } from '../coach/opening-tree';
-import { routeLeaf, backToForkWords, courseChild, courseRating, nearestOpenFork, openingPoint, pathTo, replyWords, repliesByShare, routeReply, toMove } from '../coach/opening-route';
+import { routeLeaf, backToForkWords, courseChild, courseRating, nearestOpenFork, nodeByUcis, openingPoint, pathTo, replyWords, repliesByShare, routeReply, toMove } from '../coach/opening-route';
 import { branchWords, compareWords, foundSentence, foundTags, goalQuestion, goalShapes, shownTags, tagShapes, type IdeaShape, ideaHint, ideaSentence, introWords, lineAfterReply, lineText, nodeLabel, punishWords, shownWords, trapWords } from '../coach/opening-words';
 import { PuzzleRun, judgeOther, puzzleHint, solvedWords } from './puzzle';
 import { STAGE_SIZE, choosePuzzle, isMastered, nextLevel, pickTheme, stageFloor, stageOf, stageProgress, startLevel } from './puzzlechoice';
@@ -451,6 +451,10 @@ export class App {
   private openingProgress = new OpeningProgress();
   /** Spaced repetition cards (task 6.3): learned opening moves (puzzles later, 3.3). */
   private deck = new PracticeDeck();
+  /** A game played from a course (6.5): the coach answers with the course's replies while the game is in it. */
+  private courseGame?: { tree: CourseTree; tier: number; offSaid: boolean; endSaid: boolean };
+  /** The course the new-game sheet is open for, if any. */
+  private pendingCourse?: { tree: CourseTree; tier: number };
   /** The last drill run's path per course, so the next run takes other replies when it can. */
   private lastDrill = new Map<string, CourseNode[]>();
   /** The coach shown in the Openings tab, and the course page open there (none: the tab itself). */
@@ -702,6 +706,15 @@ export class App {
       this.screenCoach(); // back to the board's coach now (the close event can come late)
     });
     this.el['ng-start'].addEventListener('click', () => {
+      const pending = this.pendingCourse;
+      if (pending) {
+        // A course game keeps the course's coach and side; the mode is this game's only (settings unchanged).
+        (this.el.newgame as HTMLDialogElement).close();
+        (this.el['openings-screen'] as HTMLDialogElement).close();
+        this.showScreen('play');
+        void this.newGame(undefined, undefined, undefined, { ...pending, mode: modeInfo((this.el['ng-mode'] as HTMLSelectElement).value).id });
+        return;
+      }
       this.updateSettings({
         level: Number((this.el['ng-level'] as HTMLSelectElement).value),
         mode: modeInfo((this.el['ng-mode'] as HTMLSelectElement).value).id,
@@ -850,6 +863,7 @@ export class App {
 
   /** The sheet New game opens: level, mode and colour for this game, starting from the saved choices. */
   private openNewGameSheet(): void {
+    this.sheetFor();
     (this.el['ng-level'] as HTMLSelectElement).value = String(this.settings.level);
     (this.el['ng-mode'] as HTMLSelectElement).value = this.settings.mode;
     (this.el['ng-color'] as HTMLSelectElement).value = this.settings.color;
@@ -903,8 +917,9 @@ export class App {
    * Starts a game (from `fromFen` when given: a pasted FEN; from `playOn`: a reviewed game's moves up to a
    * position, the player keeping their side), or resumes a saved one exactly where it stopped.
    */
-  private async newGame(resume?: SavedGame, fromFen?: string, playOn?: { startFen: string; moves: string[]; color: Color }): Promise<void> {
+  private async newGame(resume?: SavedGame, fromFen?: string, playOn?: { startFen: string; moves: string[]; color: Color }, course?: { tree: CourseTree; tier: number; mode: ModeId }): Promise<void> {
     this.parkPuzzle();
+    this.courseGame = course && { tree: course.tree, tier: course.tier, offSaid: false, endSaid: false };
     this.endLesson();
     const id = ++this.gameId;
     this.waitingReply = false;
@@ -920,8 +935,10 @@ export class App {
     this.onSidelineClosed = undefined;
     // A pasted FEN or `?fen=` starts from a position, playing the side to move
     // (`?fen=` is for testing, and later for starting games from repertoire positions).
-    const startFen = resume?.startFen ?? playOn?.startFen ?? fromFen ?? new URLSearchParams(location.search).get('fen') ?? undefined;
-    const color: Color = resume
+    const startFen = course ? undefined : resume?.startFen ?? playOn?.startFen ?? fromFen ?? new URLSearchParams(location.search).get('fen') ?? undefined;
+    const color: Color = course
+      ? course.tree.side === 'w' ? 'white' : 'black'
+      : resume
       ? resume.playerColor
       : playOn
         ? playOn.color
@@ -934,9 +951,9 @@ export class App {
             ? 'white'
             : 'black'
           : this.settings.color;
-    const level = levelInfo(resume?.level ?? this.settings.level);
+    const level = levelInfo(course?.tier ?? resume?.level ?? this.settings.level);
     void this.showCoach(level);
-    const mode = (this.mode = modeInfo(resume?.mode ?? this.settings.mode));
+    const mode = (this.mode = modeInfo(course?.mode ?? resume?.mode ?? this.settings.mode));
     let game: Game;
     try {
       game = new Game(color, startFen);
@@ -999,7 +1016,9 @@ export class App {
       return;
     }
     const side = color === 'white' ? 'White' : 'Black';
-    const start = playOn ? `Let's play on from here! You're ${side}` : `Let's play! You're ${side}`;
+    const start = course
+      ? `Let's play the ${course.tree.opening}! I'll answer with lines you've learned while the course lasts, then play on as usual. You're ${side}`
+      : playOn ? `Let's play on from here! You're ${side}` : `Let's play! You're ${side}`;
     if (this.game.isPlayerTurn) {
       this.say({ kind: 'phase', text: `${start}, so you go ${playOn ? 'next' : 'first'}.`, mood: 'neutral', cue: 'start' });
       await this.startPlayerTurn(id);
@@ -1639,6 +1658,7 @@ export class App {
     const fenBefore = this.game.fen;
     const move = this.played(this.game.play(from + to + promotion));
     const ply = this.game.moves.length;
+    const courseNote = this.courseGameMove(move.uci);
     this.board.setAutoShapes([]);
     this.el['bubble-box'].classList.add('stale');
     this.sync();
@@ -1699,7 +1719,76 @@ export class App {
       }
       if (this.stale(id, ply)) return;
     }
+    if (courseNote) this.say({ kind: 'line', text: courseNote, mood: 'neutral' });
     await this.opponentMove(id, reply);
+  }
+
+  // --- A game from a course (6.5; the user's calls: a random learned line, drill results count, Lesson by default) ---
+
+  /** Opens the new-game sheet for a game of this course: the course's coach and side fixed, the mode to pick. */
+  private async askCourseGame(courseId: string, tier: number): Promise<void> {
+    let tree: CourseTree;
+    try {
+      tree = await loadCourse(courseId);
+    } catch {
+      this.el['openings-note'].textContent = 'This course could not be loaded. Check your connection and try again.';
+      return;
+    }
+    this.sheetFor({ tree, tier });
+    (this.el['ng-level'] as HTMLSelectElement).value = String(tier);
+    (this.el['ng-color'] as HTMLSelectElement).value = tree.side === 'w' ? 'white' : 'black';
+    (this.el['ng-mode'] as HTMLSelectElement).value = 'lesson';
+    (this.el.newgame as HTMLDialogElement).showModal();
+  }
+
+  /** The sheet as New game, or for a course game (title, and the coach and side fixed). */
+  private sheetFor(course?: { tree: CourseTree; tier: number }): void {
+    this.pendingCourse = course;
+    this.el.newgame.querySelector('h2')!.textContent = course ? `Play the ${courseTitle(course.tree.id)}` : 'New game';
+    (this.el['ng-level'] as HTMLSelectElement).disabled = !!course;
+    (this.el['ng-color'] as HTMLSelectElement).disabled = !!course;
+  }
+
+  /** The course node the game is at (undefined once it left the course or the course has no more moves there). */
+  private courseGameNode(moves = this.game.moves): CourseNode | undefined {
+    const cg = this.courseGame;
+    return cg && nodeByUcis(cg.tree, moves.map((m) => m.uci), cg.tier);
+  }
+
+  /** The coach's reply from the course, while the game is in it; undefined hands over to Maia. */
+  private courseReply(): string | undefined {
+    const cg = this.courseGame;
+    const node = this.courseGameNode();
+    if (!cg || !node) return undefined;
+    const r = gameReply(cg.tree, node, cg.tier, (k) => this.openingProgress.isLearned(cg.tree.id, k));
+    if (!r && !cg.endSaid) {
+      cg.endSaid = true;
+      if (this.mode.prompts) this.say({ kind: 'phase', text: `That's as far as the ${cg.tree.opening} course goes. From here it's a normal game.`, mood: 'neutral' });
+    }
+    return r?.uci;
+  }
+
+  /**
+   * The player's move in a course game: a learned course move asked here is a drill result (hit or miss), and
+   * leaving the course is said once (Lesson only). Returns the words to say, if any.
+   */
+  private courseGameMove(uci: string): string | undefined {
+    const cg = this.courseGame;
+    if (!cg) return undefined;
+    const node = this.courseGameNode(this.game.moves.slice(0, -1));
+    if (!node || toMove(cg.tree, node, cg.tier) !== 'player') return undefined;
+    const mine = childrenAt(cg.tree, node, cg.tier)[0];
+    const key = pathKey(cg.tree, mine);
+    const learned = this.openingProgress.learned(cg.tree.id)[key];
+    if (learned && !mine.defining) {
+      const id = openingCardId(cg.tree.id, key);
+      this.deck.add(id, learned.at);
+      this.deck.record(id, uci === mine.uci);
+    }
+    if (uci === mine.uci || cg.offSaid) return undefined;
+    cg.offSaid = true;
+    if (!this.mode.prompts) return undefined;
+    return `That leaves the ${cg.tree.opening} course: it plays ${nodeLabel(cg.tree, mine)} here.${learned ? ' It comes back sooner in your drill.' : ''} Fine, we play on from here.`;
   }
 
   private async opponentMove(id: number, reply?: Promise<string>): Promise<void> {
@@ -1710,7 +1799,8 @@ export class App {
     this.waitingReply = true;
     this.sync();
     const opponent = await this.opponent;
-    const [uci] = await Promise.all([reply ?? opponent.chooseMove(this.game), sleep(MIN_THINK_MS)]);
+    const fromCourse = this.courseReply();
+    const [uci] = await Promise.all([fromCourse ?? reply ?? opponent.chooseMove(this.game), sleep(MIN_THINK_MS)]);
     if (id !== this.gameId) return; // a new game started meanwhile
 
     const fenBefore = this.game.fen;
@@ -3195,6 +3285,13 @@ export class App {
       dr.textContent = deck.due.size ? `Drill · ${deck.due.size} due` : 'Drill (nothing due)';
       focus.append(dr);
     }
+    // A real game from move 1: the coach answers with the course's replies, then plays on as usual (6.5).
+    const play = document.createElement('button');
+    play.type = 'button';
+    play.className = 'p-start';
+    play.dataset.oplay = '1';
+    play.textContent = 'Play a game with it';
+    focus.append(play);
 
     // Moves after the defining ones, numbered from where the course starts.
     let start = tree.nodes[0];
@@ -3249,6 +3346,7 @@ export class App {
       return this.screenCoach();
     }
     if (t.closest('[data-ocontinue]')) return void this.continueLesson();
+    if (t.closest('[data-oplay]') && this.openingView) return void this.askCourseGame(this.openingView, levelInfo(this.openingPick || this.settings.level).level);
     const drill = t.closest<HTMLElement>('[data-odrill]');
     if (drill) {
       const tier = levelInfo(this.openingPick || this.settings.level).level;

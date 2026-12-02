@@ -74,7 +74,7 @@ npx tsc              # type-check only
 
 - **One task from `docs/PLAN.md` per session.** Start by reading `docs/STATE.md` and the task. If a task turns out bigger than one session, split it in the plan.
 - **Test chess logic with real positions.** Add Vitest tests next to the code (`*.test.ts`), using FENs and hand-checked engine lines. Verify every FEN and line is legal; tests have caught wrong test positions before.
-- **Check behaviour in the browser.** `?fen=<FEN>` starts a game from any position (the player plays the side to move), which makes triggers easy to reproduce. In the page console, modules can be imported directly (`await import('/src/coach/coach.ts')`) to script scenarios with the real engine.
+- **Check behaviour in the browser.** `?fen=<FEN>` starts a game from any position (the player plays the side to move), which makes triggers easy to reproduce. In the page console, modules can be imported directly (`await import('/src/coach/coach.ts')`) to script scenarios with the real engine. In dev, `window.sideline` is the app: call its methods (e.g. `await sideline.onPlayerMove('e2', 'e4')`) to play moves, since chessground ignores synthetic clicks.
 - **Before finishing a task:** `npm test`, `npx tsc`, `npm run build` all pass; check it in the browser; update `docs/STATE.md` (what changed, how verified, new known issues) and tick the task in `docs/PLAN.md`; commit.
 - Keep the user's spec in sync: when a decision changes the spec, note it in `docs/STATE.md` under "Decisions" (the spec update itself is a task in the plan).
 

@@ -8,7 +8,9 @@ async function start() {
   const root = document.querySelector<HTMLDivElement>('#app')!;
   // The theme of the saved tier first, so the page does not flash another coach's colours.
   const theme = await useTheme(initialTheme()).catch(() => useTheme('default'));
-  new App(root, theme);
+  const app = new App(root, theme);
+  // Dev only: scripted browser checks drive the app through it (chessground ignores synthetic clicks).
+  if (import.meta.env.DEV) (window as unknown as { sideline: App }).sideline = app;
 }
 
 // Works offline after the first visit, and can be installed (see scripts/sw-template.js). Not in dev: a cache

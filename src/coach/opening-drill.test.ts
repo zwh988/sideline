@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { Chess } from 'chess.js';
 import type { CourseNode, CourseTree } from './opening-tree';
 import { courseLines, pathKey, quizNodes, shareAt } from './opening-lesson';
-import { DUE_BOOST, MIN_SHARE, deckKeys, drillCounts, drillPath, drillSteps, openingCardId, replyWeights } from './opening-drill';
+import { DUE_BOOST, MIN_SHARE, deckKeys, drillCounts, drillPath, drillSteps, gameReply, openingCardId, replyWeights } from './opening-drill';
 
 const RAW = import.meta.glob('../../public/openings/*.json', { eager: true, query: '?raw', import: 'default' }) as Record<string, string>;
 const load = (id: string): CourseTree => JSON.parse(RAW[`../../public/openings/${id}.json`]);
@@ -127,5 +127,31 @@ describe('drill runs', () => {
     expect(deckKeys(learned, 3).sort()).toEqual(['a', 'b']);
     expect(deckKeys(learned, 6).length).toBe(3);
     expect(openingCardId('vienna-white', 'e2e4 e7e5')).toBe('opening:vienna-white:e2e4 e7e5');
+  });
+});
+
+describe('a game from a course (6.5)', () => {
+  const tier = 1;
+  it('plays the defining moves first (Black course: 1.e4 for White)', () => {
+    expect(gameReply(caro, caro.nodes[0], tier, never)?.san).toBe('e4');
+  });
+
+  it('picks at random among replies with a learned move below, never one without', () => {
+    const branch = firstBranch(vienna, tier);
+    const replies = branch.children.map((i) => vienna.nodes[i]).filter((c) => c.tier <= tier && c.who === 'opponent');
+    // Learn only the lines under two replies.
+    const two = replies.slice(0, 2);
+    const keys = new Set([...allKeys(vienna, tier)].filter((k) => two.some((r) => k.startsWith(pathKey(vienna, r) + ' '))));
+    const seen = new Set<string>();
+    for (let i = 0; i < 40; i++) seen.add(gameReply(vienna, branch, tier, (k) => keys.has(k), () => (i % 10) / 10)!.san);
+    expect([...seen].sort()).toEqual(two.map((r) => r.san).sort());
+  });
+
+  it('with nothing learned, by share; none at the end of the course', () => {
+    const branch = firstBranch(vienna, tier);
+    const top = gameReply(vienna, branch, tier, never, () => 0)!;
+    expect(top.who).toBe('opponent');
+    const leaf = vienna.nodes.find((n) => n.children.length === 0)!;
+    expect(gameReply(vienna, leaf, tier, never)).toBeUndefined();
   });
 });

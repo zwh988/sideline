@@ -115,3 +115,18 @@ export function deckKeys(learned: Record<string, { node: number }>, tier: number
     .filter(([, m]) => m.node <= tier)
     .map(([k]) => k);
 }
+
+/**
+ * The coach's reply in a game played from a course (6.5, the user's call: a random pick among the replies with a
+ * learned move of yours below them). The course's own defining move first; with nothing learned below any reply,
+ * by share. Undefined when the course has no reply here: the game goes on with Maia.
+ */
+export function gameReply(tree: CourseTree, node: CourseNode, tier: number, known: (key: string) => boolean, rand: () => number = Math.random): CourseNode | undefined {
+  const kids = childrenAt(tree, node, tier).filter((c) => c.who === 'opponent');
+  if (!kids.length) return undefined;
+  const defining = kids.find((c) => c.defining);
+  if (defining) return defining;
+  const learned = kids.filter((c) => drillCounts(tree, c, tier, known, () => false).known > 0);
+  if (learned.length) return learned[Math.min(learned.length - 1, Math.floor(rand() * learned.length))];
+  return pick(kids.map((c) => ({ node: c, weight: Math.max(MIN_SHARE, shareAt(c, tier) ?? 0) })), rand())?.node;
+}
