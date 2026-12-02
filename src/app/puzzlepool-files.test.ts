@@ -44,7 +44,7 @@ describe('the built puzzle pool', () => {
       for (const m of p.moves) expect(() => chess.move({ from: m.slice(0, 2), to: m.slice(2, 4), promotion: m[4] }), `${p.id} ${m}`).not.toThrow();
       expect(p.moves.length % 2, p.id).toBe(0); // the opponent's move, then the solver's moves and replies
     }
-  });
+  }, 30_000); // about 4 s alone, more with the whole suite running in parallel
 
   it('stays a few MB compressed (the server gzips it)', () => {
     const info = Object.values(index)[0].default.files;
