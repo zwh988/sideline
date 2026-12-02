@@ -1,9 +1,9 @@
-import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { Chess } from 'chess.js';
 import { studyTitle, type EndgameData } from './endgames';
 
-const data = JSON.parse(readFileSync('public/endgames/practice.json', 'utf8')) as EndgameData;
+const file = import.meta.glob<{ default: EndgameData }>('/public/endgames/practice.json', { eager: true });
+const data = file['/public/endgames/practice.json'].default;
 const chapters = data.studies.flatMap((s) => s.chapters.map((c) => ({ s, c })));
 
 describe('endgame data (Lichess Practice)', () => {
