@@ -16,7 +16,8 @@
     "concepts": "node scripts/concepts.mjs",
     "puzzles": "node scripts/build-puzzles.mjs",
     "puzzle-pool": "node scripts/build-puzzle-pool.mjs",
-    "openings": "node scripts/build-opening-trees.mjs"
+    "openings": "node scripts/build-opening-trees.mjs",
+    "endgames": "node scripts/build-endgames.mjs"
   },
   "dependencies": {
     "@lichess-org/chessground": "^10.5.0",

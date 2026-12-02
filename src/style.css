@@ -2272,6 +2272,7 @@ button.primary {
   #viewtext,
   #review-head,
   #puzzle-text,
+  #endgame-text,
   #lesson-text {
     grid-area: ctx;
   }
@@ -2283,6 +2284,7 @@ button.primary {
   #viewtext,
   #review-head,
   #puzzle-text,
+  #endgame-text,
   #lesson-text,
   #status {
     margin: 8px 0 0;
@@ -2326,8 +2328,15 @@ button.primary {
   .sideline-buttons > button,
   #choices > button,
   #back-to-game {
-    flex: 1;
+    flex: 1 1 auto;
     min-height: var(--h-sm);
+    padding-inline: 8px;
+    white-space: nowrap;
+    font-size: var(--fs-sm);
+  }
+
+  .puzzlebar .review-buttons {
+    flex-wrap: wrap;
   }
 
   /* --- The stepper: equal buttons in one row; the screen's tool is an icon; Next moment sits above it ------ */
@@ -2934,4 +2943,198 @@ button.primary {
   font-size: var(--fs-sm);
   font-weight: 600;
   color: var(--text);
+}
+
+/* The Train hub (task 8.1): a card per kind of training. */
+.t-cards {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+  gap: var(--sp-2);
+}
+
+.t-card {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-3);
+  min-height: 84px;
+  padding: var(--sp-3);
+  text-align: left;
+  border-radius: var(--r-md);
+}
+
+.t-icon {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 48px;
+  height: 48px;
+  border-radius: var(--r-pill);
+  color: var(--p-accent, var(--coach-accent));
+  background: color-mix(in srgb, var(--p-accent, var(--coach-accent)) 16%, transparent);
+}
+
+.t-icon svg {
+  width: 28px;
+  height: 28px;
+}
+
+.t-text {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.t-text strong {
+  font-size: var(--fs-lg);
+}
+
+.t-card:disabled {
+  opacity: 0.55;
+}
+
+/* Board vision (task 8.2). */
+.v-body {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-3);
+}
+
+.v-setup h3,
+.v-end h3 {
+  margin: var(--sp-2) 0 0;
+  font-size: var(--fs-sm);
+  color: var(--muted);
+}
+
+.v-lead {
+  margin: 0;
+}
+
+.v-seg {
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: 1fr;
+  gap: var(--sp-2);
+}
+
+.v-seg button[aria-pressed='true'] {
+  border-color: var(--coach-accent);
+  background: color-mix(in srgb, var(--coach-accent) 22%, transparent);
+}
+
+.v-pad button[aria-pressed='true'] {
+  border-color: var(--coach-accent);
+  background: var(--coach-accent);
+  color: var(--on-accent);
+}
+
+.v-round {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-2);
+  width: 100%;
+  max-width: max(280px, min(520px, calc(100dvh - 300px))); /* the pads stay in view on a short window */
+  margin: 0 auto;
+}
+
+.v-top {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--sp-2);
+  min-height: 2.2em;
+}
+
+.v-ask {
+  margin: 0;
+  font-size: var(--fs-lg);
+}
+
+.v-ask strong {
+  font-size: 1.4em;
+}
+
+.v-board-wrap {
+  width: 100%;
+  aspect-ratio: 1;
+}
+
+.v-board {
+  width: 100%;
+  height: 100%;
+}
+
+cg-board square.v-target {
+  background: var(--coach-accent);
+  box-shadow: inset 0 0 0 3px var(--on-accent);
+}
+
+cg-board square.v-right {
+  background: color-mix(in srgb, var(--good) 75%, transparent);
+}
+
+cg-board square.v-wrong {
+  background: color-mix(in srgb, var(--danger) 75%, transparent);
+}
+
+.v-pads {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-2);
+}
+
+.v-pad {
+  display: grid;
+  grid-template-columns: repeat(8, 1fr);
+  gap: 4px;
+}
+
+.v-pad button {
+  min-height: var(--h-lg);
+  padding: 0;
+  font-size: var(--fs-lg);
+  font-weight: 800;
+}
+
+.v-score {
+  margin: 0;
+  font-size: var(--fs-lg);
+  font-weight: 800;
+}
+
+.v-misses {
+  margin: 0;
+  padding-left: 1.2em;
+}
+
+.v-buttons {
+  display: flex;
+  gap: var(--sp-2);
+  justify-content: flex-end;
+}
+
+/* Endgames (task 8.4): a study's positions, and the coach's pick among the studies. */
+.e-list {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-2);
+}
+
+.e-item {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 2px;
+  min-height: var(--h-lg);
+  padding: var(--sp-2) var(--sp-3);
+  text-align: left;
+  border-radius: var(--r-md);
+}
+
+.e-name {
+  font-weight: 800;
+}
+
+.p-tile.e-next {
+  border-color: var(--p-accent, var(--coach-accent));
 }

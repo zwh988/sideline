@@ -5,7 +5,7 @@
 //   Sparring: serious moments only, hints only on request, no takebacks,
 //             no plans revealed.
 
-export type ModeId = 'lesson' | 'sparring' | 'review' | 'puzzle' | 'opening';
+export type ModeId = 'lesson' | 'sparring' | 'review' | 'puzzle' | 'opening' | 'endgame';
 
 export interface Mode {
   id: ModeId;
@@ -57,3 +57,9 @@ export const modeInfo = (id: string | undefined): Mode => (id === 'review' ? REV
  * course and the engine. No prompts, small talk or takebacks (a wrong move has its own Try again). Not a Mode select choice.
  */
 export const OPENING: Mode = { id: 'opening', name: 'Openings', prompts: false, smallTalk: false, minorMistakes: false, takebacks: false, revealsPlans: true, sidelines: true };
+
+/**
+ * Endgames (task 8.4): a Lichess Practice position played out against full-strength Stockfish on the game screen.
+ * The endgame mode words its own moments (a lost win, stalemate); no prompts, small talk or the game's takebacks.
+ */
+export const ENDGAME: Mode = { id: 'endgame', name: 'Endgames', prompts: false, smallTalk: false, minorMistakes: false, takebacks: false, revealsPlans: false, sidelines: false };
