@@ -92,6 +92,8 @@ export interface BackupFile {
   vision?: unknown[];
   /** Endgame positions solved (task 8.4; `EndgameSolved` in endgames.ts). */
   endgames?: unknown[];
+  /** Games deleted on purpose: id → when (for sync, so a deleted game doesn't come back from another device). */
+  deleted?: Record<string, number>;
 }
 
 /** The part of localStorage used here (tests pass a Map-backed one). */
@@ -103,6 +105,9 @@ export interface StorageLike {
 
 const INDEX_KEY = 'sideline.index';
 const CURRENT_KEY = 'sideline.current';
+const DELETED_KEY = 'sideline.deleted';
+/** Deleted-game marks kept (the newest), so the list can't grow without end. */
+const MAX_DELETED = 500;
 const gameKey = (id: string) => `sideline.game.${id}`;
 /** Oldest games beyond this many are dropped (the game in progress is never dropped). */
 export const MAX_GAMES = 100;
@@ -175,7 +180,7 @@ export class GameStore {
       // Storage full: drop the oldest game that is not this one, once, and try again.
       const victim = this.ids().filter((i) => i !== game.id).at(-1);
       if (victim) {
-        this.delete(victim);
+        this.drop(victim);
         ok = this.write(gameKey(game.id), game);
       }
     }
@@ -199,10 +204,29 @@ export class GameStore {
     }
   }
 
-  delete(id: string): void {
+  /** Deletes a game on purpose: it is also marked deleted, so sync removes it from other devices. */
+  delete(id: string, now = Date.now()): void {
+    this.drop(id);
+    this.writeDeleted({ ...this.deleted(), [id]: now });
+  }
+
+  /** Removes a game without marking it deleted (storage full, the 100-game cap). */
+  private drop(id: string): void {
     this.remove(gameKey(id));
     this.write(INDEX_KEY, this.ids().filter((i) => i !== id));
     if (this.currentId() === id) this.setCurrent(undefined);
+  }
+
+  /** Games deleted on purpose: id → when. */
+  deleted(): Record<string, number> {
+    const d = this.read<unknown>(DELETED_KEY);
+    if (!d || typeof d !== 'object' || Array.isArray(d)) return {};
+    return Object.fromEntries(Object.entries(d).filter(([, at]) => typeof at === 'number')) as Record<string, number>;
+  }
+
+  private writeDeleted(d: Record<string, number>): void {
+    const keep = Object.entries(d).sort((a, b) => b[1] - a[1]).slice(0, MAX_DELETED);
+    this.write(DELETED_KEY, Object.fromEntries(keep));
   }
 
   currentId(): string | undefined {
@@ -223,7 +247,52 @@ export class GameStore {
   }
 
   exportAll(): BackupFile {
-    return { app: 'sideline', version: 1, exportedAt: Date.now(), games: this.list() };
+    return { app: 'sideline', version: 1, exportedAt: Date.now(), games: this.list(), deleted: this.deleted() };
+  }
+
+  /**
+   * Sync: merges another device's games in. A game in both keeps the copy changed last; a game deleted
+   * on either side (after its last change) is deleted here too. The list is then ordered by last change
+   * and capped. Returns how many games were added, updated and removed, or undefined for a foreign file.
+   */
+  mergeAll(data: unknown): { added: number; updated: number; removed: number } | undefined {
+    const b = data as Partial<BackupFile> | null;
+    if (!b || b.app !== 'sideline' || b.version !== 1 || !Array.isArray(b.games)) return undefined;
+    const deleted = { ...this.deleted() };
+    for (const [id, at] of Object.entries(b.deleted ?? {})) if (typeof at === 'number' && !(deleted[id] >= at)) deleted[id] = at;
+    let added = 0;
+    let updated = 0;
+    let removed = 0;
+    for (const g of b.games) {
+      if (!isSavedGame(g) || deleted[g.id] >= (g.updatedAt ?? 0)) continue;
+      const mine = this.get(g.id);
+      if (mine && (mine.updatedAt ?? 0) >= (g.updatedAt ?? 0)) continue;
+      if (!this.write(gameKey(g.id), g)) continue;
+      if (mine) updated++;
+      else added++;
+    }
+    const ids = new Set([...this.ids(), ...b.games.filter(isSavedGame).map((g) => g.id)]);
+    const games: SavedGame[] = [];
+    for (const id of ids) {
+      const g = this.get(id);
+      if (!g) continue;
+      if (deleted[id] >= (g.updatedAt ?? 0)) {
+        this.remove(gameKey(id));
+        if (this.currentId() === id) this.setCurrent(undefined);
+        removed++;
+      } else games.push(g);
+    }
+    games.sort((x, y) => (y.updatedAt ?? 0) - (x.updatedAt ?? 0));
+    const current = this.currentId();
+    while (games.length > MAX_GAMES) {
+      const i = games.findLastIndex((g) => g.id !== current);
+      if (i < 0) break;
+      this.remove(gameKey(games[i].id));
+      games.splice(i, 1);
+    }
+    this.write(INDEX_KEY, games.map((g) => g.id));
+    this.writeDeleted(deleted);
+    return { added, updated, removed };
   }
 
   /** Adds the games of a backup that are not already here. Returns how many were added and skipped. */

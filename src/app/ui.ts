@@ -20,6 +20,7 @@ import { LANE_ARROW, LANE_COLOUR, drawChart, laneBadgeSvg } from './linechart';
 import { LANE_NAME, LANES, LineTree, badgeOf, isCommon, verdictOf, type LineNode, type Option } from './linetree';
 import { gameToPgn } from './pgn';
 import { ImportDialog } from './import-dialog';
+import { GistSync, TOKEN_URL } from './sync';
 import { GameStore, newGameId, type SavedGame, type SavedMoment } from './store';
 import { studyNames, gameStats, kindLabel, momentDot, momentUniverses, needsAnalysis, reviewableGames, type SideStats, type Universe, askFirst, reviewBarText, reviewIntro, reviewPrompt, sortedMoments, mergeAnalysis, moveLabels, performanceLine, pinRows } from './review';
 import { REVIEW_VERSION, reviewCoachLevel, reviewGame } from '../coach/review';
@@ -445,6 +446,10 @@ export class App {
   private forkLabel = 'Start';
   /** Saved games on this device (localStorage). */
   private store = new GameStore();
+  /** Sync through the player's own GitHub gist (off until a token is given). */
+  private syncer = new GistSync();
+  /** This device's data as last synced (export time left out), to tell whether there is anything to send. */
+  private syncedJson?: string;
   /** The record of the game in progress, saved as it changes. */
   private record?: SavedGame;
   private el: Record<string, HTMLElement> = {};
@@ -600,11 +605,24 @@ export class App {
           </label>
         </div>
         <h3 class="settings-head">Your data</h3>
-        <p id="data-note" class="history-note" aria-live="polite">Games, puzzles, openings and practice are saved on this device only. Back up to a file to keep them or move them to another device.</p>
+        <p id="data-note" class="history-note" aria-live="polite">Games, puzzles, openings and practice are saved on this device. Back up to a file, or turn on sync below, to keep them safe or use them on another device.</p>
         <div class="history-foot">
           <button id="backup">Back up all data</button>
           <button id="restore">Restore from file</button>
           <input id="restore-file" type="file" accept="application/json,.json" hidden>
+        </div>
+        <h3 class="settings-head">Sync</h3>
+        <p id="sync-note" class="history-note" aria-live="polite"></p>
+        <div id="sync-off" class="sync-off">
+          <p class="history-note">Keeps your data in a secret gist on your GitHub account, and the same on every device where you turn this on. <a href="${TOKEN_URL}" target="_blank" rel="noopener">Make a token</a> with only the <b>gist</b> permission and paste it here. It stays on this device.</p>
+          <div class="history-foot">
+            <input id="sync-token" class="sync-token" type="password" placeholder="GitHub token" autocomplete="off" spellcheck="false" aria-label="GitHub token">
+            <button id="sync-connect" class="primary">Turn on sync</button>
+          </div>
+        </div>
+        <div id="sync-on" class="history-foot" hidden>
+          <button id="sync-now">Sync now</button>
+          <button id="sync-disconnect">Turn off sync</button>
         </div>
       </dialog>
       <dialog id="train-screen" class="history puzzles-screen train-screen" aria-label="Train">
@@ -724,7 +742,7 @@ export class App {
         </aside>
       </main>`;
 
-    for (const id of ['board', 'promotion', 'bubble', 'bubble-box', 'mood', 'portrait', 'choices', 'status', 'moves', 'level', 'mode', 'color', 'takeback', 'hint', 'board-area', 'viewbar', 'viewtext', 'nav-start', 'nav-back', 'nav-forward', 'nav-live', 'back-to-game', 'cap-top', 'cap-bottom', 'board-note', 'ask', 'ask-menu', 'sideline', 'sideline-bar', 'chart', 'chart-wrap', 'sideline-arrows', 'sideline-undo', 'sideline-hint', 'focus-back', 'history', 'history-open', 'history-close', 'history-note', 'history-list', 'rail-play', 'rail-settings', 'newgame', 'ng-level', 'ng-mode', 'plain', 'sound', 'ng-color', 'ng-cancel', 'ng-start', 'settings-screen', 'settings-close', 'review-bar', 'review-text', 'review-strip', 'review-dots', 'review-timeline', 'review-next', 'review-play', 'review-head', 'review-count', 'import-open', 'data-note', 'backup', 'restore', 'restore-file', 'rail-train', 'train-screen', 'train-close', 'train-list', 'puzzles-screen', 'puzzles-close', 'puzzles-note', 'puzzles-list', 'puzzle-bar', 'puzzle-text', 'puzzle-skip', 'puzzle-exit', 'openings-screen', 'openings-close', 'openings-note', 'openings-list', 'openings-title', 'lesson-bar', 'lesson-text', 'lesson-exit', 'endgames-screen', 'endgames-title', 'endgames-close', 'endgames-list', 'endgames-note', 'endgame-bar', 'endgame-text', 'endgame-next', 'endgame-restart', 'endgame-exit']) {
+    for (const id of ['board', 'promotion', 'bubble', 'bubble-box', 'mood', 'portrait', 'choices', 'status', 'moves', 'level', 'mode', 'color', 'takeback', 'hint', 'board-area', 'viewbar', 'viewtext', 'nav-start', 'nav-back', 'nav-forward', 'nav-live', 'back-to-game', 'cap-top', 'cap-bottom', 'board-note', 'ask', 'ask-menu', 'sideline', 'sideline-bar', 'chart', 'chart-wrap', 'sideline-arrows', 'sideline-undo', 'sideline-hint', 'focus-back', 'history', 'history-open', 'history-close', 'history-note', 'history-list', 'rail-play', 'rail-settings', 'newgame', 'ng-level', 'ng-mode', 'plain', 'sound', 'ng-color', 'ng-cancel', 'ng-start', 'settings-screen', 'settings-close', 'review-bar', 'review-text', 'review-strip', 'review-dots', 'review-timeline', 'review-next', 'review-play', 'review-head', 'review-count', 'import-open', 'data-note', 'sync-note', 'sync-off', 'sync-on', 'sync-token', 'sync-connect', 'sync-now', 'sync-disconnect', 'backup', 'restore', 'restore-file', 'rail-train', 'train-screen', 'train-close', 'train-list', 'puzzles-screen', 'puzzles-close', 'puzzles-note', 'puzzles-list', 'puzzle-bar', 'puzzle-text', 'puzzle-skip', 'puzzle-exit', 'openings-screen', 'openings-close', 'openings-note', 'openings-list', 'openings-title', 'lesson-bar', 'lesson-text', 'lesson-exit', 'endgames-screen', 'endgames-title', 'endgames-close', 'endgames-list', 'endgames-note', 'endgame-bar', 'endgame-text', 'endgame-next', 'endgame-restart', 'endgame-exit']) {
       this.el[id] = this.root.querySelector(`#${id}`)!;
     }
     const level = this.el.level as HTMLSelectElement;
@@ -854,6 +872,22 @@ export class App {
     this.el.backup.addEventListener('click', () => this.backup());
     this.el.restore.addEventListener('click', () => this.el['restore-file'].click());
     this.el['restore-file'].addEventListener('change', () => void this.restore());
+    this.el['sync-connect'].addEventListener('click', () => void this.connectSync());
+    this.el['sync-token'].addEventListener('keydown', (e) => {
+      if ((e as KeyboardEvent).key === 'Enter') void this.connectSync();
+    });
+    this.el['sync-now'].addEventListener('click', () => void this.syncNow(true));
+    this.el['sync-disconnect'].addEventListener('click', () => {
+      this.syncer.disconnect();
+      this.syncedJson = undefined;
+      this.renderSync('Sync is off on this device. Your gist stays on GitHub.');
+    });
+    this.renderSync();
+    // Sync when the app opens, when it comes back to the front (pull) or goes to the back (push),
+    // and every two minutes while open if something changed.
+    void this.syncNow();
+    document.addEventListener('visibilitychange', () => void this.syncNow(document.visibilityState === 'visible'));
+    setInterval(() => void this.syncNow(), 2 * 60_000);
     this.el.sideline.addEventListener('click', () => this.startSideline());
     this.el['sideline-undo'].addEventListener('click', () => this.sidelineUndo());
     this.el['sideline-arrows'].addEventListener('click', () => {
@@ -2569,9 +2603,68 @@ export class App {
 
   private backup(): void {
     this.save();
-    const data = { ...this.store.exportAll(), puzzles: this.puzzleResults.all(), puzzleLevels: this.puzzleResults.allLevels(), openings: this.openingProgress.all(), practice: this.deck.all(), vision: this.visionResults.all(), endgames: this.endgameSolved.all() };
+    const data = this.allData();
     this.download(JSON.stringify(data), `sideline-backup-${new Date().toISOString().slice(0, 10)}.json`, 'application/json');
     this.el['data-note'].textContent = `Backed up ${data.games.length} game${data.games.length === 1 ? '' : 's'} and ${data.puzzles.length} puzzle result${data.puzzles.length === 1 ? '' : 's'} to a file.`;
+  }
+
+  /** Everything kept on this device, as the backup file and the sync gist hold it. */
+  private allData() {
+    return { ...this.store.exportAll(), puzzles: this.puzzleResults.all(), puzzleLevels: this.puzzleResults.allLevels(), openings: this.openingProgress.all(), practice: this.deck.all(), vision: this.visionResults.all(), endgames: this.endgameSolved.all() };
+  }
+
+  /** Merges everything but the games (each store's own rule). Returns how many puzzle results were taken. */
+  private mergeRest(data: Record<string, unknown>): number {
+    const puzzles = this.puzzleResults.importAll(data.puzzles);
+    this.puzzleResults.importLevels(data.puzzleLevels);
+    this.openingProgress.importAll(data.openings);
+    this.deck.importAll(data.practice);
+    this.visionResults.importAll(data.vision);
+    this.endgameSolved.importAll(data.endgames);
+    return puzzles;
+  }
+
+  private async connectSync(): Promise<void> {
+    const input = this.el['sync-token'] as HTMLInputElement;
+    if (!input.value.trim()) return void (this.el['sync-note'].textContent = 'Paste a token first.');
+    this.syncer.connect(input.value);
+    input.value = '';
+    this.renderSync('Connecting…');
+    const r = await this.syncNow(true);
+    if (r && !r.ok && r.auth) this.syncer.disconnect();
+    this.renderSync(r && !r.ok ? r.error : undefined);
+  }
+
+  /**
+   * One sync, when sync is on: `always` pulls even if nothing changed here (opening, coming back,
+   * Sync now); otherwise it runs only when this device has something new to send.
+   */
+  private async syncNow(always = false): Promise<Awaited<ReturnType<GistSync['sync']>> | undefined> {
+    if (!this.syncer.config()) return undefined;
+    const json = () => JSON.stringify({ ...this.allData(), exportedAt: 0 });
+    if (!always && this.syncedJson !== undefined && json() === this.syncedJson) return undefined;
+    const r = await this.syncer.sync(
+      () => this.allData(),
+      (remote) => {
+        const d = remote as Record<string, unknown>;
+        if (this.store.mergeAll(d)) this.mergeRest(d);
+      },
+    );
+    if (r.ok) {
+      this.syncedJson = json();
+      if (r.pulled && (this.el.history as HTMLDialogElement).open) this.renderHistory();
+    }
+    this.renderSync(r.ok ? undefined : r.error);
+    return r;
+  }
+
+  /** The Sync part of Settings: the token box when off, Sync now / Turn off when on, and the last sync. */
+  private renderSync(message?: string): void {
+    const c = this.syncer.config();
+    this.el['sync-off'].hidden = !!c;
+    this.el['sync-on'].hidden = !c;
+    const when = c?.lastSyncAt ? `Last synced ${new Date(c.lastSyncAt).toLocaleString(undefined, { dateStyle: 'medium', timeStyle: 'short' })}.` : '';
+    this.el['sync-note'].textContent = message ?? (c ? `Sync is on. ${when || 'Not synced yet.'}` : '');
   }
 
   private async restore(): Promise<void> {
@@ -2583,12 +2676,7 @@ export class App {
     try {
       const data = JSON.parse(await file.text());
       const result = this.store.importAll(data);
-      const puzzles = result ? this.puzzleResults.importAll(data.puzzles) : 0;
-      if (result) this.puzzleResults.importLevels(data.puzzleLevels);
-      if (result) this.openingProgress.importAll(data.openings);
-      if (result) this.deck.importAll(data.practice);
-      if (result) this.visionResults.importAll(data.vision);
-      if (result) this.endgameSolved.importAll(data.endgames);
+      const puzzles = result ? this.mergeRest(data) : 0;
       note.textContent = result ? `Restored ${result.added} game${result.added === 1 ? '' : 's'}${puzzles ? ` and ${puzzles} puzzle result${puzzles === 1 ? '' : 's'}` : ''}; ${result.skipped} skipped (already here or unreadable).` : 'That file is not a Sideline backup.';
     } catch {
       note.textContent = 'That file could not be read.';

@@ -347,6 +347,17 @@ body {
   min-height: var(--h-md);
 }
 
+.sync-token {
+  flex: 1 1 220px;
+  min-height: var(--h-sm);
+  padding-inline: var(--sp-3);
+  font: inherit;
+}
+
+.sync-off .history-note a {
+  color: inherit;
+}
+
 .settings-head {
   margin: var(--sp-4, 24px) 0 var(--sp-2);
   font-size: var(--fs-md, 1rem);
@@ -1235,6 +1246,11 @@ button.primary {
 
 .history-foot {
   margin-top: 12px;
+}
+
+.history-foot[hidden],
+.sync-off[hidden] {
+  display: none;
 }
 
 .history-buttons button {

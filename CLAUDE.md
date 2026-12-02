@@ -30,6 +30,7 @@ npx tsc              # type-check only
 | `src/app/levels.ts` | The 6 levels: Maia rating, max taught line, min gain, mistake threshold, patterns flagged |
 | `src/app/modes.ts` | Lesson / Sparring: switches the coach and game screen read (prompts, small talk, takebacks, reveals plans, sidelines) |
 | `src/app/branches.ts` | A sideline: a line played out from a position, one level deep (state only; the screen is in `ui.ts`) |
+| `src/app/sync.ts` | Sync through a secret GitHub gist (the player's own token): read, merge with the stores' rules, write back; the Settings part is in `ui.ts` |
 | `src/app/store.ts`, `src/app/pgn.ts` | Saved games on the device (localStorage, backup file) and a game as PGN with comments and sidelines as variations |
 | `src/app/review.ts` | Review of a saved game: moment order, the question before a moment (the screen is in `ui.ts`) |
 | `src/app/pgnimport.ts`, `src/app/sources.ts`, `src/app/import-dialog.ts` | Game import: PGN text to games and saved records, Chess.com / Lichess fetch (player-started), the import dialog (pick games and side, progress, cancel) |
@@ -67,7 +68,7 @@ npx tsc              # type-check only
 1. **The engine decides what's true.** Every chess claim comes from Stockfish or board code (`facts.ts`, `lines.ts`). Templates only word facts. An AI model may later rephrase, never add facts. Never let text claim something the facts don't contain.
 2. **Honest narration.** The coach plays weaker moves on purpose (Maia). It must never call those moves good.
 3. **The coach mostly stays quiet.** Rules in `coach.ts` decide when it speaks; only flag patterns in the player's level (`levels.ts` `motifs`).
-4. **Static site only.** No server, no API keys, nothing fetched from a CDN at runtime except the WebLLM model download and, when the player asks, their own public games from the Chess.com/Lichess APIs (game import). Must work on GitHub Pages (no COOP/COEP headers, so single-threaded engines).
+4. **Static site only.** No server, no API keys, nothing fetched from a CDN at runtime except the WebLLM model download and, when the player asks, their own public games from the Chess.com/Lichess APIs (game import) and their own GitHub gist with a token they paste (sync). Must work on GitHub Pages (no COOP/COEP headers, so single-threaded engines).
 5. **Phone-first UI.** Tap to move (no drag needed), board full width under 760px, 16px gutters.
 
 ## How to work here

@@ -132,6 +132,47 @@ describe('GameStore', () => {
     expect(b.importAll({ app: 'sideline', version: 1, games: [{ nonsense: true }] })).toEqual({ added: 0, skipped: 1 });
   });
 
+  describe('sync merge', () => {
+    const file = (games: SavedGame[], deleted: Record<string, number> = {}) => ({ app: 'sideline', version: 1, exportedAt: 0, games, deleted });
+
+    it('adds new games, keeps the copy changed last and orders by last change', () => {
+      const s = new GameStore(new MemoryStorage());
+      s.mergeAll(file([game('a', { updatedAt: 100 }), game('b', { updatedAt: 200, moves: ['e2e4'] })]));
+      expect(s.ids()).toEqual(['b', 'a']);
+      const r = s.mergeAll(file([game('b', { updatedAt: 300, moves: ['e2e4', 'e7e5'] }), game('a', { updatedAt: 50, moves: ['d2d4'] }), game('c', { updatedAt: 150 })]));
+      expect(r).toEqual({ added: 1, updated: 1, removed: 0 });
+      expect(s.get('b')?.moves).toEqual(['e2e4', 'e7e5']); // newer copy taken
+      expect(s.get('a')?.moves).toEqual(['e2e4']); // older copy ignored
+      expect(s.get('b')?.updatedAt).toBe(300); // its stamp is kept, so the next sync sees no change
+      expect(s.ids()).toEqual(['b', 'c', 'a']);
+    });
+
+    it('a game deleted on one device is deleted on the other, unless changed after', () => {
+      const phone = new GameStore(new MemoryStorage());
+      phone.mergeAll(file([game('a', { updatedAt: 100 }), game('b', { updatedAt: 100 })]));
+      phone.setCurrent('a');
+      const r = phone.mergeAll(file([], { a: 200, b: 50 }));
+      expect(r?.removed).toBe(1);
+      expect(phone.ids()).toEqual(['b']); // b was changed after its delete mark
+      expect(phone.currentId()).toBeUndefined();
+      expect(phone.mergeAll(file([game('a', { updatedAt: 150 })]))?.added).toBe(0); // an old copy elsewhere doesn't bring it back
+      expect(phone.exportAll().deleted).toEqual({ a: 200, b: 50 });
+    });
+
+    it('a delete here is marked; dropping for space is not', () => {
+      const s = new GameStore(new MemoryStorage());
+      s.save(game('a'));
+      s.delete('a', 999);
+      expect(s.deleted()).toEqual({ a: 999 });
+      for (let i = 0; i < MAX_GAMES + 1; i++) s.save(game(`g${i}`));
+      expect(Object.keys(s.deleted())).toEqual(['a']);
+    });
+
+    it('refuses a foreign file', () => {
+      expect(new GameStore(new MemoryStorage()).mergeAll({ app: 'other' })).toBeUndefined();
+    });
+  });
+
   it('makes distinct ids', () => {
     expect(newGameId(1)).not.toBe(newGameId(2));
   });

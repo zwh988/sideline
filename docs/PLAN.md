@@ -458,6 +458,7 @@ Done the same day: drill runs vary, the line's name said at its end (Learn) and 
 - 🟨 **More openings (agreed Dec 1).** ✅ Batch 1 built (STATE decision 69), the user's picks: Stafford Gambit (Black), Ponziani (White), Accelerated Dragon (Black, the Sicilian course), Albin Countergambit (Black vs 2.c4), King's Indian (Black vs 1.d4). Batch 2, gaps in the catalog: vs Sicilian as White (Smith-Morra Gambit or Alapin, to pick), vs French (White), vs Stafford/Petrov (White, 2…Nf6), vs Ruy Lopez (Black, for 1…e5 players). Later: Ruy Lopez, Dutch. Skipped: Queen's Indian, Modern (their value is plans, decision 65), ICBM (too rare for a course). More puzzles: still to discuss (bigger band files cost download size).
 - ⬜ **Train tab, Endgames, Board vision (designed with the user Dec 2; Phase 8 below).**
 - ⬜ **Bug: game chat on screen after a drill.** Not reproduced (a Vienna drill to its end, Back to course, Play: all fine at 800×600). Needs the user's steps: which screen, phone or desktop, Drill from the tab or a course.
+- ✅ **Backup in Settings, sync through a GitHub gist (Dec 2; STATE decision 73).** Back up / Restore moved from Game review to Settings; sync with the player's own token (gist permission only), on open, on coming back, on leaving and every 2 minutes when something changed.
 
 ## Phase 8: Train tab, board vision, endgames (agreed with the user Dec 2)
 
