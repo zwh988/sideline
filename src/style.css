@@ -2135,22 +2135,61 @@ button.primary {
  * after the phone rules, which also match these sizes, and overrides them.
  */
 @media (min-width: 700px) and (max-width: 1000px) and (min-aspect-ratio: 4/5) and (max-aspect-ratio: 1/1) {
+  /*
+   * Foldables and near-square tablets: one layout for every board screen (Play, Learn, Drill, Puzzles, Review,
+   * sidelines), agreed with the user Dec 2. Three bands: the header; the board with the coach column beside it;
+   * one full-width strip (the move list, the Lines chart or the evaluation timeline, the same height everywhere).
+   * The coach column runs from the board's top to its bottom: the coach row, the bubble (all the room left,
+   * scrolling inside), the context line, the screen's action, the stepper. Only what fills each slot changes.
+   */
   .layout {
     --side-u: clamp(220px, 30vw, 300px);
-    /* The board and its two strips of captured pieces (8.75% of the board each) above the header and the
-       sideline chart, buttons and gaps (272 px); never wider than the room beside the coach column. */
-    --board: min(calc(100vw - 48px - var(--side-u)), calc((100dvh - 272px) / 1.175));
+    --strip-h: 120px;
+    --gap: 16px;
+    /* One board size on every screen: sized as if the tab bar (65px) is there; a screen without it (focus mode)
+       gives that height to the strip. */
+    /* The board and its two captured-piece strips (8.75% each and their gaps: 1.2 × the board) fit beside the column and above the strip. */
+    --board: min(
+      calc(100vw - var(--rail-w, 0px) - 2 * var(--gap) - var(--gap) - var(--side-u)),
+      calc((100dvh - 52px - 65px - var(--strip-h) - 3 * 12px - env(safe-area-inset-bottom, 0px)) / 1.2)
+    );
     display: grid;
     grid-template-columns: var(--board) var(--side-u);
-    grid-template-rows: minmax(0, 1fr) auto auto;
+    /* The strip takes any height left under the board (the board is often bound by the width), at least --strip-h. */
+    --strip-fill: max(var(--strip-h), calc(100dvh - 52px - var(--tabbar-h) - 3 * 12px - var(--board) * 1.2 - env(safe-area-inset-bottom, 0px)));
+    grid-template-rows: minmax(0, 1fr) repeat(5, auto) var(--strip-fill);
     grid-template-areas:
       'board coach'
-      'board turn'
-      'board nav';
+      'board ctx'
+      'board status'
+      'board choices'
+      'board act'
+      'board nav'
+      'strip strip';
     justify-content: center;
-    column-gap: var(--sp-4);
-    row-gap: var(--sp-2);
-    padding: 0 16px 12px;
+    align-content: start;
+    column-gap: var(--gap);
+    row-gap: 0;
+    padding: 12px var(--gap) 12px;
+  }
+
+  :root.focus .layout {
+    --tabbar-h: 0px;
+  }
+
+  /* The same board size in Review (the phone rule above gives Review a smaller board). */
+  :root.reviewing .layout {
+    --board: min(
+      calc(100vw - var(--rail-w, 0px) - 3 * var(--gap) - var(--side-u)),
+      calc((100dvh - 52px - 65px - var(--strip-h) - 3 * 12px - env(safe-area-inset-bottom, 0px)) / 1.2)
+    );
+  }
+
+  /* The header is one height on every screen (New game was taller than Back), so the board starts at one place. */
+  .top #new-game,
+  .top #focus-back {
+    min-height: 40px;
+    height: 40px;
   }
 
   .board-stack {
@@ -2159,35 +2198,42 @@ button.primary {
     margin: 0;
   }
 
+  /* The bars give up their own boxes: their text joins the context line, their buttons the action slot. */
+  .viewbar:not([hidden]),
+  .reviewbar:not([hidden]),
+  .sidelinebar:not([hidden]),
+  .turn {
+    display: contents;
+  }
+
+  /* --- The coach row and the bubble ------------------------------------------------------------------ */
   .coach {
     grid-area: coach;
+    contain: size; /* never taller than the board: the bubble scrolls instead */
     height: auto;
     min-height: 0;
-    /* The coach column never makes the row taller than the board: long words scroll inside the bubble, and the
-       chart under the board stays on screen (the user had to scroll on a foldable). */
-    contain: size;
-    margin: 0;
+    margin: calc(clamp(18px, var(--board) * 0.0875, 56px) + 6px) 0 0; /* level with the board, not its captured strip */
+    display: flex;
     flex-direction: column;
     align-items: stretch;
-    gap: 12px;
-    /* level with the board itself, not the strip of captured pieces above it */
-    margin-top: calc(clamp(18px, var(--board) * 0.0875, 56px) + 6px);
+    gap: 8px;
   }
 
   .coach .coach-face {
-    align-self: center;
     display: flex;
-    flex-direction: column;
+    flex-direction: row;
     align-items: center;
+    justify-content: flex-start;
+    gap: 12px;
   }
 
   .coach .portrait {
-    width: clamp(120px, 20vw, 168px);
-    height: clamp(120px, 20vw, 168px);
+    width: 64px;
+    height: 64px;
   }
 
   .coach .face-name {
-    max-width: var(--side-u);
+    max-width: none;
     font-size: var(--fs-md);
   }
 
@@ -2199,7 +2245,7 @@ button.primary {
     flex: 1;
     height: auto;
     max-height: none;
-    min-height: 72px;
+    min-height: 0;
     display: flex;
     flex-direction: column;
     overflow: hidden;
@@ -2209,7 +2255,7 @@ button.primary {
 
   /* The tail points up at the face. */
   .coach .bubble::before {
-    left: calc(50% - 6px);
+    left: 26px;
     top: -7px;
     transform: rotate(135deg);
   }
@@ -2222,104 +2268,145 @@ button.primary {
     overflow-y: auto;
   }
 
-  .turn {
-    grid-area: turn;
-    display: flex;
-    flex-direction: column;
-    gap: var(--sp-1);
+  /* --- The context line: one line each, cut with … ------------------------------------------------------ */
+  #viewtext,
+  #review-head,
+  #puzzle-text,
+  #lesson-text {
+    grid-area: ctx;
   }
 
-  .turn .status,
-  .turn .choices {
-    margin: 0;
+  #status {
+    grid-area: status;
+  }
+
+  #viewtext,
+  #review-head,
+  #puzzle-text,
+  #lesson-text,
+  #status {
+    margin: 8px 0 0;
+    padding: 0;
+    min-width: 0;
+    overflow: hidden;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+    font-size: var(--fs-sm);
+    color: var(--muted);
+  }
+
+  #status:empty {
+    display: none;
+  }
+
+  /* --- The action slot: the screen's buttons, full width ------------------------------------------------ */
+  #choices {
+    grid-area: choices;
+    margin: 8px 0 0;
     padding: 0;
   }
 
-  .nav,
-  .board-area.sidelining .nav {
-    grid-area: nav;
-    margin: 0;
-    display: grid;
-    grid-template-columns: repeat(4, 1fr);
+  #back-to-game,
+  .puzzlebar:not([hidden]) .review-buttons,
+  .sidelinebar:not([hidden]) .sideline-buttons:has(> :not([hidden])) {
+    grid-area: act;
+    margin: 8px 0 0;
+  }
+
+  .sidelinebar:not([hidden]) .sideline-buttons:not(:has(> :not([hidden]))) {
+    display: none;
+  }
+
+  .puzzlebar .review-buttons {
+    display: flex;
     gap: 6px;
   }
 
-  .nav .undo,
-  .nav .moment-next {
-    grid-column: 1 / -1;
+  .puzzlebar .review-buttons > button,
+  .sideline-buttons > button,
+  #choices > button,
+  #back-to-game {
+    flex: 1;
+    min-height: var(--h-sm);
   }
 
-  .nav .sl-only {
-    grid-column: span 2;
-  }
-
-  /* Focus mode (Learn, sidelines, Review): the words matter most, so the face shrinks to a small portrait with the
-     name beside it, and the stepper and Remove share one row; the bubble gets that height (it had two lines). */
-  :root.focus .coach {
-    gap: 8px;
-  }
-
-  :root.focus .coach .coach-face {
-    flex-direction: row;
-    justify-content: center;
-    gap: 12px;
-  }
-
-  :root.focus .coach .portrait {
-    width: 72px;
-    height: 72px;
-  }
-
-  :root.focus .coach .face-name {
-    max-width: none;
-  }
-
-  :root.focus .nav,
-  :root.focus .board-area.sidelining .nav {
+  /* --- The stepper: equal buttons in one row; the screen's tool is an icon; Next moment sits above it ------ */
+  .nav,
+  .board-area.sidelining .nav {
+    grid-area: nav;
+    order: 0;
+    margin: 8px 0 0;
     display: flex;
     flex-wrap: wrap;
+    gap: 6px;
   }
 
-  :root.focus .nav > button {
-    flex: 1 1 40px;
+  .nav > button,
+  .nav > .undo {
+    flex: 1 1 0;
     min-width: 0;
-  }
-
-  :root.focus .nav > .sl-only {
-    flex: 0 1 auto;
-    padding-inline: 10px;
-  }
-
-  /* Remove as an icon here, so the row fits the narrow column (its title and label still say "Remove"). */
-  :root.focus .nav > #sideline-undo {
-    flex: 1 1 40px;
+    min-height: var(--h-sm);
     padding-inline: 0;
+  }
+
+  .nav > .moment-next {
+    order: -1;
+    flex: 1 0 100%;
+    padding-inline: 8px;
+  }
+
+  #takeback,
+  #sideline-undo,
+  #sideline-arrows {
     font-size: 0;
   }
 
-  :root.focus .nav > #sideline-undo::before {
+  #takeback::before {
+    content: '↶';
+    font-size: var(--fs-lg);
+  }
+
+  #sideline-undo::before {
     content: '⌫';
     font-size: var(--fs-lg);
   }
 
-  /* Focus mode (decision 62): no tab bar and no move strip, so the board takes that height back; under it only
-     the timeline (Review) or the chart (a sideline). */
-  :root.focus .layout,
-  :root.reviewing .layout {
-    --board: min(calc(100vw - 48px - var(--side-u)), calc((100dvh - 236px) / 1.175));
+  #sideline-arrows::before {
+    content: '↗';
+    font-size: var(--fs-lg);
   }
 
-  /* Banners, the sideline chart and the move strip: full width under the board and the coach. */
-  .viewbar,
-  .reviewbar,
-  .sidelinebar,
+  /* --- The strip: one card, the same height on every screen ---------------------------------------------- */
+  .side .moves,
+  .sidelinebar .chart-wrap,
+  .reviewbar .timeline {
+    grid-area: strip;
+    margin: 12px 0 0;
+    height: auto;
+    max-height: none;
+    min-height: 0;
+    box-sizing: border-box;
+  }
+
   .side .moves {
-    grid-column: 1 / -1;
-    margin: 0;
+    display: flex;
+    flex-wrap: wrap;
+    align-content: flex-start;
+    overflow-x: hidden;
+    overflow-y: auto;
   }
 
-  .chart-wrap {
-    max-height: 130px;
+  :root.focus .side .moves {
+    display: none;
+  }
+
+  .sidelinebar .chart-wrap {
+    overflow: auto;
+  }
+
+  :root .reviewbar .timeline {
+    --plot-h: calc(var(--strip-fill) - 80px); /* the margin above, the padding and the 60px for the moment markers */
+    padding-bottom: 0;
   }
 }
 
