@@ -456,10 +456,22 @@ The user's idea (Nov 30): our edge over step-by-step courses (Lichess-style "pla
 Done the same day: drill runs vary, the line's name said at its end (Learn) and at a drill's end, no theme shown during a mix puzzle, the solved card is Back to puzzles / Next puzzle, Continue learning goes on past a finished line, the drill's end button says Next run / Extra practice (STATE decision 66). Still to discuss:
 - ✖ **Opening search.** Dropped (the user, Dec 1).
 - 🟨 **More openings (agreed Dec 1).** ✅ Batch 1 built (STATE decision 69), the user's picks: Stafford Gambit (Black), Ponziani (White), Accelerated Dragon (Black, the Sicilian course), Albin Countergambit (Black vs 2.c4), King's Indian (Black vs 1.d4). Batch 2, gaps in the catalog: vs Sicilian as White (Smith-Morra Gambit or Alapin, to pick), vs French (White), vs Stafford/Petrov (White, 2…Nf6), vs Ruy Lopez (Black, for 1…e5 players). Later: Ruy Lopez, Dutch. Skipped: Queen's Indian, Modern (their value is plans, decision 65), ICBM (too rare for a course). More puzzles: still to discuss (bigger band files cost download size).
-- ⬜ **Train tab (agreed in principle Dec 1; layout to discuss).** Puzzles becomes Train, holding Openings, Puzzles, Endgames and Board vision; the rail goes to Play, Train, Review, Settings. Not "Learn": that is already the Openings button's name. Board vision is a card in it.
-- ⬜ **Endgame training.** Agreed as a new part of the app with its own design (the user, Dec 1); design to discuss: which endgames (king and pawn, basic mates, rook endings), from where (Lichess puzzles tagged endgame, or built positions played out against Stockfish), and how the coach teaches them. A phase of its own.
-- ⬜ **Board vision trainer.** Name the square / find the square, timed or not, from both sides. Small and self-contained; it lives in the Train tab.
+- ⬜ **Train tab, Endgames, Board vision (designed with the user Dec 2; Phase 8 below).**
 - ⬜ **Bug: game chat on screen after a drill.** Not reproduced (a Vienna drill to its end, Back to course, Play: all fine at 800×600). Needs the user's steps: which screen, phone or desktop, Drill from the tab or a course.
+
+## Phase 8: Train tab, board vision, endgames (agreed with the user Dec 2)
+
+**Train tab.** Puzzles becomes Train: the coach-face row, then four cards (Openings, Puzzles, Endgames, Board vision), each with its progress; a card opens that screen (as it works today) with a back to Train. Rail and phone tab bar: Play, Train, Review, Settings.
+
+**Board vision.** Two drills: Find it (the coach names a square, you tap it) and Name it (a square lights up, you answer on a file pad a–h and a rank pad 1–8). No coordinates on the board during a drill. As White, as Black, or mixed. A round is 20 squares, untimed (no countdown); the end shows accuracy and time, kept as personal bests per drill and side, on the device and in the backup.
+
+**Endgames.** Positions are not invented: they come from Lichess Practice's endgame lessons (downloaded once as study PGNs by a build script, kept in the repo, in Lichess's order with its goals: mate, win, draw, move limits). Every goal is checked at build time against the Lichess tablebase (exact verdict and distance to mate); no LLM picks or scans positions. The coach shows the goal first, you play it out, Stockfish defends; the coach speaks from engine numbers only ("still mate in 7", stalemate warnings); hints use the game's ladder. An endgame is learned after clean wins and comes back through the practice scheduler. All endgames are open with every coach; your coach marks the next. First version: basic mates and pawn endgames; rook endings (Lucena, Philidor and on) after. Lichess endgame puzzles stay in Puzzles. Later, maybe: conversion rates by rating from the Lichess game database to place endgames per coach (a large download, ask first).
+
+- ✅ **8.1** Train tab hub (rail, tab bar, cards, back to Train).
+- ⬜ **8.2** Board vision trainer (Find it, Name it, sides, round of 20, bests in the backup).
+- ⬜ **8.3** Endgame data: build script fetching the Lichess Practice endgame studies, parsing positions and goals, tablebase check, data file in `public/endgames/`.
+- ⬜ **8.4** Endgame screen: the topic list in Train, goal first, play out against Stockfish, coach words from engine numbers, learned + practice cards.
+- ⬜ **8.5** Rook endings (Lucena, Philidor, Lichess Practice's rook sections).
 
 ## Phase 7: Higher levels
 - ⬜ 7.1 Levels 4–6 content and patterns, with input from stronger players.

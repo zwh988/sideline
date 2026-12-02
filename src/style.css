@@ -2848,3 +2848,50 @@ button.primary {
   font-weight: 600;
   color: var(--text);
 }
+
+/* The Train hub (task 8.1): a card per kind of training. */
+.t-cards {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+  gap: var(--sp-2);
+}
+
+.t-card {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-3);
+  min-height: 84px;
+  padding: var(--sp-3);
+  text-align: left;
+  border-radius: var(--r-md);
+}
+
+.t-icon {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 48px;
+  height: 48px;
+  border-radius: var(--r-pill);
+  color: var(--p-accent, var(--coach-accent));
+  background: color-mix(in srgb, var(--p-accent, var(--coach-accent)) 16%, transparent);
+}
+
+.t-icon svg {
+  width: 28px;
+  height: 28px;
+}
+
+.t-text {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.t-text strong {
+  font-size: var(--fs-lg);
+}
+
+.t-card:disabled {
+  opacity: 0.55;
+}

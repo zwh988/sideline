@@ -248,6 +248,9 @@ const RAIL_ICONS = {
   settings: '<svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true"><path d="M4 8h10M18 8h2M4 16h2M10 16h10" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" fill="none"/><circle cx="16" cy="8" r="2.6" fill="currentColor"/><circle cx="8" cy="16" r="2.6" fill="currentColor"/></svg>',
   puzzles: '<svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true"><path d="M5 5h5v2.5a2 2 0 1 0 4 0V5h5v5h-2.5a2 2 0 1 0 0 4H19v5h-5v-2.5a2 2 0 1 0-4 0V19H5z" stroke="currentColor" stroke-width="2" stroke-linejoin="round" fill="none"/></svg>',
   openings: '<svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true"><path d="M12 7c-2-1.6-4.6-2-8-2v13c3.4 0 6 .4 8 2 2-1.6 4.6-2 8-2V5c-3.4 0-6 .4-8 2zM12 7v13" stroke="currentColor" stroke-width="2" stroke-linejoin="round" fill="none"/></svg>',
+  train: '<svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true"><circle cx="12" cy="12" r="8.5" stroke="currentColor" stroke-width="2" fill="none"/><circle cx="12" cy="12" r="4.5" stroke="currentColor" stroke-width="2" fill="none"/><circle cx="12" cy="12" r="1.3" fill="currentColor"/></svg>',
+  endgames: '<svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true"><path d="M9 4h6M12 4v4M8.5 8h7l-1 5h-5zM9.5 13 8 19h8l-1.5-6M6.5 20h11" stroke="currentColor" stroke-width="2" stroke-linejoin="round" stroke-linecap="round" fill="none"/></svg>',
+  vision: '<svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true"><path d="M4 4h16v16H4zM4 12h16M12 4v16" stroke="currentColor" stroke-width="2" stroke-linejoin="round" fill="none"/><path d="M12 4h8v8h-8zM4 12h8v8H4z" fill="currentColor" opacity=".35"/></svg>',
 };
 
 /** A coach's face in their own accent and portrait, without switching the page's theme (Puzzles and Openings tabs). */
@@ -288,7 +291,7 @@ function miniBoard(fen: string, side: 'w' | 'b', pieceUrl: (code: string) => str
   return d;
 }
 
-type Screen = 'play' | 'review' | 'settings' | 'puzzles' | 'openings';
+type Screen = 'play' | 'review' | 'settings' | 'puzzles' | 'openings' | 'train';
 
 /** A puzzle session (task 3.2): the coach's set, the puzzle on the board and how this try is going. */
 interface PuzzleSession {
@@ -504,8 +507,7 @@ export class App {
     this.root.innerHTML = `
       <nav class="rail" aria-label="Main">
         <button id="rail-play" class="rail-item" aria-current="page">${RAIL_ICONS.play}<span>Play</span></button>
-        <button id="rail-puzzles" class="rail-item">${RAIL_ICONS.puzzles}<span>Puzzles</span></button>
-        <button id="rail-openings" class="rail-item">${RAIL_ICONS.openings}<span>Openings</span></button>
+        <button id="rail-train" class="rail-item">${RAIL_ICONS.train}<span>Train</span></button>
         <button id="history-open" class="rail-item">${RAIL_ICONS.review}<span>Game review</span></button>
         <button id="rail-settings" class="rail-item">${RAIL_ICONS.settings}<span>Settings</span></button>
       </nav>
@@ -559,8 +561,12 @@ export class App {
           </label>
         </div>
       </dialog>
+      <dialog id="train-screen" class="history puzzles-screen train-screen" aria-label="Train">
+        <div class="history-head"><h2>Train</h2><button id="train-close" class="ghost">Back to play</button></div>
+        <div id="train-list" class="puzzles-list"></div>
+      </dialog>
       <dialog id="puzzles-screen" class="history puzzles-screen" aria-label="Puzzles">
-        <div class="history-head"><h2>Puzzles</h2><button id="puzzles-close" class="ghost">Back to play</button></div>
+        <div class="history-head"><h2>Puzzles</h2><button id="puzzles-close" class="ghost">Back to Train</button></div>
         <div id="puzzles-list" class="puzzles-list"></div>
         <p id="puzzles-note" class="history-note" aria-live="polite"></p>
       </dialog>
@@ -664,7 +670,7 @@ export class App {
         </aside>
       </main>`;
 
-    for (const id of ['board', 'promotion', 'bubble', 'bubble-box', 'mood', 'portrait', 'choices', 'status', 'moves', 'level', 'mode', 'color', 'takeback', 'hint', 'board-area', 'viewbar', 'viewtext', 'nav-start', 'nav-back', 'nav-forward', 'nav-live', 'back-to-game', 'cap-top', 'cap-bottom', 'board-note', 'ask', 'ask-menu', 'sideline', 'sideline-bar', 'chart', 'chart-wrap', 'sideline-arrows', 'sideline-undo', 'sideline-hint', 'focus-back', 'history', 'history-open', 'history-close', 'history-note', 'history-list', 'rail-play', 'rail-settings', 'newgame', 'ng-level', 'ng-mode', 'plain', 'sound', 'ng-color', 'ng-cancel', 'ng-start', 'settings-screen', 'settings-close', 'review-bar', 'review-text', 'review-strip', 'review-dots', 'review-timeline', 'review-next', 'review-play', 'review-head', 'review-count', 'import-open', 'backup', 'restore', 'restore-file', 'rail-puzzles', 'puzzles-screen', 'puzzles-close', 'puzzles-note', 'puzzles-list', 'puzzle-bar', 'puzzle-text', 'puzzle-skip', 'puzzle-exit', 'rail-openings', 'openings-screen', 'openings-close', 'openings-note', 'openings-list', 'openings-title', 'lesson-bar', 'lesson-text', 'lesson-exit']) {
+    for (const id of ['board', 'promotion', 'bubble', 'bubble-box', 'mood', 'portrait', 'choices', 'status', 'moves', 'level', 'mode', 'color', 'takeback', 'hint', 'board-area', 'viewbar', 'viewtext', 'nav-start', 'nav-back', 'nav-forward', 'nav-live', 'back-to-game', 'cap-top', 'cap-bottom', 'board-note', 'ask', 'ask-menu', 'sideline', 'sideline-bar', 'chart', 'chart-wrap', 'sideline-arrows', 'sideline-undo', 'sideline-hint', 'focus-back', 'history', 'history-open', 'history-close', 'history-note', 'history-list', 'rail-play', 'rail-settings', 'newgame', 'ng-level', 'ng-mode', 'plain', 'sound', 'ng-color', 'ng-cancel', 'ng-start', 'settings-screen', 'settings-close', 'review-bar', 'review-text', 'review-strip', 'review-dots', 'review-timeline', 'review-next', 'review-play', 'review-head', 'review-count', 'import-open', 'backup', 'restore', 'restore-file', 'rail-train', 'train-screen', 'train-close', 'train-list', 'puzzles-screen', 'puzzles-close', 'puzzles-note', 'puzzles-list', 'puzzle-bar', 'puzzle-text', 'puzzle-skip', 'puzzle-exit', 'openings-screen', 'openings-close', 'openings-note', 'openings-list', 'openings-title', 'lesson-bar', 'lesson-text', 'lesson-exit']) {
       this.el[id] = this.root.querySelector(`#${id}`)!;
     }
     const level = this.el.level as HTMLSelectElement;
@@ -725,15 +731,19 @@ export class App {
       void this.newGame();
     });
     // The rail (a column on desktop, the tab bar on phones) switches screens; Game review and Settings sit over the game.
-    for (const [id, screen] of [['rail-play', 'play'], ['rail-puzzles', 'puzzles'], ['rail-openings', 'openings'], ['history-open', 'review'], ['rail-settings', 'settings']] as const) {
+    for (const [id, screen] of [['rail-play', 'play'], ['rail-train', 'train'], ['history-open', 'review'], ['rail-settings', 'settings']] as const) {
       this.el[id].addEventListener('click', () => {
         if (screen === 'play' && (this.puzzling || this.lesson)) return void this.backToGame();
-        if (screen === 'openings' && id === 'rail-openings' && (this.el['openings-screen'] as HTMLDialogElement).open) this.openingView = undefined; // a second tap: back to the tab
+        if (screen === 'train') this.openingView = undefined; // Train always opens on its hub
         this.showScreen(screen);
       });
     }
+    // The Train hub (task 8.1): a coach row and a card per kind of training.
+    this.el['train-screen'].addEventListener('close', () => this.railCurrent());
+    this.el['train-close'].addEventListener('click', () => this.showScreen('play'));
+    this.el['train-list'].addEventListener('click', (e) => this.onTrainClick(e));
     this.el['openings-screen'].addEventListener('close', () => this.railCurrent());
-    this.el['openings-close'].addEventListener('click', () => (this.openingView ? (this.openingView = undefined, this.renderOpeningsScreen()) : this.showScreen('play')));
+    this.el['openings-close'].addEventListener('click', () => (this.openingView ? (this.openingView = undefined, this.renderOpeningsScreen()) : this.showScreen('train')));
     this.el['openings-list'].addEventListener('click', (e) => this.onOpeningsClick(e));
     this.el['lesson-exit'].addEventListener('click', () => void this.exitLesson());
     this.el['settings-close'].addEventListener('click', () => this.showScreen('play'));
@@ -743,7 +753,7 @@ export class App {
     });
     this.el['settings-screen'].addEventListener('close', () => this.railCurrent());
     this.el['puzzles-screen'].addEventListener('close', () => this.railCurrent());
-    this.el['puzzles-close'].addEventListener('click', () => this.showScreen('play'));
+    this.el['puzzles-close'].addEventListener('click', () => this.showScreen('train'));
     this.el['puzzles-list'].addEventListener('click', (e) => {
       if ((e.target as HTMLElement).closest('button[data-continue]')) return void this.continuePuzzle();
       const pick = (e.target as HTMLElement).closest<HTMLButtonElement>('button[data-pick]');
@@ -878,6 +888,12 @@ export class App {
     const settings = this.el['settings-screen'] as HTMLDialogElement;
     const puzzles = this.el['puzzles-screen'] as HTMLDialogElement;
     const openings = this.el['openings-screen'] as HTMLDialogElement;
+    const train = this.el['train-screen'] as HTMLDialogElement;
+    if (screen !== 'train' && train.open) train.close();
+    if (screen === 'train') {
+      this.renderTrainScreen();
+      if (!train.open) train.show();
+    }
     if (screen !== 'openings' && openings.open) openings.close();
     if (screen === 'openings') {
       this.renderOpeningsScreen();
@@ -905,8 +921,9 @@ export class App {
   /** Marks the rail item of the screen that is open. */
   private railCurrent(): void {
     const open = (id: string) => (this.el[id] as HTMLDialogElement).open;
-    const screen = open('history') ? 'history-open' : open('settings-screen') ? 'rail-settings' : open('openings-screen') ? 'rail-openings' : open('puzzles-screen') || this.puzzling ? 'rail-puzzles' : this.lesson ? 'rail-openings' : 'rail-play';
-    for (const id of ['rail-play', 'rail-puzzles', 'rail-openings', 'history-open', 'rail-settings']) {
+    const training = open('train-screen') || open('openings-screen') || open('puzzles-screen') || !!this.puzzling || !!this.lesson;
+    const screen = open('history') ? 'history-open' : open('settings-screen') ? 'rail-settings' : training ? 'rail-train' : 'rail-play';
+    for (const id of ['rail-play', 'rail-train', 'history-open', 'rail-settings']) {
       if (id === screen) this.el[id].setAttribute('aria-current', 'page');
       else this.el[id].removeAttribute('aria-current');
     }
@@ -1436,7 +1453,7 @@ export class App {
     const mine = this.settings.level;
     const picked = open('newgame')
       ? Number((this.el['ng-level'] as HTMLSelectElement).value)
-      : open('puzzles-screen')
+      : open('puzzles-screen') || open('train-screen')
         ? this.puzzlePick || mine
         : open('openings-screen')
           ? this.openingPick || mine
@@ -2591,6 +2608,79 @@ export class App {
     } else box.replaceChildren(picker, focus);
   }
 
+  /**
+   * The Train hub (task 8.1, agreed Dec 2): the coach row, then a card per kind of training with its progress
+   * for the chosen coach. A card opens that screen as it works on its own; its back button returns here.
+   */
+  private renderTrainScreen(): void {
+    const box = this.el['train-list'];
+    const mine = this.settings.level;
+    const chosen = levelInfo(this.puzzlePick || mine);
+    const picker = this.coachPicker(chosen, mine, 'tpick');
+    const focus = this.tinted(document.createElement('section'), chosen);
+    focus.className = 'p-focus';
+    const hero = document.createElement('div');
+    hero.className = 'p-hero';
+    const who = document.createElement('div');
+    const title = document.createElement('h3');
+    title.textContent = `${chosen.coach.name} · about ${chosen.shownRating}`;
+    const say = document.createElement('p');
+    say.className = 'p-say';
+    say.textContent = 'What shall we train?';
+    who.append(title, say);
+    hero.append(coachFace(chosen, 'lg'), who);
+
+    // Openings: moves learned with this coach, and how many are due.
+    const over = this.drillOverview(chosen.level);
+    const openings = over.known ? `${over.known} move${over.known === 1 ? '' : 's'} learned${over.due ? ` · ${over.due} due` : ''}` : 'Learn an opening move by move';
+    // Puzzles: the coach's themes mastered.
+    const themes = chosen.specialty.puzzleThemes;
+    const levels = this.puzzleResults.allLevels();
+    const start = startLevel(chosen.puzzleBand);
+    const mastered = themes.filter((t) => t in levels && isMastered(this.puzzleResults.levelOf(t, start), chosen.puzzleBand)).length;
+    const tried = themes.some((t) => t in levels);
+    const puzzles = tried ? `${mastered} / ${themes.length} themes mastered` : `${themes.length} themes, from real games`;
+
+    const cards = document.createElement('div');
+    cards.className = 't-cards';
+    const card = (key: string, icon: string, name: string, meta: string, ready = true) => {
+      const b = document.createElement('button');
+      b.type = 'button';
+      b.className = 't-card';
+      b.dataset.train = key;
+      b.disabled = !ready;
+      b.innerHTML = `<span class="t-icon">${icon}</span><span class="t-text"><strong></strong><span class="p-meta"></span></span>`;
+      b.querySelector('strong')!.textContent = name;
+      b.querySelector('.p-meta')!.textContent = meta;
+      cards.append(b);
+    };
+    card('openings', RAIL_ICONS.openings, 'Openings', openings);
+    card('puzzles', RAIL_ICONS.puzzles, 'Puzzles', puzzles);
+    card('endgames', RAIL_ICONS.endgames, 'Endgames', 'Coming soon', false);
+    card('vision', RAIL_ICONS.vision, 'Board vision', 'Coming soon', false);
+    focus.append(hero, cards);
+    box.replaceChildren(picker, focus);
+  }
+
+  private onTrainClick(e: MouseEvent): void {
+    const t = e.target as HTMLElement;
+    const pick = t.closest<HTMLElement>('[data-tpick]');
+    if (pick) {
+      // One coach across the training screens: picked here, it is the one Openings and Puzzles open with.
+      this.puzzlePick = this.openingPick = Number(pick.dataset.tpick);
+      this.keepPickerScroll(this.el['train-list'], () => this.renderTrainScreen());
+      return this.screenCoach();
+    }
+    const go = t.closest<HTMLButtonElement>('[data-train]');
+    if (!go || go.disabled) return;
+    const what = go.dataset.train;
+    if (what === 'openings' || what === 'puzzles') {
+      this.openingPick = this.puzzlePick; // the hub's coach
+      if (what === 'openings') this.openingView = undefined;
+      this.showScreen(what);
+    }
+  }
+
   /** Starts a puzzle session with a coach's set (or one theme of it). */
   private async openPuzzles(level: Level, theme?: string): Promise<void> {
     this.el['puzzles-note'].textContent = '';
@@ -3071,7 +3161,7 @@ export class App {
     this.el['openings-note'].textContent = '';
     if (this.openingView) return this.renderCoursePage(this.openingView);
     this.el['openings-title'].textContent = 'Openings';
-    this.el['openings-close'].textContent = 'Back to play';
+    this.el['openings-close'].textContent = 'Back to Train';
     const box = this.el['openings-list'];
     const mine = this.settings.level;
     const chosen = levelInfo(this.openingPick || mine);
