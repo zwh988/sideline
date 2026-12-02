@@ -2895,3 +2895,124 @@ button.primary {
 .t-card:disabled {
   opacity: 0.55;
 }
+
+/* Board vision (task 8.2). */
+.v-body {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-3);
+}
+
+.v-setup h3,
+.v-end h3 {
+  margin: var(--sp-2) 0 0;
+  font-size: var(--fs-sm);
+  color: var(--muted);
+}
+
+.v-lead {
+  margin: 0;
+}
+
+.v-seg {
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: 1fr;
+  gap: var(--sp-2);
+}
+
+.v-seg button[aria-pressed='true'] {
+  border-color: var(--coach-accent);
+  background: color-mix(in srgb, var(--coach-accent) 22%, transparent);
+}
+
+.v-pad button[aria-pressed='true'] {
+  border-color: var(--coach-accent);
+  background: var(--coach-accent);
+  color: var(--on-accent);
+}
+
+.v-round {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-2);
+  width: 100%;
+  max-width: max(280px, min(520px, calc(100dvh - 300px))); /* the pads stay in view on a short window */
+  margin: 0 auto;
+}
+
+.v-top {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--sp-2);
+  min-height: 2.2em;
+}
+
+.v-ask {
+  margin: 0;
+  font-size: var(--fs-lg);
+}
+
+.v-ask strong {
+  font-size: 1.4em;
+}
+
+.v-board-wrap {
+  width: 100%;
+  aspect-ratio: 1;
+}
+
+.v-board {
+  width: 100%;
+  height: 100%;
+}
+
+cg-board square.v-target {
+  background: var(--coach-accent);
+  box-shadow: inset 0 0 0 3px var(--on-accent);
+}
+
+cg-board square.v-right {
+  background: color-mix(in srgb, var(--good) 75%, transparent);
+}
+
+cg-board square.v-wrong {
+  background: color-mix(in srgb, var(--danger) 75%, transparent);
+}
+
+.v-pads {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-2);
+}
+
+.v-pad {
+  display: grid;
+  grid-template-columns: repeat(8, 1fr);
+  gap: 4px;
+}
+
+.v-pad button {
+  min-height: var(--h-lg);
+  padding: 0;
+  font-size: var(--fs-lg);
+  font-weight: 800;
+}
+
+.v-score {
+  margin: 0;
+  font-size: var(--fs-lg);
+  font-weight: 800;
+}
+
+.v-misses {
+  margin: 0;
+  padding-left: 1.2em;
+}
+
+.v-buttons {
+  display: flex;
+  gap: var(--sp-2);
+  justify-content: flex-end;
+}

@@ -468,7 +468,7 @@ Done the same day: drill runs vary, the line's name said at its end (Learn) and 
 **Endgames.** Positions are not invented: they come from Lichess Practice's endgame lessons (downloaded once as study PGNs by a build script, kept in the repo, in Lichess's order with its goals: mate, win, draw, move limits). Every goal is checked at build time against the Lichess tablebase (exact verdict and distance to mate); no LLM picks or scans positions. The coach shows the goal first, you play it out, Stockfish defends; the coach speaks from engine numbers only ("still mate in 7", stalemate warnings); hints use the game's ladder. An endgame is learned after clean wins and comes back through the practice scheduler. All endgames are open with every coach; your coach marks the next. First version: basic mates and pawn endgames; rook endings (Lucena, Philidor and on) after. Lichess endgame puzzles stay in Puzzles. Later, maybe: conversion rates by rating from the Lichess game database to place endgames per coach (a large download, ask first).
 
 - ✅ **8.1** Train tab hub (rail, tab bar, cards, back to Train).
-- ⬜ **8.2** Board vision trainer (Find it, Name it, sides, round of 20, bests in the backup).
+- ✅ **8.2** Board vision trainer (Find it, Name it, sides, round of 20, bests in the backup).
 - ⬜ **8.3** Endgame data: build script fetching the Lichess Practice endgame studies, parsing positions and goals, tablebase check, data file in `public/endgames/`.
 - ⬜ **8.4** Endgame screen: the topic list in Train, goal first, play out against Stockfish, coach words from engine numbers, learned + practice cards.
 - ⬜ **8.5** Rook endings (Lucena, Philidor, Lichess Practice's rook sections).

@@ -2,6 +2,8 @@
 // The coach speaks only when its rules say so (src/coach/coach.ts); the
 // status line under the bubble carries routine game information.
 import { Chessground } from '@lichess-org/chessground';
+import { VisionScreen } from './vision-screen';
+import { VisionResults, formatTime } from './vision';
 import type { Api } from '@lichess-org/chessground/api';
 import type { DrawShape } from '@lichess-org/chessground/draw';
 import type { Key } from '@lichess-org/chessground/types';
@@ -291,7 +293,7 @@ function miniBoard(fen: string, side: 'w' | 'b', pieceUrl: (code: string) => str
   return d;
 }
 
-type Screen = 'play' | 'review' | 'settings' | 'puzzles' | 'openings' | 'train';
+type Screen = 'play' | 'review' | 'settings' | 'puzzles' | 'openings' | 'train' | 'vision';
 
 /** A puzzle session (task 3.2): the coach's set, the puzzle on the board and how this try is going. */
 interface PuzzleSession {
@@ -458,6 +460,9 @@ export class App {
   private courseGame?: { tree: CourseTree; tier: number; offSaid: boolean; endSaid: boolean };
   /** The course the new-game sheet is open for, if any. */
   private pendingCourse?: { tree: CourseTree; tier: number };
+  /** Board vision rounds (task 8.2) and its screen, made with the page. */
+  private visionResults = new VisionResults();
+  private vision?: VisionScreen;
   /** The last drill run's path per course, so the next run takes other replies when it can. */
   private lastDrill = new Map<string, CourseNode[]>();
   /** The coach shown in the Openings tab, and the course page open there (none: the tab itself). */
@@ -742,6 +747,8 @@ export class App {
     this.el['train-screen'].addEventListener('close', () => this.railCurrent());
     this.el['train-close'].addEventListener('click', () => this.showScreen('play'));
     this.el['train-list'].addEventListener('click', (e) => this.onTrainClick(e));
+    this.vision = new VisionScreen(this.root, this.visionResults, () => this.showScreen('train'));
+    this.vision.dialog.addEventListener('close', () => this.railCurrent());
     this.el['openings-screen'].addEventListener('close', () => this.railCurrent());
     this.el['openings-close'].addEventListener('click', () => (this.openingView ? (this.openingView = undefined, this.renderOpeningsScreen()) : this.showScreen('train')));
     this.el['openings-list'].addEventListener('click', (e) => this.onOpeningsClick(e));
@@ -890,6 +897,8 @@ export class App {
     const openings = this.el['openings-screen'] as HTMLDialogElement;
     const train = this.el['train-screen'] as HTMLDialogElement;
     if (screen !== 'train' && train.open) train.close();
+    if (screen !== 'vision') this.vision?.close();
+    if (screen === 'vision') this.vision?.open();
     if (screen === 'train') {
       this.renderTrainScreen();
       if (!train.open) train.show();
@@ -921,7 +930,7 @@ export class App {
   /** Marks the rail item of the screen that is open. */
   private railCurrent(): void {
     const open = (id: string) => (this.el[id] as HTMLDialogElement).open;
-    const training = open('train-screen') || open('openings-screen') || open('puzzles-screen') || !!this.puzzling || !!this.lesson;
+    const training = !!this.vision?.isOpen || open('train-screen') || open('openings-screen') || open('puzzles-screen') || !!this.puzzling || !!this.lesson;
     const screen = open('history') ? 'history-open' : open('settings-screen') ? 'rail-settings' : training ? 'rail-train' : 'rail-play';
     for (const id of ['rail-play', 'rail-train', 'history-open', 'rail-settings']) {
       if (id === screen) this.el[id].setAttribute('aria-current', 'page');
@@ -2493,7 +2502,7 @@ export class App {
 
   private backup(): void {
     this.save();
-    const data = { ...this.store.exportAll(), puzzles: this.puzzleResults.all(), puzzleLevels: this.puzzleResults.allLevels(), openings: this.openingProgress.all(), practice: this.deck.all() };
+    const data = { ...this.store.exportAll(), puzzles: this.puzzleResults.all(), puzzleLevels: this.puzzleResults.allLevels(), openings: this.openingProgress.all(), practice: this.deck.all(), vision: this.visionResults.all() };
     this.download(JSON.stringify(data), `sideline-backup-${new Date().toISOString().slice(0, 10)}.json`, 'application/json');
     this.el['history-note'].textContent = `Backed up ${data.games.length} game${data.games.length === 1 ? '' : 's'} and ${data.puzzles.length} puzzle result${data.puzzles.length === 1 ? '' : 's'} to a file.`;
   }
@@ -2511,6 +2520,7 @@ export class App {
       if (result) this.puzzleResults.importLevels(data.puzzleLevels);
       if (result) this.openingProgress.importAll(data.openings);
       if (result) this.deck.importAll(data.practice);
+      if (result) this.visionResults.importAll(data.vision);
       note.textContent = result ? `Restored ${result.added} game${result.added === 1 ? '' : 's'}${puzzles ? ` and ${puzzles} puzzle result${puzzles === 1 ? '' : 's'}` : ''}; ${result.skipped} skipped (already here or unreadable).` : 'That file is not a Sideline backup.';
     } catch {
       note.textContent = 'That file could not be read.';
@@ -2657,7 +2667,8 @@ export class App {
     card('openings', RAIL_ICONS.openings, 'Openings', openings);
     card('puzzles', RAIL_ICONS.puzzles, 'Puzzles', puzzles);
     card('endgames', RAIL_ICONS.endgames, 'Endgames', 'Coming soon', false);
-    card('vision', RAIL_ICONS.vision, 'Board vision', 'Coming soon', false);
+    const last = this.visionResults.all().at(-1);
+    card('vision', RAIL_ICONS.vision, 'Board vision', last ? `Last round: ${last.right} / ${last.total} in ${formatTime(last.ms)}` : 'Find and name squares, from both sides');
     focus.append(hero, cards);
     box.replaceChildren(picker, focus);
   }
@@ -2674,6 +2685,7 @@ export class App {
     const go = t.closest<HTMLButtonElement>('[data-train]');
     if (!go || go.disabled) return;
     const what = go.dataset.train;
+    if (what === 'vision') return this.showScreen('vision');
     if (what === 'openings' || what === 'puzzles') {
       this.openingPick = this.puzzlePick; // the hub's coach
       if (what === 'openings') this.openingView = undefined;
