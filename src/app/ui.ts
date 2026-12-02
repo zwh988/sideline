@@ -599,6 +599,13 @@ export class App {
             </select>
           </label>
         </div>
+        <h3 class="settings-head">Your data</h3>
+        <p id="data-note" class="history-note" aria-live="polite">Games, puzzles, openings and practice are saved on this device only. Back up to a file to keep them or move them to another device.</p>
+        <div class="history-foot">
+          <button id="backup">Back up all data</button>
+          <button id="restore">Restore from file</button>
+          <input id="restore-file" type="file" accept="application/json,.json" hidden>
+        </div>
       </dialog>
       <dialog id="train-screen" class="history puzzles-screen train-screen" aria-label="Train">
         <div class="history-head"><h2>Train</h2><button id="train-close" class="ghost">Back to play</button></div>
@@ -650,11 +657,6 @@ export class App {
           <div class="history-top"><button id="import-open" class="primary">Import games</button></div>
           <p id="history-note" class="history-note" aria-live="polite">Saved on this device only.</p>
           <ol id="history-list" class="history-list"></ol>
-          <div class="history-foot">
-            <button id="backup">Back up all data</button>
-            <button id="restore">Restore from file</button>
-            <input id="restore-file" type="file" accept="application/json,.json" hidden>
-          </div>
         </dialog>
         <aside class="side">
           <div class="coach">
@@ -722,7 +724,7 @@ export class App {
         </aside>
       </main>`;
 
-    for (const id of ['board', 'promotion', 'bubble', 'bubble-box', 'mood', 'portrait', 'choices', 'status', 'moves', 'level', 'mode', 'color', 'takeback', 'hint', 'board-area', 'viewbar', 'viewtext', 'nav-start', 'nav-back', 'nav-forward', 'nav-live', 'back-to-game', 'cap-top', 'cap-bottom', 'board-note', 'ask', 'ask-menu', 'sideline', 'sideline-bar', 'chart', 'chart-wrap', 'sideline-arrows', 'sideline-undo', 'sideline-hint', 'focus-back', 'history', 'history-open', 'history-close', 'history-note', 'history-list', 'rail-play', 'rail-settings', 'newgame', 'ng-level', 'ng-mode', 'plain', 'sound', 'ng-color', 'ng-cancel', 'ng-start', 'settings-screen', 'settings-close', 'review-bar', 'review-text', 'review-strip', 'review-dots', 'review-timeline', 'review-next', 'review-play', 'review-head', 'review-count', 'import-open', 'backup', 'restore', 'restore-file', 'rail-train', 'train-screen', 'train-close', 'train-list', 'puzzles-screen', 'puzzles-close', 'puzzles-note', 'puzzles-list', 'puzzle-bar', 'puzzle-text', 'puzzle-skip', 'puzzle-exit', 'openings-screen', 'openings-close', 'openings-note', 'openings-list', 'openings-title', 'lesson-bar', 'lesson-text', 'lesson-exit', 'endgames-screen', 'endgames-title', 'endgames-close', 'endgames-list', 'endgames-note', 'endgame-bar', 'endgame-text', 'endgame-next', 'endgame-restart', 'endgame-exit']) {
+    for (const id of ['board', 'promotion', 'bubble', 'bubble-box', 'mood', 'portrait', 'choices', 'status', 'moves', 'level', 'mode', 'color', 'takeback', 'hint', 'board-area', 'viewbar', 'viewtext', 'nav-start', 'nav-back', 'nav-forward', 'nav-live', 'back-to-game', 'cap-top', 'cap-bottom', 'board-note', 'ask', 'ask-menu', 'sideline', 'sideline-bar', 'chart', 'chart-wrap', 'sideline-arrows', 'sideline-undo', 'sideline-hint', 'focus-back', 'history', 'history-open', 'history-close', 'history-note', 'history-list', 'rail-play', 'rail-settings', 'newgame', 'ng-level', 'ng-mode', 'plain', 'sound', 'ng-color', 'ng-cancel', 'ng-start', 'settings-screen', 'settings-close', 'review-bar', 'review-text', 'review-strip', 'review-dots', 'review-timeline', 'review-next', 'review-play', 'review-head', 'review-count', 'import-open', 'data-note', 'backup', 'restore', 'restore-file', 'rail-train', 'train-screen', 'train-close', 'train-list', 'puzzles-screen', 'puzzles-close', 'puzzles-note', 'puzzles-list', 'puzzle-bar', 'puzzle-text', 'puzzle-skip', 'puzzle-exit', 'openings-screen', 'openings-close', 'openings-note', 'openings-list', 'openings-title', 'lesson-bar', 'lesson-text', 'lesson-exit', 'endgames-screen', 'endgames-title', 'endgames-close', 'endgames-list', 'endgames-note', 'endgame-bar', 'endgame-text', 'endgame-next', 'endgame-restart', 'endgame-exit']) {
       this.el[id] = this.root.querySelector(`#${id}`)!;
     }
     const level = this.el.level as HTMLSelectElement;
@@ -2319,7 +2321,7 @@ export class App {
   private openHistory(): void {
     this.save(); // the game in progress shows up with its latest moves
     this.renderHistory();
-    this.el['history-note'].textContent = 'Pick a game to review it with the coach. Saved on this device only; back up to move them elsewhere.';
+    this.el['history-note'].textContent = 'Pick a game to review it with the coach. Saved on this device only; back up in Settings to move them elsewhere.';
     (this.el.history as HTMLDialogElement).show();
     void this.analyseHistory();
   }
@@ -2569,7 +2571,7 @@ export class App {
     this.save();
     const data = { ...this.store.exportAll(), puzzles: this.puzzleResults.all(), puzzleLevels: this.puzzleResults.allLevels(), openings: this.openingProgress.all(), practice: this.deck.all(), vision: this.visionResults.all(), endgames: this.endgameSolved.all() };
     this.download(JSON.stringify(data), `sideline-backup-${new Date().toISOString().slice(0, 10)}.json`, 'application/json');
-    this.el['history-note'].textContent = `Backed up ${data.games.length} game${data.games.length === 1 ? '' : 's'} and ${data.puzzles.length} puzzle result${data.puzzles.length === 1 ? '' : 's'} to a file.`;
+    this.el['data-note'].textContent = `Backed up ${data.games.length} game${data.games.length === 1 ? '' : 's'} and ${data.puzzles.length} puzzle result${data.puzzles.length === 1 ? '' : 's'} to a file.`;
   }
 
   private async restore(): Promise<void> {
@@ -2577,7 +2579,7 @@ export class App {
     const file = input.files?.[0];
     input.value = '';
     if (!file) return;
-    const note = this.el['history-note'];
+    const note = this.el['data-note'];
     try {
       const data = JSON.parse(await file.text());
       const result = this.store.importAll(data);

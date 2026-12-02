@@ -347,6 +347,11 @@ body {
   min-height: var(--h-md);
 }
 
+.settings-head {
+  margin: var(--sp-4, 24px) 0 var(--sp-2);
+  font-size: var(--fs-md, 1rem);
+}
+
 .sheet-buttons {
   display: flex;
   justify-content: flex-end;
