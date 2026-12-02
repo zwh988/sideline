@@ -469,7 +469,7 @@ Done the same day: drill runs vary, the line's name said at its end (Learn) and 
 
 - ✅ **8.1** Train tab hub (rail, tab bar, cards, back to Train).
 - ✅ **8.2** Board vision trainer (Find it, Name it, sides, round of 20, bests in the backup).
-- ⬜ **8.3** Endgame data: build script fetching the Lichess Practice endgame studies, parsing positions and goals, tablebase check, data file in `public/endgames/`.
+- ✅ **8.3** Endgame data: build script fetching the Lichess Practice endgame studies, parsing positions and lines, tablebase verdict as the goal (Lichess's own goal tags are on pages that refuse scripts), data file in `public/endgames/`.
 - ⬜ **8.4** Endgame screen: the topic list in Train, goal first, play out against Stockfish, coach words from engine numbers, learned + practice cards.
 - ⬜ **8.5** Rook endings (Lucena, Philidor, Lichess Practice's rook sections).
 

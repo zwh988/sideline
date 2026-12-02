@@ -1,0 +1,6410 @@
+{
+ "source": "Lichess Practice (lichess.org/practice), endgame sections",
+ "builtAt": "2026-12-02",
+ "studies": [
+  {
+   "id": "BJy6fEDf",
+   "topic": "mates",
+   "name": "Piece Checkmates I",
+   "url": "https://lichess.org/practice/checkmates/practicestnampiececheckmatesi/BJy6fEDf",
+   "chapters": [
+    {
+     "id": "dW7KIuoY",
+     "name": "Queen and rook mate",
+     "fen": "8/8/3k4/8/8/4K3/8/Q6R w - - 0 1",
+     "side": "white",
+     "goal": "win",
+     "line": [],
+     "shapes": {
+      "squares": [],
+      "arrows": []
+     },
+     "tb": {
+      "category": "win",
+      "dtm": 5,
+      "dtz": 5,
+      "best": "Rh6+"
+     }
+    },
+    {
+     "id": "8K8FdT6P",
+     "name": "Two rook mate",
+     "fen": "8/8/3k4/8/8/4K3/8/R6R w - - 0 1",
+     "side": "white",
+     "goal": "win",
+     "line": [
+      "Ra5",
+      "Kc6",
+      "Rh6+",
+      "Kb7",
+      "Rg5",
+      "Kb8",
+      "Rg7",
+      "Kc8",
+      "Rh8#"
+     ],
+     "shapes": {
+      "squares": [],
+      "arrows": []
+     },
+     "tb": {
+      "category": "win",
+      "dtm": 7,
+      "dtz": 7,
+      "best": "Ra6+"
+     }
+    },
+    {
+     "id": "VYSziBF5",
+     "name": "Queen and bishop mate",
+     "fen": "8/8/3k4/8/8/2QBK3/8/8 w - - 0 1",
+     "side": "white",
+     "goal": "win",
+     "line": [],
+     "shapes": {
+      "squares": [],
+      "arrows": []
+     },
+     "tb": {
+      "category": "win",
+      "dtm": 9,
+      "dtz": 8,
+      "best": "Bb5"
+     }
+    },
+    {
+     "id": "AtP03RHM",
+     "name": "Queen and knight mate",
+     "fen": "8/8/3k4/8/8/2QNK3/8/8 w - - 0 1",
+     "side": "white",
+     "goal": "win",
+     "line": [],
+     "shapes": {
+      "squares": [],
+      "arrows": []
+     },
+     "tb": {
+      "category": "win",
+      "dtm": 9,
+      "dtz": 9,
+      "best": "Kf4"
+     }
+    },
+    {
+     "id": "U3r4wkFn",
+     "name": "Queen mate",
+     "fen": "8/8/3k4/8/8/4K3/8/4Q3 w - - 0 1",
+     "side": "white",
+     "goal": "win",
+     "line": [
+      "Qa5",
+      "Ke6",
+      "Ke4",
+      "Kd7",
+      "Kd5",
+      "Ke7",
+      "Qb6",
+      "Kf7",
+      "Ke5",
+      "Kg7",
+      "Qf6+",
+      "Kh7",
+      "Qg5",
+      "Kh8",
+      "Kf6",
+      "Kh7",
+      "Qg7#"
+     ],
+     "shapes": {
+      "squares": [],
+      "arrows": []
+     },
+     "tb": {
+      "category": "win",
+      "dtm": 11,
+      "dtz": 11,
+      "best": "Kd4"
+     }
+    },
+    {
+     "id": "VeKiltmx",
+     "name": "Rook mate",
+     "fen": "8/8/3k4/8/8/4K3/8/4R3 w - - 0 1",
+     "side": "white",
+     "goal": "win",
+     "line": [
+      "Kd4",
+      "Kc6",
+      "Re6+",
+      "Kd7",
+      "Kd5",
+      "Kc7",
+      "Rh6",
+      "Kd7",
+      "Rh7+",
+      "Ke8",
+      "Ke6",
+      "Kd8",
+      "Rg7",
+      "Kc8",
+      "Kd6",
+      "Kb8",
+      "Kc6",
+      "Ka8",
+      "Kb6",
+      "Kb8",
+      "Rg8#"
+     ],
+     "shapes": {
+      "squares": [],
+      "arrows": []
+     },
+     "tb": {
+      "category": "win",
+      "dtm": 21,
+      "dtz": 21,
+      "best": "Kd4"
+     }
+    }
+   ]
+  },
+  {
+   "id": "Rg2cMBZ6",
+   "topic": "mates",
+   "name": "Piece Checkmates II",
+   "url": "https://lichess.org/practice/checkmates/practicestnampiececheckmatesii/Rg2cMBZ6",
+   "chapters": [
+    {
+     "id": "qooQw3mQ",
+     "name": "Queen vs bishop mate",
+     "fen": "8/8/3kb3/8/8/3KQ3/8/8 w - - 0 1",
+     "side": "white",
+     "goal": "win",
+     "line": [],
+     "shapes": {
+      "squares": [],
+      "arrows": []
+     },
+     "tb": {
+      "category": "win",
+      "dtm": 19,
+      "dtz": 15,
+      "best": "Kd4"
+     }
+    },
+    {
+     "id": "duxBgZ8t",
+     "name": "Queen vs knight mate",
+     "fen": "8/8/3kn3/8/8/3KQ3/8/8 w - - 0 1",
+     "side": "white",
+     "goal": "win",
+     "line": [],
+     "shapes": {
+      "squares": [],
+      "arrows": []
+     },
+     "tb": {
+      "category": "win",
+      "dtm": 23,
+      "dtz": 19,
+      "best": "Kc4"
+     }
+    },
+    {
+     "id": "807Ghffh",
+     "name": "Queen vs rook mate",
+     "fen": "8/3kr3/8/3KQ3/8/8/8/8 w - - 0 1",
+     "side": "white",
+     "goal": "win",
+     "line": [],
+     "shapes": {
+      "squares": [],
+      "arrows": []
+     },
+     "tb": {
+      "category": "win",
+      "dtm": 35,
+      "dtz": 25,
+      "best": "Qb8"
+     }
+    },
+    {
+     "id": "17sHdtD6",
+     "name": "Two bishop mate",
+     "fen": "8/8/3k4/8/8/2BBK3/8/8 w - - 0 1",
+     "side": "white",
+     "goal": "win",
+     "line": [],
+     "shapes": {
+      "squares": [],
+      "arrows": []
+     },
+     "tb": {
+      "category": "win",
+      "dtm": 25,
+      "dtz": 25,
+      "best": "Ke4"
+     }
+    },
+    {
+     "id": "9CYWkR3I",
+     "name": "Knight and bishop mate #1",
+     "fen": "8/8/1k1K4/8/2BN4/8/8/8 w - - 0 1",
+     "side": "white",
+     "goal": "win",
+     "line": [],
+     "shapes": {
+      "squares": [],
+      "arrows": []
+     },
+     "tb": {
+      "category": "win",
+      "dtm": 19,
+      "dtz": 19,
+      "best": "Nb3"
+     }
+    },
+    {
+     "id": "dkyqC39B",
+     "name": "Knight and bishop mate #2",
+     "fen": "8/8/3k4/3B4/3K4/8/3N4/8 w - - 0 1",
+     "side": "white",
+     "goal": "win",
+     "line": [
+      "Nc4+",
+      "Kd7",
+      "Ke5",
+      "Ke7",
+      "Nb6",
+      "Kf8",
+      "Kf6",
+      "Ke8",
+      "Bb3",
+      "Kf8",
+      "Nd7+",
+      "Ke8",
+      "Ke6",
+      "Kd8",
+      "Kd6",
+      "Ke8",
+      "Ba2",
+      "Kd8",
+      "Bf7",
+      "Kc8",
+      "Nc5",
+      "Kd8",
+      "Nb7+",
+      "Kc8",
+      "Kc6",
+      "Kb8",
+      "Nd6",
+      "Ka7",
+      "Bc4",
+      "Kb8",
+      "Kb6",
+      "Ka8",
+      "Kc7",
+      "Ka7",
+      "Nc8+",
+      "Ka8",
+      "Bd5#"
+     ],
+     "shapes": {
+      "squares": [],
+      "arrows": []
+     },
+     "tb": {
+      "category": "win",
+      "dtm": 37,
+      "dtz": 37,
+      "best": "Nc4+"
+     }
+    },
+    {
+     "id": "XiaWAd1B",
+     "name": "Two knights vs pawn",
+     "fen": "6k1/6p1/8/4K3/4NN2/8/8/8 w - - 0 1",
+     "side": "white",
+     "goal": "win",
+     "line": [
+      "Ke6",
+      "Kf8",
+      "Nd6",
+      "g5",
+      "Nh5",
+      "g4",
+      "Ng3",
+      "Kg7",
+      "Ke7",
+      "Kg6",
+      "Nde4",
+      "Kg7",
+      "Nc5",
+      "Kg6",
+      "Ne6",
+      "Kh7",
+      "Kf6",
+      "Kg8",
+      "Kg6",
+      "Kh8",
+      "Kf7",
+      "Kh7",
+      "Nf5",
+      "Kh8",
+      "Nf8",
+      "g3",
+      "Ne7",
+      "g2",
+      "Neg6#"
+     ],
+     "shapes": {
+      "squares": [],
+      "arrows": []
+     },
+     "tb": {
+      "category": "win",
+      "dtm": 29,
+      "dtz": 8,
+      "best": "Ke6"
+     }
+    }
+   ]
+  },
+  {
+   "id": "ByhlXnmM",
+   "topic": "mates",
+   "name": "(BETA) Lichess Practice: Checkmating with a Knight and Bishop",
+   "url": "https://lichess.org/practice/checkmates/practicestnamknightandbishopmate/ByhlXnmM",
+   "chapters": [
+    {
+     "id": "D23EYigW",
+     "name": "Introduction",
+     "fen": "4k3/8/8/8/8/8/8/4KBN1 w - - 0 1",
+     "side": "white",
+     "goal": "win",
+     "line": [
+      "Ke2",
+      "Ke7",
+      "Ke3",
+      "Ke6",
+      "Ke4"
+     ],
+     "shapes": {
+      "squares": [
+       {
+        "colour": "G",
+        "square": "a8"
+       },
+       {
+        "colour": "G",
+        "square": "h1"
+       },
+       {
+        "colour": "G",
+        "square": "a8"
+       },
+       {
+        "colour": "G",
+        "square": "h1"
+       },
+       {
+        "colour": "G",
+        "square": "a8"
+       },
+       {
+        "colour": "G",
+        "square": "h1"
+       },
+       {
+        "colour": "G",
+        "square": "h1"
+       },
+       {
+        "colour": "G",
+        "square": "a8"
+       },
+       {
+        "colour": "G",
+        "square": "h1"
+       },
+       {
+        "colour": "G",
+        "square": "a8"
+       },
+       {
+        "colour": "G",
+        "square": "a8"
+       },
+       {
+        "colour": "G",
+        "square": "h1"
+       }
+      ],
+      "arrows": [
+       {
+        "colour": "G",
+        "from": "b1",
+        "to": "h7"
+       },
+       {
+        "colour": "G",
+        "from": "h7",
+        "to": "h1"
+       },
+       {
+        "colour": "G",
+        "from": "a2",
+        "to": "g8"
+       },
+       {
+        "colour": "G",
+        "from": "g8",
+        "to": "a8"
+       },
+       {
+        "colour": "B",
+        "from": "e1",
+        "to": "e2"
+       },
+       {
+        "colour": "G",
+        "from": "a2",
+        "to": "a8"
+       },
+       {
+        "colour": "G",
+        "from": "b1",
+        "to": "h1"
+       },
+       {
+        "colour": "G",
+        "from": "a2",
+        "to": "g8"
+       },
+       {
+        "colour": "G",
+        "from": "b1",
+        "to": "h7"
+       },
+       {
+        "colour": "G",
+        "from": "g8",
+        "to": "a8"
+       },
+       {
+        "colour": "G",
+        "from": "b1",
+        "to": "h1"
+       },
+       {
+        "colour": "G",
+        "from": "h7",
+        "to": "h1"
+       },
+       {
+        "colour": "G",
+        "from": "a2",
+        "to": "a8"
+       },
+       {
+        "colour": "G",
+        "from": "a4",
+        "to": "e8"
+       },
+       {
+        "colour": "G",
+        "from": "e8",
+        "to": "a8"
+       },
+       {
+        "colour": "G",
+        "from": "d1",
+        "to": "h5"
+       },
+       {
+        "colour": "G",
+        "from": "h5",
+        "to": "h1"
+       },
+       {
+        "colour": "G",
+        "from": "a4",
+        "to": "a8"
+       },
+       {
+        "colour": "G",
+        "from": "d1",
+        "to": "h1"
+       },
+       {
+        "colour": "B",
+        "from": "e2",
+        "to": "e3"
+       },
+       {
+        "colour": "G",
+        "from": "a4",
+        "to": "a8"
+       },
+       {
+        "colour": "G",
+        "from": "a4",
+        "to": "e8"
+       },
+       {
+        "colour": "G",
+        "from": "e8",
+        "to": "a8"
+       },
+       {
+        "colour": "G",
+        "from": "d1",
+        "to": "h1"
+       },
+       {
+        "colour": "G",
+        "from": "d1",
+        "to": "h5"
+       },
+       {
+        "colour": "G",
+        "from": "h5",
+        "to": "h1"
+       },
+       {
+        "colour": "G",
+        "from": "a6",
+        "to": "c8"
+       },
+       {
+        "colour": "G",
+        "from": "a6",
+        "to": "a8"
+       },
+       {
+        "colour": "G",
+        "from": "c8",
+        "to": "a8"
+       },
+       {
+        "colour": "G",
+        "from": "f1",
+        "to": "h3"
+       },
+       {
+        "colour": "G",
+        "from": "f1",
+        "to": "h1"
+       },
+       {
+        "colour": "G",
+        "from": "h3",
+        "to": "h1"
+       },
+       {
+        "colour": "B",
+        "from": "e3",
+        "to": "e4"
+       },
+       {
+        "colour": "G",
+        "from": "a6",
+        "to": "c8"
+       },
+       {
+        "colour": "G",
+        "from": "c8",
+        "to": "a8"
+       },
+       {
+        "colour": "G",
+        "from": "a6",
+        "to": "a8"
+       },
+       {
+        "colour": "G",
+        "from": "f1",
+        "to": "h3"
+       },
+       {
+        "colour": "G",
+        "from": "h3",
+        "to": "h1"
+       },
+       {
+        "colour": "G",
+        "from": "f1",
+        "to": "h1"
+       }
+      ]
+     },
+     "tb": {
+      "category": "win",
+      "dtm": 55,
+      "dtz": 55,
+      "best": "Kd2"
+     }
+    },
+    {
+     "id": "5OqFMeoY",
+     "name": "Restricting the King to the First Triangle",
+     "fen": "4k3/8/8/8/8/8/8/4KBN1 w - - 0 1",
+     "side": "white",
+     "goal": "win",
+     "line": [
+      "Ke2",
+      "Ke7",
+      "Ke3",
+      "Ke6",
+      "Ke4",
+      "Kf6",
+      "Bc4",
+      "Kg6",
+      "Ke5",
+      "Kg7",
+      "Kf5",
+      "Kh6",
+      "Nf3",
+      "Kg7",
+      "Ne5",
+      "Kh7",
+      "Kf6",
+      "Kh8",
+      "Nf7+",
+      "Kh7",
+      "Bd5",
+      "Kg8",
+      "Kg6",
+      "Kf8",
+      "Ne5",
+      "Ke7",
+      "Nd3",
+      "Kd6",
+      "Bb3"
+     ],
+     "shapes": {
+      "squares": [
+       {
+        "colour": "R",
+        "square": "f6"
+       },
+       {
+        "colour": "R",
+        "square": "g6"
+       },
+       {
+        "colour": "R",
+        "square": "g6"
+       },
+       {
+        "colour": "R",
+        "square": "f7"
+       },
+       {
+        "colour": "R",
+        "square": "g7"
+       },
+       {
+        "colour": "R",
+        "square": "h8"
+       },
+       {
+        "colour": "R",
+        "square": "h6"
+       },
+       {
+        "colour": "G",
+        "square": "g5"
+       },
+       {
+        "colour": "G",
+        "square": "g6"
+       },
+       {
+        "colour": "G",
+        "square": "g7"
+       },
+       {
+        "colour": "R",
+        "square": "h7"
+       },
+       {
+        "colour": "R",
+        "square": "g7"
+       },
+       {
+        "colour": "R",
+        "square": "f7"
+       },
+       {
+        "colour": "R",
+        "square": "a4"
+       },
+       {
+        "colour": "R",
+        "square": "b4"
+       },
+       {
+        "colour": "R",
+        "square": "c4"
+       },
+       {
+        "colour": "R",
+        "square": "c5"
+       },
+       {
+        "colour": "R",
+        "square": "d5"
+       },
+       {
+        "colour": "R",
+        "square": "e5"
+       },
+       {
+        "colour": "R",
+        "square": "e6"
+       },
+       {
+        "colour": "R",
+        "square": "f6"
+       },
+       {
+        "colour": "R",
+        "square": "f7"
+       },
+       {
+        "colour": "R",
+        "square": "g7"
+       },
+       {
+        "colour": "R",
+        "square": "g8"
+       },
+       {
+        "colour": "B",
+        "square": "b3"
+       },
+       {
+        "colour": "B",
+        "square": "d3"
+       },
+       {
+        "colour": "B",
+        "square": "g6"
+       }
+      ],
+      "arrows": [
+       {
+        "colour": "G",
+        "from": "a2",
+        "to": "g8"
+       },
+       {
+        "colour": "G",
+        "from": "a2",
+        "to": "a8"
+       },
+       {
+        "colour": "G",
+        "from": "b1",
+        "to": "h7"
+       },
+       {
+        "colour": "G",
+        "from": "b1",
+        "to": "h1"
+       },
+       {
+        "colour": "G",
+        "from": "h7",
+        "to": "h1"
+       },
+       {
+        "colour": "B",
+        "from": "e1",
+        "to": "e2"
+       },
+       {
+        "colour": "G",
+        "from": "g8",
+        "to": "a8"
+       },
+       {
+        "colour": "B",
+        "from": "e2",
+        "to": "e3"
+       },
+       {
+        "colour": "B",
+        "from": "e3",
+        "to": "e4"
+       },
+       {
+        "colour": "B",
+        "from": "f1",
+        "to": "c4"
+       },
+       {
+        "colour": "B",
+        "from": "e4",
+        "to": "e5"
+       },
+       {
+        "colour": "R",
+        "from": "e5",
+        "to": "f6"
+       },
+       {
+        "colour": "B",
+        "from": "e5",
+        "to": "f5"
+       },
+       {
+        "colour": "R",
+        "from": "f5",
+        "to": "g6"
+       },
+       {
+        "colour": "B",
+        "from": "g1",
+        "to": "f3"
+       },
+       {
+        "colour": "B",
+        "from": "f3",
+        "to": "e5"
+       },
+       {
+        "colour": "B",
+        "from": "f5",
+        "to": "f6"
+       },
+       {
+        "colour": "R",
+        "from": "e5",
+        "to": "f7"
+       },
+       {
+        "colour": "R",
+        "from": "e5",
+        "to": "g6"
+       },
+       {
+        "colour": "R",
+        "from": "f6",
+        "to": "g7"
+       },
+       {
+        "colour": "G",
+        "from": "e5",
+        "to": "f7"
+       },
+       {
+        "colour": "R",
+        "from": "f7",
+        "to": "h6"
+       },
+       {
+        "colour": "R",
+        "from": "f7",
+        "to": "h8"
+       },
+       {
+        "colour": "B",
+        "from": "c4",
+        "to": "d5"
+       },
+       {
+        "colour": "G",
+        "from": "f6",
+        "to": "g7"
+       },
+       {
+        "colour": "G",
+        "from": "f6",
+        "to": "g6"
+       },
+       {
+        "colour": "G",
+        "from": "f6",
+        "to": "g5"
+       },
+       {
+        "colour": "B",
+        "from": "f6",
+        "to": "g6"
+       },
+       {
+        "colour": "R",
+        "from": "g6",
+        "to": "f7"
+       },
+       {
+        "colour": "R",
+        "from": "g6",
+        "to": "g7"
+       },
+       {
+        "colour": "R",
+        "from": "g6",
+        "to": "h7"
+       },
+       {
+        "colour": "B",
+        "from": "f7",
+        "to": "e5"
+       },
+       {
+        "colour": "B",
+        "from": "e5",
+        "to": "d3"
+       },
+       {
+        "colour": "B",
+        "from": "d5",
+        "to": "b3"
+       },
+       {
+        "colour": "G",
+        "from": "g8",
+        "to": "a8"
+       },
+       {
+        "colour": "G",
+        "from": "a2",
+        "to": "g8"
+       }
+      ]
+     },
+     "tb": {
+      "category": "win",
+      "dtm": 55,
+      "dtz": 55,
+      "best": "Kd2"
+     }
+    },
+    {
+     "id": "mXNCYwCt",
+     "name": "Exercise: Restricting the King to the First Triangle",
+     "fen": "6k1/5N2/5K2/8/2B5/8/8/8 w - - 20 11",
+     "side": "white",
+     "goal": "win",
+     "line": [
+      "Kg6"
+     ],
+     "shapes": {
+      "squares": [],
+      "arrows": [
+       {
+        "colour": "R",
+        "from": "h8",
+        "to": "g8"
+       },
+       {
+        "colour": "G",
+        "from": "e5",
+        "to": "f7"
+       }
+      ]
+     },
+     "tb": {
+      "category": "win",
+      "dtm": 37,
+      "dtz": 37,
+      "best": "Bd3"
+     }
+    },
+    {
+     "id": "HcO0b869",
+     "name": "Restricting the King to the Second Triangle",
+     "fen": "8/8/3k2K1/8/8/1B1N4/8/8 b - - 29 15",
+     "side": "white",
+     "goal": "win",
+     "line": [
+      "Ke7",
+      "Kg7",
+      "Ke8",
+      "Bc4",
+      "Ke7",
+      "Bf7",
+      "Kd6",
+      "Kf8",
+      "Kd7",
+      "Bb3",
+      "Kd6",
+      "Ke8",
+      "Kc7",
+      "Ke7",
+      "Kc6",
+      "Ke6",
+      "Kb5",
+      "Kd6",
+      "Ka5",
+      "Kc5",
+      "Ka6",
+      "Ba4",
+      "Kb7",
+      "Nf4",
+      "Kc8",
+      "Nd5",
+      "Kd8",
+      "Kd6",
+      "Kc8",
+      "Ke7",
+      "Kb7",
+      "Bb5"
+     ],
+     "shapes": {
+      "squares": [
+       {
+        "colour": "R",
+        "square": "e8"
+       },
+       {
+        "colour": "R",
+        "square": "e6"
+       },
+       {
+        "colour": "R",
+        "square": "a6"
+       },
+       {
+        "colour": "R",
+        "square": "b6"
+       },
+       {
+        "colour": "R",
+        "square": "c6"
+       },
+       {
+        "colour": "R",
+        "square": "c7"
+       },
+       {
+        "colour": "R",
+        "square": "d7"
+       },
+       {
+        "colour": "R",
+        "square": "d8"
+       },
+       {
+        "colour": "R",
+        "square": "e8"
+       },
+       {
+        "colour": "B",
+        "square": "b5"
+       },
+       {
+        "colour": "B",
+        "square": "d5"
+       },
+       {
+        "colour": "B",
+        "square": "e7"
+       }
+      ],
+      "arrows": [
+       {
+        "colour": "B",
+        "from": "g6",
+        "to": "g7"
+       },
+       {
+        "colour": "B",
+        "from": "b3",
+        "to": "c4"
+       },
+       {
+        "colour": "B",
+        "from": "c4",
+        "to": "f7"
+       },
+       {
+        "colour": "R",
+        "from": "f7",
+        "to": "e8"
+       },
+       {
+        "colour": "R",
+        "from": "f7",
+        "to": "e6"
+       },
+       {
+        "colour": "B",
+        "from": "g7",
+        "to": "f8"
+       },
+       {
+        "colour": "B",
+        "from": "f7",
+        "to": "b3"
+       },
+       {
+        "colour": "B",
+        "from": "f8",
+        "to": "e8"
+       },
+       {
+        "colour": "B",
+        "from": "e8",
+        "to": "e7"
+       },
+       {
+        "colour": "B",
+        "from": "e7",
+        "to": "e6"
+       },
+       {
+        "colour": "B",
+        "from": "e6",
+        "to": "d6"
+       },
+       {
+        "colour": "R",
+        "from": "d5",
+        "to": "b4"
+       },
+       {
+        "colour": "B",
+        "from": "d6",
+        "to": "c5"
+       },
+       {
+        "colour": "B",
+        "from": "b3",
+        "to": "a4"
+       },
+       {
+        "colour": "B",
+        "from": "d3",
+        "to": "f4"
+       },
+       {
+        "colour": "B",
+        "from": "f4",
+        "to": "d5"
+       },
+       {
+        "colour": "B",
+        "from": "c5",
+        "to": "d6"
+       },
+       {
+        "colour": "B",
+        "from": "d6",
+        "to": "e7"
+       },
+       {
+        "colour": "B",
+        "from": "a4",
+        "to": "b5"
+       },
+       {
+        "colour": "G",
+        "from": "a4",
+        "to": "e8"
+       },
+       {
+        "colour": "G",
+        "from": "e8",
+        "to": "a8"
+       },
+       {
+        "colour": "G",
+        "from": "a4",
+        "to": "a8"
+       }
+      ]
+     },
+     "tb": {
+      "category": "loss",
+      "dtm": -38,
+      "dtz": -38,
+      "best": "Ke7"
+     }
+    },
+    {
+     "id": "1u8PEnNu",
+     "name": "Exercise: Restricting the King to the Second Triangle",
+     "fen": "8/4k1K1/8/8/2B5/3N4/8/8 w - - 34 18",
+     "side": "white",
+     "goal": "win",
+     "line": [
+      "Bf7",
+      "Kd6",
+      "Kf8"
+     ],
+     "shapes": {
+      "squares": [
+       {
+        "colour": "R",
+        "square": "e8"
+       },
+       {
+        "colour": "R",
+        "square": "e6"
+       }
+      ],
+      "arrows": [
+       {
+        "colour": "R",
+        "from": "f7",
+        "to": "e8"
+       },
+       {
+        "colour": "R",
+        "from": "f7",
+        "to": "e6"
+       }
+      ]
+     },
+     "tb": {
+      "category": "win",
+      "dtm": 37,
+      "dtz": 37,
+      "best": "Bb3"
+     }
+    },
+    {
+     "id": "uCdoXMPb",
+     "name": "Restricting the King to the Third Triangle",
+     "fen": "8/1k2K3/8/1B1N4/8/8/8/8 b - - 61 31",
+     "side": "white",
+     "goal": "win",
+     "line": [
+      "Ka7",
+      "Kd6",
+      "Kb7",
+      "Kd7",
+      "Ka7",
+      "Kc7",
+      "Ka8",
+      "Ba6",
+      "Ka7",
+      "Bc8",
+      "Ka8"
+     ],
+     "shapes": {
+      "squares": [
+       {
+        "colour": "R",
+        "square": "a6"
+       },
+       {
+        "colour": "R",
+        "square": "b6"
+       },
+       {
+        "colour": "R",
+        "square": "c6"
+       },
+       {
+        "colour": "R",
+        "square": "c7"
+       },
+       {
+        "colour": "R",
+        "square": "d7"
+       },
+       {
+        "colour": "R",
+        "square": "d8"
+       },
+       {
+        "colour": "R",
+        "square": "e8"
+       },
+       {
+        "colour": "B",
+        "square": "b5"
+       },
+       {
+        "colour": "B",
+        "square": "d5"
+       },
+       {
+        "colour": "B",
+        "square": "e7"
+       },
+       {
+        "colour": "R",
+        "square": "b7"
+       },
+       {
+        "colour": "R",
+        "square": "b8"
+       },
+       {
+        "colour": "R",
+        "square": "b6"
+       },
+       {
+        "colour": "R",
+        "square": "a6"
+       },
+       {
+        "colour": "G",
+        "square": "c8"
+       },
+       {
+        "colour": "G",
+        "square": "c7"
+       },
+       {
+        "colour": "G",
+        "square": "d5"
+       }
+      ],
+      "arrows": [
+       {
+        "colour": "G",
+        "from": "a6",
+        "to": "c8"
+       },
+       {
+        "colour": "G",
+        "from": "c8",
+        "to": "a8"
+       },
+       {
+        "colour": "G",
+        "from": "a6",
+        "to": "a8"
+       },
+       {
+        "colour": "B",
+        "from": "e7",
+        "to": "d6"
+       },
+       {
+        "colour": "B",
+        "from": "d6",
+        "to": "d7"
+       },
+       {
+        "colour": "B",
+        "from": "d7",
+        "to": "c7"
+       },
+       {
+        "colour": "B",
+        "from": "b5",
+        "to": "a6"
+       },
+       {
+        "colour": "B",
+        "from": "a6",
+        "to": "c8"
+       }
+      ]
+     },
+     "tb": {
+      "category": "loss",
+      "dtm": -16,
+      "dtz": -16,
+      "best": "Ka7"
+     }
+    },
+    {
+     "id": "PTdX46vW",
+     "name": "Delivering Mate",
+     "fen": "2B5/k1K5/8/3N4/8/8/8/8 b - - 0 1",
+     "side": "white",
+     "goal": "win",
+     "line": [
+      "Ka8",
+      "Nb4",
+      "Ka7",
+      "Nc6+",
+      "Ka8",
+      "Bb7#"
+     ],
+     "shapes": {
+      "squares": [],
+      "arrows": [
+       {
+        "colour": "B",
+        "from": "d5",
+        "to": "b4"
+       },
+       {
+        "colour": "B",
+        "from": "b4",
+        "to": "c6"
+       },
+       {
+        "colour": "B",
+        "from": "c8",
+        "to": "b7"
+       }
+      ]
+     },
+     "tb": {
+      "category": "loss",
+      "dtm": -6,
+      "dtz": -6,
+      "best": "Ka8"
+     }
+    },
+    {
+     "id": "EAfC0cJn",
+     "name": "Exercise: Delivering Mate",
+     "fen": "k1B5/2K5/8/3N4/8/8/8/8 b - - 0 1",
+     "side": "white",
+     "goal": "win",
+     "line": [
+      "Ka7",
+      "Nb4",
+      "Ka8",
+      "Bb7+",
+      "Ka7",
+      "Nc6#"
+     ],
+     "shapes": {
+      "squares": [],
+      "arrows": []
+     },
+     "tb": {
+      "category": "loss",
+      "dtm": -6,
+      "dtz": -6,
+      "best": "Ka7"
+     }
+    },
+    {
+     "id": "WKTH4JFH",
+     "name": "Exercise: Checkmate the Engine",
+     "fen": "4k3/8/8/8/8/8/8/4KBN1 w - - 0 1",
+     "side": "white",
+     "goal": "win",
+     "line": [],
+     "shapes": {
+      "squares": [],
+      "arrows": []
+     },
+     "tb": {
+      "category": "win",
+      "dtm": 55,
+      "dtz": 55,
+      "best": "Kd2"
+     }
+    },
+    {
+     "id": "HDj6qwSe",
+     "name": "Exercise: Checkmate the Engine - DSB Edition",
+     "fen": "4k3/8/8/8/8/8/8/4KNB1 w - - 0 1",
+     "side": "white",
+     "goal": "win",
+     "line": [],
+     "shapes": {
+      "squares": [],
+      "arrows": []
+     },
+     "tb": {
+      "category": "win",
+      "dtm": 57,
+      "dtz": 57,
+      "best": "Nd2"
+     }
+    },
+    {
+     "id": "WyWx7sFe",
+     "name": "Exercise: Checkmate the Engine - Rotated Edition",
+     "fen": "1NBK4/8/8/8/8/8/8/3k4 w - - 0 1",
+     "side": "white",
+     "goal": "win",
+     "line": [],
+     "shapes": {
+      "squares": [],
+      "arrows": []
+     },
+     "tb": {
+      "category": "win",
+      "dtm": 55,
+      "dtz": 55,
+      "best": "Kc7"
+     }
+    }
+   ]
+  },
+  {
+   "id": "xebrDvFe",
+   "topic": "pawns",
+   "name": "Key Squares",
+   "url": "https://lichess.org/practice/pawn-endgames/practicestnamkeysquares/xebrDvFe",
+   "chapters": [
+    {
+     "id": "o3Hq4RZ0",
+     "name": "Pawn on the 2nd rank",
+     "fen": "8/8/8/1k6/8/4K3/2P5/8 w - - 0 1",
+     "side": "white",
+     "goal": "win",
+     "line": [],
+     "shapes": {
+      "squares": [
+       {
+        "colour": "G",
+        "square": "b4"
+       },
+       {
+        "colour": "G",
+        "square": "c4"
+       },
+       {
+        "colour": "G",
+        "square": "d4"
+       }
+      ],
+      "arrows": []
+     },
+     "tb": {
+      "category": "win",
+      "dtm": 39,
+      "dtz": 7,
+      "best": "Kd4"
+     }
+    },
+    {
+     "id": "ZtcsDndf",
+     "name": "Pawn on the 3rd rank",
+     "fen": "4k3/8/8/8/8/1KP5/8/8 w - - 0 1",
+     "side": "white",
+     "goal": "win",
+     "line": [],
+     "shapes": {
+      "squares": [
+       {
+        "colour": "G",
+        "square": "b5"
+       },
+       {
+        "colour": "G",
+        "square": "c5"
+       },
+       {
+        "colour": "G",
+        "square": "d5"
+       }
+      ],
+      "arrows": []
+     },
+     "tb": {
+      "category": "win",
+      "dtm": 35,
+      "dtz": 7,
+      "best": "Kb4"
+     }
+    },
+    {
+     "id": "5AR69ul5",
+     "name": "Pawn on the 4th rank",
+     "fen": "8/8/k7/4K3/2P5/8/8/8 w - - 0 1",
+     "side": "white",
+     "goal": "win",
+     "line": [],
+     "shapes": {
+      "squares": [
+       {
+        "colour": "G",
+        "square": "b6"
+       },
+       {
+        "colour": "G",
+        "square": "c6"
+       },
+       {
+        "colour": "G",
+        "square": "d6"
+       }
+      ],
+      "arrows": []
+     },
+     "tb": {
+      "category": "win",
+      "dtm": 29,
+      "dtz": 1,
+      "best": "c5"
+     }
+    },
+    {
+     "id": "G2OeEr3o",
+     "name": "Pawn on the 5th rank",
+     "fen": "3k4/8/8/1KP5/8/8/8/8 w - - 0 1",
+     "side": "white",
+     "goal": "win",
+     "line": [],
+     "shapes": {
+      "squares": [
+       {
+        "colour": "G",
+        "square": "b7"
+       },
+       {
+        "colour": "G",
+        "square": "b6"
+       },
+       {
+        "colour": "G",
+        "square": "c6"
+       },
+       {
+        "colour": "G",
+        "square": "d6"
+       },
+       {
+        "colour": "G",
+        "square": "d7"
+       },
+       {
+        "colour": "G",
+        "square": "c7"
+       }
+      ],
+      "arrows": []
+     },
+     "tb": {
+      "category": "win",
+      "dtm": 25,
+      "dtz": 5,
+      "best": "Kc6"
+     }
+    },
+    {
+     "id": "0C9Uxfvh",
+     "name": "Pawn on the 6th rank",
+     "fen": "2k5/8/1KP5/8/8/8/8/8 w - - 0 1",
+     "side": "white",
+     "goal": "win",
+     "line": [],
+     "shapes": {
+      "squares": [
+       {
+        "colour": "G",
+        "square": "b7"
+       },
+       {
+        "colour": "G",
+        "square": "c7"
+       },
+       {
+        "colour": "G",
+        "square": "d7"
+       },
+       {
+        "colour": "G",
+        "square": "d8"
+       },
+       {
+        "colour": "G",
+        "square": "c8"
+       },
+       {
+        "colour": "G",
+        "square": "b8"
+       }
+      ],
+      "arrows": []
+     },
+     "tb": {
+      "category": "win",
+      "dtm": 19,
+      "dtz": 1,
+      "best": "c7"
+     }
+    },
+    {
+     "id": "iC8DBiW6",
+     "name": "Knight pawn on the 6th exception #1",
+     "fen": "k7/2K5/8/1P6/8/8/8/8 w - - 0 1",
+     "side": "white",
+     "goal": "win",
+     "line": [
+      "Kc6",
+      "Ka7",
+      "Kc7",
+      "Ka8",
+      "Kb6",
+      "Kb8",
+      "Ka6",
+      "Kc7",
+      "Ka7",
+      "Kd6",
+      "b6",
+      "Kc5",
+      "b7",
+      "Kc4",
+      "b8=Q",
+      "Kd5"
+     ],
+     "shapes": {
+      "squares": [
+       {
+        "colour": "R",
+        "square": "c7"
+       },
+       {
+        "colour": "R",
+        "square": "c8"
+       },
+       {
+        "colour": "G",
+        "square": "b7"
+       },
+       {
+        "colour": "G",
+        "square": "a7"
+       },
+       {
+        "colour": "G",
+        "square": "a8"
+       },
+       {
+        "colour": "G",
+        "square": "b8"
+       }
+      ],
+      "arrows": [
+       {
+        "colour": "R",
+        "from": "b5",
+        "to": "b6"
+       }
+      ]
+     },
+     "tb": {
+      "category": "win",
+      "dtm": 29,
+      "dtz": 5,
+      "best": "Kb6"
+     }
+    },
+    {
+     "id": "NcEt7RJK",
+     "name": "Knight pawn on the 6th exception #2",
+     "fen": "6k1/8/6K1/6P1/8/8/8/8 w - - 0 1",
+     "side": "white",
+     "goal": "win",
+     "line": [],
+     "shapes": {
+      "squares": [],
+      "arrows": []
+     },
+     "tb": {
+      "category": "win",
+      "dtm": 27,
+      "dtz": 3,
+      "best": "Kh6"
+     }
+    },
+    {
+     "id": "JrrEF3jc",
+     "name": "Pawn on the 7th rank",
+     "fen": "8/1kP1K3/8/8/8/8/8/8 w - - 0 1",
+     "side": "white",
+     "goal": "win",
+     "line": [],
+     "shapes": {
+      "squares": [
+       {
+        "colour": "G",
+        "square": "b8"
+       },
+       {
+        "colour": "G",
+        "square": "c8"
+       },
+       {
+        "colour": "G",
+        "square": "d8"
+       },
+       {
+        "colour": "G",
+        "square": "d7"
+       },
+       {
+        "colour": "G",
+        "square": "b7"
+       }
+      ],
+      "arrows": []
+     },
+     "tb": {
+      "category": "win",
+      "dtm": 13,
+      "dtz": 3,
+      "best": "Kd7"
+     }
+    },
+    {
+     "id": "9rnbKpVG",
+     "name": "Rook pawn #1",
+     "fen": "8/4k3/6K1/7P/8/8/8/8 w - - 0 1",
+     "side": "white",
+     "goal": "win",
+     "line": [],
+     "shapes": {
+      "squares": [
+       {
+        "colour": "R",
+        "square": "h8"
+       },
+       {
+        "colour": "R",
+        "square": "h7"
+       },
+       {
+        "colour": "R",
+        "square": "h6"
+       },
+       {
+        "colour": "R",
+        "square": "f8"
+       },
+       {
+        "colour": "R",
+        "square": "f7"
+       },
+       {
+        "colour": "G",
+        "square": "g8"
+       },
+       {
+        "colour": "G",
+        "square": "g7"
+       }
+      ],
+      "arrows": []
+     },
+     "tb": {
+      "category": "win",
+      "dtm": 21,
+      "dtz": 1,
+      "best": "h6"
+     }
+    },
+    {
+     "id": "AVrhWm1m",
+     "name": "Rook pawn #2",
+     "fen": "8/8/8/8/pk6/8/3K4/8 w - - 0 1",
+     "side": "white",
+     "goal": "draw",
+     "line": [],
+     "shapes": {
+      "squares": [
+       {
+        "colour": "G",
+        "square": "b1"
+       },
+       {
+        "colour": "G",
+        "square": "b2"
+       },
+       {
+        "colour": "R",
+        "square": "c1"
+       },
+       {
+        "colour": "R",
+        "square": "c2"
+       },
+       {
+        "colour": "R",
+        "square": "a1"
+       },
+       {
+        "colour": "R",
+        "square": "a2"
+       },
+       {
+        "colour": "R",
+        "square": "a3"
+       }
+      ],
+      "arrows": []
+     },
+     "tb": {
+      "category": "draw",
+      "dtm": 0,
+      "dtz": 0,
+      "best": "Kc1"
+     }
+    },
+    {
+     "id": "S8rbDQmn",
+     "name": "Any key square by any route",
+     "fen": "5k2/8/8/8/8/2P5/8/3K4 w - - 0 1",
+     "side": "white",
+     "goal": "win",
+     "line": [],
+     "shapes": {
+      "squares": [
+       {
+        "colour": "G",
+        "square": "b5"
+       },
+       {
+        "colour": "G",
+        "square": "c5"
+       },
+       {
+        "colour": "G",
+        "square": "d5"
+       }
+      ],
+      "arrows": []
+     },
+     "tb": {
+      "category": "win",
+      "dtm": 43,
+      "dtz": 15,
+      "best": "Kc2"
+     }
+    }
+   ]
+  },
+  {
+   "id": "A4ujYOer",
+   "topic": "pawns",
+   "name": "Opposition",
+   "url": "https://lichess.org/practice/pawn-endgames/practicestnamopposition/A4ujYOer",
+   "chapters": [
+    {
+     "id": "eNlmabX1",
+     "name": "Direct Opposition #1",
+     "fen": "8/2k5/8/8/2PK4/8/8/8 w - - 0 1",
+     "side": "white",
+     "goal": "win",
+     "line": [],
+     "shapes": {
+      "squares": [],
+      "arrows": []
+     },
+     "tb": {
+      "category": "win",
+      "dtm": 29,
+      "dtz": 5,
+      "best": "Kc5"
+     }
+    },
+    {
+     "id": "TUjQitNN",
+     "name": "Direct Opposition #2",
+     "fen": "8/8/8/4p3/4k3/8/8/4K3 w - - 0 1",
+     "side": "white",
+     "goal": "draw",
+     "line": [],
+     "shapes": {
+      "squares": [],
+      "arrows": []
+     },
+     "tb": {
+      "category": "draw",
+      "dtm": 0,
+      "dtz": 0,
+      "best": "Ke2"
+     }
+    },
+    {
+     "id": "GOhYTn1t",
+     "name": "Direct Opposition #3",
+     "fen": "8/4k3/8/8/2P1K3/8/8/8 w - - 0 1",
+     "side": "white",
+     "goal": "win",
+     "line": [],
+     "shapes": {
+      "squares": [],
+      "arrows": []
+     },
+     "tb": {
+      "category": "win",
+      "dtm": 33,
+      "dtz": 9,
+      "best": "Ke5"
+     }
+    },
+    {
+     "id": "ZiewgR9i",
+     "name": "Direct Opposition #4",
+     "fen": "8/8/7k/8/1p6/7K/2P5/8 w - - 0 1",
+     "side": "white",
+     "goal": "win",
+     "line": [],
+     "shapes": {
+      "squares": [],
+      "arrows": []
+     },
+     "tb": {
+      "category": "win",
+      "dtm": 55,
+      "dtz": 13,
+      "best": "Kh4"
+     }
+    },
+    {
+     "id": "gVXHdQCS",
+     "name": "Direct Opposition #5",
+     "fen": "8/4R2n/4K1pk/6p1/7P/8/8/8 w - - 0 1",
+     "side": "white",
+     "goal": "win",
+     "line": [],
+     "shapes": {
+      "squares": [],
+      "arrows": []
+     },
+     "tb": {
+      "category": "win",
+      "dtm": null,
+      "dtz": 1,
+      "best": "Rxh7+"
+     }
+    },
+    {
+     "id": "l8qK4ptd",
+     "name": "Distant Opposition #1",
+     "fen": "8/8/8/5kp1/8/8/8/6K1 w - - 0 1",
+     "side": "white",
+     "goal": "draw",
+     "line": [],
+     "shapes": {
+      "squares": [],
+      "arrows": []
+     },
+     "tb": {
+      "category": "draw",
+      "dtm": 0,
+      "dtz": 0,
+      "best": "Kf1"
+     }
+    },
+    {
+     "id": "ZkZ3w5gk",
+     "name": "Distant Opposition #2",
+     "fen": "4k3/8/8/1p5p/1P5P/8/8/4K3 w - - 0 1",
+     "side": "white",
+     "goal": "win",
+     "line": [],
+     "shapes": {
+      "squares": [],
+      "arrows": []
+     },
+     "tb": {
+      "category": "win",
+      "dtm": 61,
+      "dtz": 17,
+      "best": "Ke2"
+     }
+    },
+    {
+     "id": "QP6WT68l",
+     "name": "As a means to an end",
+     "fen": "8/8/4k3/8/2PK4/8/8/8 w - - 0 1",
+     "side": "white",
+     "goal": "win",
+     "line": [],
+     "shapes": {
+      "squares": [],
+      "arrows": []
+     },
+     "tb": {
+      "category": "win",
+      "dtm": 29,
+      "dtz": 5,
+      "best": "Kc5"
+     }
+    }
+   ]
+  },
+  {
+   "id": "pt20yRkT",
+   "topic": "pawns",
+   "name": "Queen vs 7th-Rank Pawn",
+   "url": "https://lichess.org/practice/pawn-endgames/practicestnam7thrankrookpawn/pt20yRkT",
+   "chapters": [
+    {
+     "id": "rfcRWU6x",
+     "name": "Exercise: Queen in front = Win",
+     "fen": "7K/8/Q7/8/8/6k1/5p2/8 w - - 0 1",
+     "side": "white",
+     "goal": "win",
+     "line": [],
+     "shapes": {
+      "squares": [],
+      "arrows": []
+     },
+     "tb": {
+      "category": "win",
+      "dtm": 21,
+      "dtz": 10,
+      "best": "Qf1"
+     }
+    },
+    {
+     "id": "YaWQ1zCY",
+     "name": "Not a Bishop or Rook pawn = Win",
+     "fen": "7K/8/1Q6/8/8/8/3kp3/8 w - - 0 1",
+     "side": "white",
+     "goal": "win",
+     "line": [
+      "Qd4+",
+      "Kc2",
+      "Qe3",
+      "Kd1",
+      "Qd3+",
+      "Ke1",
+      "Kg7",
+      "Kf2",
+      "Qd2",
+      "Kf1",
+      "Qf4+",
+      "Kg2",
+      "Qe3",
+      "Kf1",
+      "Qf3+",
+      "Ke1",
+      "Kf6",
+      "Kd2",
+      "Qf2",
+      "Kd1",
+      "Qd4+",
+      "Kc1",
+      "Qe3+",
+      "Kd1",
+      "Qd3+",
+      "Ke1",
+      "Ke5",
+      "Kf2",
+      "Qd2",
+      "Kf1",
+      "Qf4+",
+      "Kg1",
+      "Qe3+",
+      "Kf1",
+      "Qf3+",
+      "Ke1",
+      "Ke4",
+      "Kd2",
+      "Qd3+",
+      "Ke1",
+      "Kf3",
+      "Kf1",
+      "Qxe2+",
+      "Kg1",
+      "Qg2#"
+     ],
+     "shapes": {
+      "squares": [
+       {
+        "colour": "R",
+        "square": "a2"
+       },
+       {
+        "colour": "R",
+        "square": "c2"
+       },
+       {
+        "colour": "R",
+        "square": "f2"
+       },
+       {
+        "colour": "R",
+        "square": "h2"
+       },
+       {
+        "colour": "G",
+        "square": "g2"
+       },
+       {
+        "colour": "G",
+        "square": "e2"
+       },
+       {
+        "colour": "G",
+        "square": "d2"
+       },
+       {
+        "colour": "G",
+        "square": "b2"
+       },
+       {
+        "colour": "R",
+        "square": "e1"
+       },
+       {
+        "colour": "G",
+        "square": "c2"
+       },
+       {
+        "colour": "G",
+        "square": "c1"
+       }
+      ],
+      "arrows": [
+       {
+        "colour": "G",
+        "from": "b6",
+        "to": "d4"
+       },
+       {
+        "colour": "R",
+        "from": "d2",
+        "to": "e1"
+       },
+       {
+        "colour": "G",
+        "from": "d2",
+        "to": "c2"
+       },
+       {
+        "colour": "G",
+        "from": "d2",
+        "to": "c1"
+       },
+       {
+        "colour": "G",
+        "from": "d4",
+        "to": "e3"
+       },
+       {
+        "colour": "G",
+        "from": "e3",
+        "to": "d3"
+       },
+       {
+        "colour": "R",
+        "from": "d1",
+        "to": "c1"
+       },
+       {
+        "colour": "G",
+        "from": "d1",
+        "to": "e1"
+       },
+       {
+        "colour": "G",
+        "from": "h8",
+        "to": "g7"
+       },
+       {
+        "colour": "R",
+        "from": "e1",
+        "to": "f1"
+       },
+       {
+        "colour": "G",
+        "from": "e1",
+        "to": "f2"
+       },
+       {
+        "colour": "B",
+        "from": "d3",
+        "to": "f1"
+       },
+       {
+        "colour": "G",
+        "from": "d3",
+        "to": "d2"
+       },
+       {
+        "colour": "G",
+        "from": "d2",
+        "to": "f4"
+       },
+       {
+        "colour": "G",
+        "from": "f4",
+        "to": "e3"
+       },
+       {
+        "colour": "G",
+        "from": "e3",
+        "to": "f3"
+       },
+       {
+        "colour": "G",
+        "from": "g7",
+        "to": "f6"
+       },
+       {
+        "colour": "G",
+        "from": "f3",
+        "to": "f2"
+       },
+       {
+        "colour": "G",
+        "from": "f2",
+        "to": "d4"
+       },
+       {
+        "colour": "G",
+        "from": "d4",
+        "to": "e3"
+       },
+       {
+        "colour": "G",
+        "from": "e3",
+        "to": "d3"
+       },
+       {
+        "colour": "G",
+        "from": "f6",
+        "to": "e5"
+       },
+       {
+        "colour": "G",
+        "from": "d3",
+        "to": "d2"
+       },
+       {
+        "colour": "G",
+        "from": "d2",
+        "to": "f4"
+       },
+       {
+        "colour": "G",
+        "from": "f4",
+        "to": "e3"
+       },
+       {
+        "colour": "G",
+        "from": "e3",
+        "to": "f3"
+       },
+       {
+        "colour": "G",
+        "from": "e5",
+        "to": "e4"
+       },
+       {
+        "colour": "G",
+        "from": "f3",
+        "to": "d3"
+       },
+       {
+        "colour": "R",
+        "from": "d2",
+        "to": "c1"
+       },
+       {
+        "colour": "G",
+        "from": "d2",
+        "to": "e1"
+       },
+       {
+        "colour": "G",
+        "from": "e4",
+        "to": "f3"
+       },
+       {
+        "colour": "G",
+        "from": "d3",
+        "to": "e2"
+       },
+       {
+        "colour": "G",
+        "from": "e2",
+        "to": "g2"
+       }
+      ]
+     },
+     "tb": {
+      "category": "win",
+      "dtm": 47,
+      "dtz": 42,
+      "best": "Qd4+"
+     }
+    },
+    {
+     "id": "NxKgWCZT",
+     "name": "Exercise: d-pawn = Win",
+     "fen": "7K/8/1Q6/8/8/8/3pk3/8 w - - 0 1",
+     "side": "white",
+     "goal": "win",
+     "line": [],
+     "shapes": {
+      "squares": [],
+      "arrows": []
+     },
+     "tb": {
+      "category": "win",
+      "dtm": 51,
+      "dtz": 46,
+      "best": "Qb2"
+     }
+    },
+    {
+     "id": "HbKbCmjp",
+     "name": "Exercise: b-pawn = Win",
+     "fen": "7K/8/1Q6/8/8/8/1pk5/8 w - - 0 1",
+     "side": "white",
+     "goal": "win",
+     "line": [
+      "Qc5+",
+      "Kb3",
+      "Qb5+",
+      "Kc2",
+      "Qc4+",
+      "Kd2",
+      "Qb3",
+      "Kc1",
+      "Qc3+",
+      "Kb1",
+      "Kg7",
+      "Ka2",
+      "Qc2",
+      "Ka1",
+      "Qa4+",
+      "Kb1",
+      "Kf7",
+      "Kc1"
+     ],
+     "shapes": {
+      "squares": [],
+      "arrows": []
+     },
+     "tb": {
+      "category": "win",
+      "dtm": 43,
+      "dtz": 37,
+      "best": "Qc5+"
+     }
+    },
+    {
+     "id": "8TJF17dT",
+     "name": "Rook pawn, no King assistance = Draw",
+     "fen": "8/1K6/P7/8/3q4/8/8/7k w - - 0 1",
+     "side": "white",
+     "goal": "draw",
+     "line": [
+      "a7",
+      "Qb4+",
+      "Ka8",
+      "Qa5",
+      "Kb8",
+      "Qb6+",
+      "Ka8",
+      "Qa6",
+      "Kb8",
+      "Qd6+",
+      "Ka8",
+      "Qd8+",
+      "Kb7",
+      "Qd7+",
+      "Kb8",
+      "Qa4",
+      "a8=Q+",
+      "Qxa8+",
+      "Kxa8"
+     ],
+     "shapes": {
+      "squares": [
+       {
+        "colour": "R",
+        "square": "b5"
+       },
+       {
+        "colour": "R",
+        "square": "b6"
+       },
+       {
+        "colour": "R",
+        "square": "b3"
+       },
+       {
+        "colour": "R",
+        "square": "b2"
+       },
+       {
+        "colour": "R",
+        "square": "b1"
+       },
+       {
+        "colour": "R",
+        "square": "h2"
+       },
+       {
+        "colour": "R",
+        "square": "g2"
+       },
+       {
+        "colour": "R",
+        "square": "g1"
+       }
+      ],
+      "arrows": [
+       {
+        "colour": "G",
+        "from": "b7",
+        "to": "a8"
+       },
+       {
+        "colour": "R",
+        "from": "b4",
+        "to": "b5"
+       },
+       {
+        "colour": "R",
+        "from": "b4",
+        "to": "b6"
+       },
+       {
+        "colour": "R",
+        "from": "b4",
+        "to": "b3"
+       },
+       {
+        "colour": "R",
+        "from": "b4",
+        "to": "b2"
+       },
+       {
+        "colour": "R",
+        "from": "b4",
+        "to": "b1"
+       },
+       {
+        "colour": "R",
+        "from": "h1",
+        "to": "g1"
+       },
+       {
+        "colour": "R",
+        "from": "h1",
+        "to": "g2"
+       },
+       {
+        "colour": "R",
+        "from": "h1",
+        "to": "h2"
+       },
+       {
+        "colour": "G",
+        "from": "a8",
+        "to": "b8"
+       },
+       {
+        "colour": "G",
+        "from": "a7",
+        "to": "a8"
+       },
+       {
+        "colour": "G",
+        "from": "b8",
+        "to": "a8"
+       },
+       {
+        "colour": "G",
+        "from": "a8",
+        "to": "b8"
+       },
+       {
+        "colour": "G",
+        "from": "a7",
+        "to": "a8"
+       },
+       {
+        "colour": "G",
+        "from": "b8",
+        "to": "a8"
+       },
+       {
+        "colour": "G",
+        "from": "a8",
+        "to": "b7"
+       },
+       {
+        "colour": "G",
+        "from": "a7",
+        "to": "a8"
+       },
+       {
+        "colour": "R",
+        "from": "b7",
+        "to": "a8"
+       },
+       {
+        "colour": "G",
+        "from": "b7",
+        "to": "b8"
+       },
+       {
+        "colour": "G",
+        "from": "a7",
+        "to": "a8"
+       },
+       {
+        "colour": "R",
+        "from": "d7",
+        "to": "c8"
+       },
+       {
+        "colour": "G",
+        "from": "a7",
+        "to": "a8"
+       },
+       {
+        "colour": "G",
+        "from": "b8",
+        "to": "a8"
+       }
+      ]
+     },
+     "tb": {
+      "category": "draw",
+      "dtm": 0,
+      "dtz": 0,
+      "best": "a7"
+     }
+    },
+    {
+     "id": "G4xdAsQl",
+     "name": "Bishop pawn, no King assistance = Draw",
+     "fen": "7K/8/4Q3/8/8/8/2p5/1k6 w - - 0 1",
+     "side": "white",
+     "goal": "draw",
+     "line": [
+      "Qb3+",
+      "Ka1",
+      "Qa3+",
+      "Kb1",
+      "Qb3+",
+      "Kc1",
+      "Kg7",
+      "Kd2",
+      "Qb2",
+      "Kd1",
+      "Qd4+",
+      "Ke1",
+      "Qc3+",
+      "Kd1",
+      "Qd3+",
+      "Kc1",
+      "Kf6",
+      "Kb2",
+      "Qd2",
+      "Kb1",
+      "Qb4+",
+      "Ka1",
+      "Qc3+",
+      "Kb1",
+      "Qb3+",
+      "Kc1",
+      "Ke5",
+      "Kd2",
+      "Qb2",
+      "Kd1",
+      "Qd4+",
+      "Ke1",
+      "Qc3+",
+      "Kd1",
+      "Qd3+",
+      "Kc1",
+      "Kd4",
+      "Kb2",
+      "Qd2",
+      "Kb1",
+      "Qb4+",
+      "Ka1",
+      "Qc3+",
+      "Kb1",
+      "Qb3+",
+      "Ka1",
+      "Qa3+",
+      "Kb1",
+      "Qd3",
+      "Ka1",
+      "Qf1+",
+      "Kb2",
+      "Qb5+",
+      "Ka1",
+      "Qa5+",
+      "Kb1",
+      "Qc3",
+      "c1=Q",
+      "Qxc1+",
+      "Kxc1"
+     ],
+     "shapes": {
+      "squares": [],
+      "arrows": [
+       {
+        "colour": "G",
+        "from": "e6",
+        "to": "b3"
+       },
+       {
+        "colour": "R",
+        "from": "b3",
+        "to": "c2"
+       },
+       {
+        "colour": "G",
+        "from": "b3",
+        "to": "a3"
+       },
+       {
+        "colour": "B",
+        "from": "c2",
+        "to": "c1"
+       },
+       {
+        "colour": "G",
+        "from": "a3",
+        "to": "b3"
+       },
+       {
+        "colour": "G",
+        "from": "h8",
+        "to": "g7"
+       },
+       {
+        "colour": "G",
+        "from": "b3",
+        "to": "b2"
+       },
+       {
+        "colour": "G",
+        "from": "b2",
+        "to": "d4"
+       },
+       {
+        "colour": "G",
+        "from": "d4",
+        "to": "c3"
+       },
+       {
+        "colour": "G",
+        "from": "c3",
+        "to": "d3"
+       },
+       {
+        "colour": "G",
+        "from": "g7",
+        "to": "f6"
+       },
+       {
+        "colour": "G",
+        "from": "d3",
+        "to": "d2"
+       },
+       {
+        "colour": "R",
+        "from": "b2",
+        "to": "a1"
+       },
+       {
+        "colour": "G",
+        "from": "b2",
+        "to": "b1"
+       },
+       {
+        "colour": "B",
+        "from": "d2",
+        "to": "c1"
+       },
+       {
+        "colour": "G",
+        "from": "d2",
+        "to": "b4"
+       },
+       {
+        "colour": "G",
+        "from": "b4",
+        "to": "c3"
+       },
+       {
+        "colour": "G",
+        "from": "c3",
+        "to": "b3"
+       },
+       {
+        "colour": "G",
+        "from": "b1",
+        "to": "c1"
+       },
+       {
+        "colour": "G",
+        "from": "f6",
+        "to": "e5"
+       },
+       {
+        "colour": "G",
+        "from": "b3",
+        "to": "b2"
+       },
+       {
+        "colour": "G",
+        "from": "b2",
+        "to": "d4"
+       },
+       {
+        "colour": "G",
+        "from": "d4",
+        "to": "c3"
+       },
+       {
+        "colour": "G",
+        "from": "c3",
+        "to": "d3"
+       },
+       {
+        "colour": "G",
+        "from": "e5",
+        "to": "d4"
+       },
+       {
+        "colour": "G",
+        "from": "d3",
+        "to": "d2"
+       },
+       {
+        "colour": "R",
+        "from": "b2",
+        "to": "a1"
+       },
+       {
+        "colour": "G",
+        "from": "b2",
+        "to": "b1"
+       },
+       {
+        "colour": "G",
+        "from": "d2",
+        "to": "b4"
+       },
+       {
+        "colour": "G",
+        "from": "b4",
+        "to": "c3"
+       },
+       {
+        "colour": "G",
+        "from": "c3",
+        "to": "b3"
+       },
+       {
+        "colour": "G",
+        "from": "b1",
+        "to": "a1"
+       },
+       {
+        "colour": "R",
+        "from": "b1",
+        "to": "c1"
+       },
+       {
+        "colour": "R",
+        "from": "b3",
+        "to": "c2"
+       },
+       {
+        "colour": "G",
+        "from": "b3",
+        "to": "a3"
+       },
+       {
+        "colour": "G",
+        "from": "a3",
+        "to": "d3"
+       },
+       {
+        "colour": "G",
+        "from": "b1",
+        "to": "a1"
+       },
+       {
+        "colour": "G",
+        "from": "b1",
+        "to": "b2"
+       },
+       {
+        "colour": "R",
+        "from": "b1",
+        "to": "c1"
+       },
+       {
+        "colour": "R",
+        "from": "b1",
+        "to": "a2"
+       },
+       {
+        "colour": "G",
+        "from": "d3",
+        "to": "f1"
+       },
+       {
+        "colour": "R",
+        "from": "c2",
+        "to": "c1"
+       },
+       {
+        "colour": "R",
+        "from": "a1",
+        "to": "a2"
+       },
+       {
+        "colour": "G",
+        "from": "a1",
+        "to": "b2"
+       },
+       {
+        "colour": "G",
+        "from": "f1",
+        "to": "b5"
+       },
+       {
+        "colour": "R",
+        "from": "b2",
+        "to": "c1"
+       },
+       {
+        "colour": "G",
+        "from": "b2",
+        "to": "a1"
+       },
+       {
+        "colour": "G",
+        "from": "b2",
+        "to": "a2"
+       },
+       {
+        "colour": "G",
+        "from": "b2",
+        "to": "a3"
+       },
+       {
+        "colour": "G",
+        "from": "b5",
+        "to": "a5"
+       },
+       {
+        "colour": "G",
+        "from": "a5",
+        "to": "c3"
+       },
+       {
+        "colour": "G",
+        "from": "c3",
+        "to": "c1"
+       }
+      ]
+     },
+     "tb": {
+      "category": "draw",
+      "dtm": 0,
+      "dtz": 0,
+      "best": "Qe1+"
+     }
+    },
+    {
+     "id": "RB7tMeRo",
+     "name": "Exercise: Bishop pawn, no King assistance",
+     "fen": "7K/8/4Q3/8/8/8/2p5/1k6 w - - 0 1",
+     "side": "black",
+     "goal": "draw",
+     "line": [
+      "Qe4"
+     ],
+     "shapes": {
+      "squares": [],
+      "arrows": []
+     },
+     "tb": {
+      "category": "draw",
+      "dtm": 0,
+      "dtz": 0,
+      "best": "Qe1+"
+     }
+    },
+    {
+     "id": "O2aEY5v3",
+     "name": "Rook pawn, King assistance on short side = Win",
+     "fen": "8/8/8/K7/2Q5/8/p7/1k6 w - - 0 1",
+     "side": "white",
+     "goal": "win",
+     "line": [
+      "Qb3+",
+      "Ka1",
+      "Qd1+",
+      "Kb2",
+      "Qd2+",
+      "Kb3",
+      "Qd3+",
+      "Kb2",
+      "Kb4",
+      "a1=Q",
+      "Qd2+",
+      "Kb1",
+      "Kb3",
+      "Qa4+",
+      "Kxa4",
+      "Ka1",
+      "Kb3",
+      "Kb1",
+      "Qb2#"
+     ],
+     "shapes": {
+      "squares": [
+       {
+        "colour": "G",
+        "square": "a5"
+       },
+       {
+        "colour": "G",
+        "square": "b5"
+       },
+       {
+        "colour": "G",
+        "square": "c5"
+       },
+       {
+        "colour": "G",
+        "square": "d5"
+       },
+       {
+        "colour": "G",
+        "square": "d4"
+       },
+       {
+        "colour": "G",
+        "square": "e4"
+       },
+       {
+        "colour": "G",
+        "square": "e3"
+       },
+       {
+        "colour": "G",
+        "square": "e2"
+       },
+       {
+        "colour": "G",
+        "square": "e1"
+       },
+       {
+        "colour": "Y",
+        "square": "b3"
+       },
+       {
+        "colour": "Y",
+        "square": "b3"
+       },
+       {
+        "colour": "B",
+        "square": "d2"
+       },
+       {
+        "colour": "Y",
+        "square": "b3"
+       },
+       {
+        "colour": "B",
+        "square": "d2"
+       },
+       {
+        "colour": "Y",
+        "square": "b3"
+       },
+       {
+        "colour": "B",
+        "square": "d2"
+       },
+       {
+        "colour": "Y",
+        "square": "b3"
+       },
+       {
+        "colour": "B",
+        "square": "d2"
+       },
+       {
+        "colour": "Y",
+        "square": "b3"
+       },
+       {
+        "colour": "B",
+        "square": "d2"
+       },
+       {
+        "colour": "Y",
+        "square": "b3"
+       },
+       {
+        "colour": "B",
+        "square": "d2"
+       },
+       {
+        "colour": "Y",
+        "square": "b3"
+       },
+       {
+        "colour": "B",
+        "square": "d2"
+       },
+       {
+        "colour": "Y",
+        "square": "b3"
+       },
+       {
+        "colour": "B",
+        "square": "d2"
+       },
+       {
+        "colour": "Y",
+        "square": "b3"
+       },
+       {
+        "colour": "B",
+        "square": "d2"
+       },
+       {
+        "colour": "Y",
+        "square": "b3"
+       },
+       {
+        "colour": "B",
+        "square": "d2"
+       },
+       {
+        "colour": "Y",
+        "square": "b3"
+       },
+       {
+        "colour": "B",
+        "square": "d2"
+       },
+       {
+        "colour": "Y",
+        "square": "b3"
+       },
+       {
+        "colour": "B",
+        "square": "d2"
+       },
+       {
+        "colour": "G",
+        "square": "d1"
+       },
+       {
+        "colour": "G",
+        "square": "c2"
+       },
+       {
+        "colour": "G",
+        "square": "b2"
+       },
+       {
+        "colour": "Y",
+        "square": "b3"
+       },
+       {
+        "colour": "B",
+        "square": "d2"
+       }
+      ],
+      "arrows": [
+       {
+        "colour": "G",
+        "from": "c4",
+        "to": "b3"
+       },
+       {
+        "colour": "R",
+        "from": "b1",
+        "to": "c1"
+       },
+       {
+        "colour": "G",
+        "from": "b1",
+        "to": "a1"
+       },
+       {
+        "colour": "G",
+        "from": "b3",
+        "to": "d1"
+       },
+       {
+        "colour": "G",
+        "from": "a1",
+        "to": "b2"
+       },
+       {
+        "colour": "G",
+        "from": "d1",
+        "to": "d2"
+       },
+       {
+        "colour": "R",
+        "from": "b2",
+        "to": "a1"
+       },
+       {
+        "colour": "R",
+        "from": "b2",
+        "to": "a3"
+       },
+       {
+        "colour": "R",
+        "from": "b2",
+        "to": "b1"
+       },
+       {
+        "colour": "G",
+        "from": "b2",
+        "to": "b3"
+       },
+       {
+        "colour": "G",
+        "from": "d2",
+        "to": "d3"
+       },
+       {
+        "colour": "G",
+        "from": "a5",
+        "to": "b4"
+       },
+       {
+        "colour": "G",
+        "from": "d3",
+        "to": "d2"
+       },
+       {
+        "colour": "G",
+        "from": "b2",
+        "to": "b1"
+       },
+       {
+        "colour": "G",
+        "from": "b4",
+        "to": "b3"
+       },
+       {
+        "colour": "G",
+        "from": "d2",
+        "to": "d1"
+       },
+       {
+        "colour": "G",
+        "from": "d2",
+        "to": "c2"
+       },
+       {
+        "colour": "G",
+        "from": "d2",
+        "to": "b2"
+       },
+       {
+        "colour": "G",
+        "from": "b3",
+        "to": "a4"
+       },
+       {
+        "colour": "G",
+        "from": "a4",
+        "to": "b3"
+       },
+       {
+        "colour": "G",
+        "from": "d2",
+        "to": "b2"
+       }
+      ]
+     },
+     "tb": {
+      "category": "win",
+      "dtm": 15,
+      "dtz": 6,
+      "best": "Qb3+"
+     }
+    },
+    {
+     "id": "cIJ8kuxD",
+     "name": "Exercise: Rook pawn, King assistance on short side",
+     "fen": "8/8/8/K7/2Q5/8/p7/1k6 w - - 0 1",
+     "side": "white",
+     "goal": "win",
+     "line": [],
+     "shapes": {
+      "squares": [],
+      "arrows": []
+     },
+     "tb": {
+      "category": "win",
+      "dtm": 15,
+      "dtz": 6,
+      "best": "Qb3+"
+     }
+    },
+    {
+     "id": "ZzwrrDey",
+     "name": "Rook pawn, King assistance on long side = Win",
+     "fen": "8/8/8/8/2QK4/8/p7/1k6 w - - 0 1",
+     "side": "white",
+     "goal": "win",
+     "line": [
+      "Qb3+",
+      "Ka1",
+      "Qd1+",
+      "Kb2",
+      "Qd2+",
+      "Kb1",
+      "Kd3",
+      "a1=N",
+      "Kc3",
+      "Nc2",
+      "Qxc2+",
+      "Ka1",
+      "Qb2#"
+     ],
+     "shapes": {
+      "squares": [
+       {
+        "colour": "G",
+        "square": "a5"
+       },
+       {
+        "colour": "G",
+        "square": "b5"
+       },
+       {
+        "colour": "G",
+        "square": "c5"
+       },
+       {
+        "colour": "G",
+        "square": "d5"
+       },
+       {
+        "colour": "G",
+        "square": "e4"
+       },
+       {
+        "colour": "G",
+        "square": "e3"
+       },
+       {
+        "colour": "G",
+        "square": "e2"
+       },
+       {
+        "colour": "G",
+        "square": "e1"
+       },
+       {
+        "colour": "G",
+        "square": "d4"
+       },
+       {
+        "colour": "Y",
+        "square": "d3"
+       },
+       {
+        "colour": "Y",
+        "square": "d2"
+       },
+       {
+        "colour": "Y",
+        "square": "d1"
+       },
+       {
+        "colour": "Y",
+        "square": "d3"
+       },
+       {
+        "colour": "Y",
+        "square": "d2"
+       },
+       {
+        "colour": "Y",
+        "square": "d1"
+       },
+       {
+        "colour": "Y",
+        "square": "d3"
+       },
+       {
+        "colour": "Y",
+        "square": "d2"
+       },
+       {
+        "colour": "Y",
+        "square": "d1"
+       },
+       {
+        "colour": "Y",
+        "square": "d3"
+       },
+       {
+        "colour": "Y",
+        "square": "d2"
+       },
+       {
+        "colour": "Y",
+        "square": "d1"
+       },
+       {
+        "colour": "Y",
+        "square": "d3"
+       },
+       {
+        "colour": "Y",
+        "square": "d2"
+       },
+       {
+        "colour": "Y",
+        "square": "d1"
+       },
+       {
+        "colour": "Y",
+        "square": "d3"
+       },
+       {
+        "colour": "Y",
+        "square": "d2"
+       },
+       {
+        "colour": "Y",
+        "square": "d1"
+       },
+       {
+        "colour": "Y",
+        "square": "d3"
+       },
+       {
+        "colour": "Y",
+        "square": "d2"
+       },
+       {
+        "colour": "Y",
+        "square": "d1"
+       },
+       {
+        "colour": "Y",
+        "square": "d3"
+       },
+       {
+        "colour": "Y",
+        "square": "d2"
+       },
+       {
+        "colour": "Y",
+        "square": "d1"
+       },
+       {
+        "colour": "Y",
+        "square": "d3"
+       },
+       {
+        "colour": "Y",
+        "square": "d2"
+       },
+       {
+        "colour": "Y",
+        "square": "d1"
+       }
+      ],
+      "arrows": [
+       {
+        "colour": "G",
+        "from": "c4",
+        "to": "b3"
+       },
+       {
+        "colour": "G",
+        "from": "b3",
+        "to": "d1"
+       },
+       {
+        "colour": "G",
+        "from": "d1",
+        "to": "d2"
+       },
+       {
+        "colour": "G",
+        "from": "d4",
+        "to": "d3"
+       },
+       {
+        "colour": "G",
+        "from": "d3",
+        "to": "c3"
+       },
+       {
+        "colour": "G",
+        "from": "d2",
+        "to": "c2"
+       },
+       {
+        "colour": "G",
+        "from": "c2",
+        "to": "b2"
+       }
+      ]
+     },
+     "tb": {
+      "category": "win",
+      "dtm": 7,
+      "dtz": 6,
+      "best": "Kd3"
+     }
+    },
+    {
+     "id": "mvDyziBk",
+     "name": "Exercise: Rook pawn, King assistance on long side",
+     "fen": "8/8/8/8/2QK4/8/p7/1k6 w - - 0 1",
+     "side": "white",
+     "goal": "win",
+     "line": [],
+     "shapes": {
+      "squares": [],
+      "arrows": []
+     },
+     "tb": {
+      "category": "win",
+      "dtm": 7,
+      "dtz": 6,
+      "best": "Kd3"
+     }
+    },
+    {
+     "id": "qGAvVEjx",
+     "name": "Bishop pawn, defending King on long side, King assistance on short side = Win",
+     "fen": "8/8/8/1K6/4Q3/8/2pk4/8 w - - 0 1",
+     "side": "white",
+     "goal": "win",
+     "line": [
+      "Qd4+",
+      "Ke2",
+      "Qc3",
+      "Kd1",
+      "Qd3+",
+      "Kc1",
+      "Kb4",
+      "Kb2",
+      "Qd2",
+      "Kb1",
+      "Kb3",
+      "c1=N+",
+      "Ka3",
+      "Nd3",
+      "Qc3",
+      "Nb2",
+      "Qxb2#"
+     ],
+     "shapes": {
+      "squares": [
+       {
+        "colour": "G",
+        "square": "a5"
+       },
+       {
+        "colour": "G",
+        "square": "b5"
+       },
+       {
+        "colour": "G",
+        "square": "c5"
+       },
+       {
+        "colour": "G",
+        "square": "d5"
+       },
+       {
+        "colour": "G",
+        "square": "d4"
+       },
+       {
+        "colour": "G",
+        "square": "e4"
+       },
+       {
+        "colour": "G",
+        "square": "f4"
+       },
+       {
+        "colour": "G",
+        "square": "g4"
+       },
+       {
+        "colour": "G",
+        "square": "g3"
+       },
+       {
+        "colour": "G",
+        "square": "g2"
+       },
+       {
+        "colour": "G",
+        "square": "g1"
+       },
+       {
+        "colour": "Y",
+        "square": "b3"
+       },
+       {
+        "colour": "Y",
+        "square": "b3"
+       },
+       {
+        "colour": "Y",
+        "square": "b3"
+       },
+       {
+        "colour": "Y",
+        "square": "b3"
+       },
+       {
+        "colour": "Y",
+        "square": "b3"
+       },
+       {
+        "colour": "Y",
+        "square": "b3"
+       },
+       {
+        "colour": "Y",
+        "square": "b3"
+       },
+       {
+        "colour": "Y",
+        "square": "b3"
+       },
+       {
+        "colour": "Y",
+        "square": "b3"
+       },
+       {
+        "colour": "Y",
+        "square": "b3"
+       },
+       {
+        "colour": "Y",
+        "square": "b3"
+       },
+       {
+        "colour": "Y",
+        "square": "b3"
+       },
+       {
+        "colour": "Y",
+        "square": "b3"
+       }
+      ],
+      "arrows": [
+       {
+        "colour": "G",
+        "from": "e4",
+        "to": "d4"
+       },
+       {
+        "colour": "G",
+        "from": "d4",
+        "to": "c3"
+       },
+       {
+        "colour": "G",
+        "from": "c3",
+        "to": "d3"
+       },
+       {
+        "colour": "G",
+        "from": "b5",
+        "to": "b4"
+       },
+       {
+        "colour": "G",
+        "from": "d3",
+        "to": "d2"
+       },
+       {
+        "colour": "R",
+        "from": "b2",
+        "to": "a2"
+       },
+       {
+        "colour": "R",
+        "from": "b2",
+        "to": "a1"
+       },
+       {
+        "colour": "G",
+        "from": "b2",
+        "to": "b1"
+       },
+       {
+        "colour": "G",
+        "from": "b4",
+        "to": "b3"
+       },
+       {
+        "colour": "G",
+        "from": "b3",
+        "to": "a3"
+       },
+       {
+        "colour": "G",
+        "from": "d2",
+        "to": "c3"
+       },
+       {
+        "colour": "G",
+        "from": "c3",
+        "to": "b2"
+       }
+      ]
+     },
+     "tb": {
+      "category": "win",
+      "dtm": 19,
+      "dtz": 12,
+      "best": "Qd4+"
+     }
+    },
+    {
+     "id": "y8aQqIjW",
+     "name": "Bishop pawn, defending King on long side, King assistance on long side = Win",
+     "fen": "8/8/Q7/8/6K1/8/2pk4/8 w - - 0 1",
+     "side": "white",
+     "goal": "win",
+     "line": [
+      "Qd6+",
+      "Ke2",
+      "Qe5+",
+      "Kd2",
+      "Qd4+",
+      "Ke2",
+      "Qb2",
+      "Kd1",
+      "Kf3",
+      "Kd2",
+      "Ke4",
+      "Kd1",
+      "Kd3",
+      "Ke1",
+      "Qxc2",
+      "Kf1",
+      "Qh2",
+      "Ke1",
+      "Qe2#"
+     ],
+     "shapes": {
+      "squares": [
+       {
+        "colour": "G",
+        "square": "a5"
+       },
+       {
+        "colour": "G",
+        "square": "b5"
+       },
+       {
+        "colour": "G",
+        "square": "c5"
+       },
+       {
+        "colour": "G",
+        "square": "d5"
+       },
+       {
+        "colour": "G",
+        "square": "d4"
+       },
+       {
+        "colour": "G",
+        "square": "e4"
+       },
+       {
+        "colour": "G",
+        "square": "f4"
+       },
+       {
+        "colour": "G",
+        "square": "g4"
+       },
+       {
+        "colour": "G",
+        "square": "g3"
+       },
+       {
+        "colour": "G",
+        "square": "g2"
+       },
+       {
+        "colour": "G",
+        "square": "g1"
+       },
+       {
+        "colour": "Y",
+        "square": "f3"
+       },
+       {
+        "colour": "Y",
+        "square": "f2"
+       },
+       {
+        "colour": "Y",
+        "square": "f1"
+       }
+      ],
+      "arrows": [
+       {
+        "colour": "G",
+        "from": "a6",
+        "to": "d6"
+       },
+       {
+        "colour": "G",
+        "from": "d6",
+        "to": "e5"
+       },
+       {
+        "colour": "G",
+        "from": "e5",
+        "to": "d4"
+       },
+       {
+        "colour": "G",
+        "from": "d4",
+        "to": "b2"
+       },
+       {
+        "colour": "G",
+        "from": "g4",
+        "to": "f3"
+       },
+       {
+        "colour": "R",
+        "from": "c2",
+        "to": "c1"
+       },
+       {
+        "colour": "G",
+        "from": "d1",
+        "to": "d2"
+       },
+       {
+        "colour": "G",
+        "from": "f3",
+        "to": "e4"
+       },
+       {
+        "colour": "G",
+        "from": "e4",
+        "to": "d3"
+       },
+       {
+        "colour": "R",
+        "from": "c2",
+        "to": "c1"
+       },
+       {
+        "colour": "G",
+        "from": "b2",
+        "to": "c2"
+       },
+       {
+        "colour": "G",
+        "from": "c2",
+        "to": "h2"
+       },
+       {
+        "colour": "G",
+        "from": "h2",
+        "to": "e2"
+       }
+      ]
+     },
+     "tb": {
+      "category": "win",
+      "dtm": 23,
+      "dtz": 13,
+      "best": "Qa2"
+     }
+    },
+    {
+     "id": "DHYwTmn2",
+     "name": "Exercise: Bishop pawn, defending King on long side, King assistance on long side",
+     "fen": "8/8/Q7/8/6K1/8/2pk4/8 w - - 0 1",
+     "side": "white",
+     "goal": "win",
+     "line": [],
+     "shapes": {
+      "squares": [],
+      "arrows": []
+     },
+     "tb": {
+      "category": "win",
+      "dtm": 23,
+      "dtz": 13,
+      "best": "Qa2"
+     }
+    },
+    {
+     "id": "K8Hmhh0e",
+     "name": "Bishop pawn, defending King on short side, King assistance on short side = Win",
+     "fen": "8/4Q3/8/8/K7/8/1kp5/8 w - - 0 1",
+     "side": "white",
+     "goal": "win",
+     "line": [
+      "Qb4+",
+      "Ka2",
+      "Qd2",
+      "Kb1",
+      "Kb3",
+      "c1=N+",
+      "Ka3",
+      "Nd3",
+      "Qc3",
+      "Nb2",
+      "Qxb2#"
+     ],
+     "shapes": {
+      "squares": [
+       {
+        "colour": "G",
+        "square": "a4"
+       },
+       {
+        "colour": "G",
+        "square": "b4"
+       },
+       {
+        "colour": "G",
+        "square": "c4"
+       },
+       {
+        "colour": "G",
+        "square": "c3"
+       },
+       {
+        "colour": "G",
+        "square": "d3"
+       },
+       {
+        "colour": "G",
+        "square": "e3"
+       },
+       {
+        "colour": "G",
+        "square": "e2"
+       },
+       {
+        "colour": "G",
+        "square": "e1"
+       },
+       {
+        "colour": "Y",
+        "square": "b3"
+       }
+      ],
+      "arrows": [
+       {
+        "colour": "G",
+        "from": "e7",
+        "to": "b4"
+       },
+       {
+        "colour": "G",
+        "from": "b2",
+        "to": "a2"
+       },
+       {
+        "colour": "R",
+        "from": "b2",
+        "to": "c1"
+       },
+       {
+        "colour": "R",
+        "from": "b2",
+        "to": "a1"
+       },
+       {
+        "colour": "R",
+        "from": "b4",
+        "to": "c3"
+       },
+       {
+        "colour": "G",
+        "from": "b4",
+        "to": "d2"
+       },
+       {
+        "colour": "G",
+        "from": "a2",
+        "to": "b1"
+       },
+       {
+        "colour": "R",
+        "from": "a2",
+        "to": "b2"
+       },
+       {
+        "colour": "R",
+        "from": "a2",
+        "to": "a1"
+       },
+       {
+        "colour": "G",
+        "from": "a4",
+        "to": "b3"
+       },
+       {
+        "colour": "G",
+        "from": "b3",
+        "to": "a3"
+       },
+       {
+        "colour": "G",
+        "from": "d2",
+        "to": "c3"
+       },
+       {
+        "colour": "G",
+        "from": "c3",
+        "to": "b2"
+       }
+      ]
+     },
+     "tb": {
+      "category": "win",
+      "dtm": 13,
+      "dtz": 4,
+      "best": "Qb4+"
+     }
+    },
+    {
+     "id": "RZ73c1eu",
+     "name": "Bishop pawn, defending King on short side, King assistance on long side = Win",
+     "fen": "8/4Q3/8/8/8/8/1kp5/4K3 w - - 0 1",
+     "side": "white",
+     "goal": "win",
+     "line": [
+      "Qb4+",
+      "Ka1",
+      "Kd2",
+      "Ka2",
+      "Kxc2",
+      "Ka1",
+      "Qb2#"
+     ],
+     "shapes": {
+      "squares": [
+       {
+        "colour": "G",
+        "square": "a4"
+       },
+       {
+        "colour": "G",
+        "square": "b4"
+       },
+       {
+        "colour": "G",
+        "square": "c4"
+       },
+       {
+        "colour": "G",
+        "square": "c3"
+       },
+       {
+        "colour": "G",
+        "square": "d3"
+       },
+       {
+        "colour": "G",
+        "square": "e3"
+       },
+       {
+        "colour": "G",
+        "square": "e2"
+       },
+       {
+        "colour": "G",
+        "square": "e1"
+       },
+       {
+        "colour": "Y",
+        "square": "d2"
+       }
+      ],
+      "arrows": [
+       {
+        "colour": "G",
+        "from": "e7",
+        "to": "b4"
+       },
+       {
+        "colour": "R",
+        "from": "b2",
+        "to": "c1"
+       },
+       {
+        "colour": "G",
+        "from": "b2",
+        "to": "a1"
+       },
+       {
+        "colour": "G",
+        "from": "e1",
+        "to": "d2"
+       },
+       {
+        "colour": "G",
+        "from": "d2",
+        "to": "c2"
+       },
+       {
+        "colour": "G",
+        "from": "b4",
+        "to": "b2"
+       }
+      ]
+     },
+     "tb": {
+      "category": "win",
+      "dtm": 7,
+      "dtz": 5,
+      "best": "Qb4+"
+     }
+    },
+    {
+     "id": "eV7QCt5z",
+     "name": "Exercise: Bishop pawn, defending King on short side, King assistance on long sid",
+     "fen": "8/4Q3/8/8/8/8/1kp5/4K3 w - - 0 1",
+     "side": "white",
+     "goal": "win",
+     "line": [],
+     "shapes": {
+      "squares": [],
+      "arrows": []
+     },
+     "tb": {
+      "category": "win",
+      "dtm": 7,
+      "dtz": 5,
+      "best": "Qb4+"
+     }
+    }
+   ]
+  },
+  {
+   "id": "MkDViieT",
+   "topic": "rooks",
+   "name": "7th-Rank Rook Pawn with a Passive Rook",
+   "url": "https://lichess.org/practice/rook-endgames/practicestnam7thrankrookpawn/MkDViieT",
+   "chapters": [
+    {
+     "id": "17CE1GKS",
+     "name": "King on f7",
+     "fen": "R7/P4k2/8/8/8/r7/6K1/8 w - - 0 1",
+     "side": "white",
+     "goal": "win",
+     "line": [
+      "Rh8",
+      "Ra2+",
+      "Kf3",
+      "Ra3+",
+      "Ke4",
+      "Ra4+",
+      "Kd5",
+      "Ra5+",
+      "Kc6",
+      "Ra6+",
+      "Kb7",
+      "Rxa7+",
+      "Kxa7"
+     ],
+     "shapes": {
+      "squares": [
+       {
+        "colour": "R",
+        "square": "g7"
+       },
+       {
+        "colour": "R",
+        "square": "h7"
+       },
+       {
+        "colour": "R",
+        "square": "b7"
+       },
+       {
+        "colour": "R",
+        "square": "c7"
+       },
+       {
+        "colour": "R",
+        "square": "b6"
+       },
+       {
+        "colour": "R",
+        "square": "c6"
+       },
+       {
+        "colour": "R",
+        "square": "a6"
+       },
+       {
+        "colour": "R",
+        "square": "a2"
+       },
+       {
+        "colour": "R",
+        "square": "a1"
+       }
+      ],
+      "arrows": [
+       {
+        "colour": "G",
+        "from": "a8",
+        "to": "h8"
+       },
+       {
+        "colour": "R",
+        "from": "a3",
+        "to": "a7"
+       },
+       {
+        "colour": "G",
+        "from": "a3",
+        "to": "a2"
+       },
+       {
+        "colour": "G",
+        "from": "g2",
+        "to": "f3"
+       },
+       {
+        "colour": "G",
+        "from": "f3",
+        "to": "e4"
+       },
+       {
+        "colour": "G",
+        "from": "e4",
+        "to": "d5"
+       },
+       {
+        "colour": "G",
+        "from": "d5",
+        "to": "c6"
+       },
+       {
+        "colour": "G",
+        "from": "c6",
+        "to": "b7"
+       },
+       {
+        "colour": "G",
+        "from": "a7",
+        "to": "a8"
+       },
+       {
+        "colour": "G",
+        "from": "b7",
+        "to": "a7"
+       }
+      ]
+     },
+     "tb": {
+      "category": "win",
+      "dtm": 41,
+      "dtz": 13,
+      "best": "Rh8"
+     }
+    },
+    {
+     "id": "aX3ICqvq",
+     "name": "King on g7",
+     "fen": "R7/P5k1/8/8/8/r7/6K1/8 b - - 0 1",
+     "side": "black",
+     "goal": "draw",
+     "line": [
+      "Kh7",
+      "Kf2",
+      "Kg7",
+      "Ke2",
+      "Kh7",
+      "Kd2",
+      "Kg7",
+      "Kc2",
+      "Kh7",
+      "Kb2",
+      "Ra6",
+      "Kb3",
+      "Kg7",
+      "Kb4",
+      "Kh7",
+      "Kb5",
+      "Ra1",
+      "Kb6",
+      "Rb1+",
+      "Kc5",
+      "Ra1",
+      "Kb4",
+      "Kg7",
+      "Kb3",
+      "Kh7",
+      "Kb2",
+      "Ra6"
+     ],
+     "shapes": {
+      "squares": [
+       {
+        "colour": "R",
+        "square": "h7"
+       },
+       {
+        "colour": "R",
+        "square": "g7"
+       },
+       {
+        "colour": "R",
+        "square": "c7"
+       },
+       {
+        "colour": "R",
+        "square": "b7"
+       },
+       {
+        "colour": "R",
+        "square": "c6"
+       },
+       {
+        "colour": "R",
+        "square": "b6"
+       },
+       {
+        "colour": "R",
+        "square": "a6"
+       },
+       {
+        "colour": "R",
+        "square": "a2"
+       },
+       {
+        "colour": "R",
+        "square": "a1"
+       }
+      ],
+      "arrows": [
+       {
+        "colour": "G",
+        "from": "g7",
+        "to": "h7"
+       },
+       {
+        "colour": "G",
+        "from": "h7",
+        "to": "g7"
+       },
+       {
+        "colour": "G",
+        "from": "g7",
+        "to": "h7"
+       },
+       {
+        "colour": "G",
+        "from": "h7",
+        "to": "g7"
+       },
+       {
+        "colour": "G",
+        "from": "g7",
+        "to": "h7"
+       },
+       {
+        "colour": "G",
+        "from": "a3",
+        "to": "a6"
+       },
+       {
+        "colour": "G",
+        "from": "h7",
+        "to": "g7"
+       },
+       {
+        "colour": "G",
+        "from": "g7",
+        "to": "h7"
+       },
+       {
+        "colour": "G",
+        "from": "a6",
+        "to": "a1"
+       },
+       {
+        "colour": "R",
+        "from": "h7",
+        "to": "g7"
+       },
+       {
+        "colour": "G",
+        "from": "a1",
+        "to": "b1"
+       },
+       {
+        "colour": "G",
+        "from": "b1",
+        "to": "a1"
+       },
+       {
+        "colour": "G",
+        "from": "h7",
+        "to": "g7"
+       },
+       {
+        "colour": "G",
+        "from": "g7",
+        "to": "h7"
+       },
+       {
+        "colour": "G",
+        "from": "a1",
+        "to": "a6"
+       }
+      ]
+     },
+     "tb": {
+      "category": "draw",
+      "dtm": 0,
+      "dtz": 0,
+      "best": "Ra1"
+     }
+    },
+    {
+     "id": "JJjS0WMm",
+     "name": "King on g7, extra g-pawn",
+     "fen": "R7/P5k1/8/8/8/r5P1/6K1/8 w - - 0 1",
+     "side": "white",
+     "goal": "draw",
+     "line": [
+      "g4",
+      "Kh7",
+      "g5",
+      "Kg7",
+      "g6",
+      "Ra4",
+      "Kf3",
+      "Ra6",
+      "Ke4",
+      "Ra1",
+      "Kd5",
+      "Ra2",
+      "Kc6",
+      "Ra1",
+      "Kb7",
+      "Rb1+",
+      "Ka6",
+      "Ra1+",
+      "Kb5",
+      "Rb1+",
+      "Ka4",
+      "Ra1+",
+      "Kb3",
+      "Ra6",
+      "Kb4",
+      "Ra1",
+      "Kb3"
+     ],
+     "shapes": {
+      "squares": [
+       {
+        "colour": "R",
+        "square": "g7"
+       },
+       {
+        "colour": "R",
+        "square": "h7"
+       },
+       {
+        "colour": "R",
+        "square": "a2"
+       },
+       {
+        "colour": "R",
+        "square": "a1"
+       },
+       {
+        "colour": "R",
+        "square": "b7"
+       },
+       {
+        "colour": "R",
+        "square": "c7"
+       },
+       {
+        "colour": "R",
+        "square": "c6"
+       },
+       {
+        "colour": "R",
+        "square": "b6"
+       },
+       {
+        "colour": "R",
+        "square": "a6"
+       },
+       {
+        "colour": "B",
+        "square": "h7"
+       }
+      ],
+      "arrows": [
+       {
+        "colour": "G",
+        "from": "g3",
+        "to": "g4"
+       },
+       {
+        "colour": "G",
+        "from": "g4",
+        "to": "g5"
+       },
+       {
+        "colour": "G",
+        "from": "g5",
+        "to": "g6"
+       },
+       {
+        "colour": "R",
+        "from": "g7",
+        "to": "g6"
+       },
+       {
+        "colour": "B",
+        "from": "g6",
+        "to": "h7"
+       },
+       {
+        "colour": "G",
+        "from": "g2",
+        "to": "f3"
+       },
+       {
+        "colour": "G",
+        "from": "f3",
+        "to": "e4"
+       },
+       {
+        "colour": "G",
+        "from": "e4",
+        "to": "d5"
+       },
+       {
+        "colour": "G",
+        "from": "d5",
+        "to": "c6"
+       },
+       {
+        "colour": "G",
+        "from": "c6",
+        "to": "b7"
+       },
+       {
+        "colour": "G",
+        "from": "b7",
+        "to": "a6"
+       },
+       {
+        "colour": "G",
+        "from": "a6",
+        "to": "b5"
+       },
+       {
+        "colour": "G",
+        "from": "b5",
+        "to": "a4"
+       },
+       {
+        "colour": "G",
+        "from": "a4",
+        "to": "b3"
+       },
+       {
+        "colour": "G",
+        "from": "b3",
+        "to": "b4"
+       },
+       {
+        "colour": "G",
+        "from": "b4",
+        "to": "b3"
+       }
+      ]
+     },
+     "tb": {
+      "category": "draw",
+      "dtm": 0,
+      "dtz": 0,
+      "best": "g4"
+     }
+    },
+    {
+     "id": "Bkajq8eY",
+     "name": "King on g7, extra b-f pawn",
+     "fen": "R7/P5k1/8/8/8/r4P2/6K1/8 w - - 0 1",
+     "side": "white",
+     "goal": "win",
+     "line": [
+      "f4",
+      "Ra1",
+      "f5",
+      "Ra6",
+      "f6+",
+      "Kf7",
+      "Rh8",
+      "Rxa7",
+      "Rh7+",
+      "Kxf6",
+      "Rxa7"
+     ],
+     "shapes": {
+      "squares": [
+       {
+        "colour": "G",
+        "square": "f2"
+       },
+       {
+        "colour": "G",
+        "square": "e2"
+       },
+       {
+        "colour": "G",
+        "square": "d2"
+       },
+       {
+        "colour": "G",
+        "square": "c2"
+       },
+       {
+        "colour": "G",
+        "square": "b2"
+       }
+      ],
+      "arrows": [
+       {
+        "colour": "G",
+        "from": "f3",
+        "to": "f4"
+       },
+       {
+        "colour": "G",
+        "from": "f4",
+        "to": "f5"
+       },
+       {
+        "colour": "G",
+        "from": "f5",
+        "to": "f6"
+       },
+       {
+        "colour": "R",
+        "from": "a6",
+        "to": "f6"
+       },
+       {
+        "colour": "R",
+        "from": "g7",
+        "to": "f6"
+       },
+       {
+        "colour": "R",
+        "from": "g7",
+        "to": "h7"
+       },
+       {
+        "colour": "G",
+        "from": "g7",
+        "to": "f7"
+       },
+       {
+        "colour": "G",
+        "from": "a8",
+        "to": "h8"
+       },
+       {
+        "colour": "R",
+        "from": "f7",
+        "to": "f6"
+       },
+       {
+        "colour": "G",
+        "from": "a6",
+        "to": "a7"
+       },
+       {
+        "colour": "G",
+        "from": "h8",
+        "to": "h7"
+       }
+      ]
+     },
+     "tb": {
+      "category": "win",
+      "dtm": 51,
+      "dtz": 1,
+      "best": "f4"
+     }
+    },
+    {
+     "id": "r1OiE0Zn",
+     "name": "Exercise: King on g7, extra c-pawn",
+     "fen": "R7/P5k1/8/8/8/r1PK4/8/8 w - - 0 1",
+     "side": "white",
+     "goal": "win",
+     "line": [],
+     "shapes": {
+      "squares": [
+       {
+        "colour": "G",
+        "square": "b2"
+       },
+       {
+        "colour": "G",
+        "square": "c2"
+       },
+       {
+        "colour": "G",
+        "square": "d2"
+       },
+       {
+        "colour": "G",
+        "square": "e2"
+       },
+       {
+        "colour": "G",
+        "square": "f2"
+       }
+      ],
+      "arrows": []
+     },
+     "tb": {
+      "category": "win",
+      "dtm": 39,
+      "dtz": 3,
+      "best": "Kd4"
+     }
+    },
+    {
+     "id": "SJzGMHAr",
+     "name": "Exercise: King on g7, 2 vs 1 on the King-side",
+     "fen": "R7/P5k1/6p1/8/5P1P/8/r7/6K1 w - - 0 1",
+     "side": "white",
+     "line": [],
+     "shapes": {
+      "squares": [
+       {
+        "colour": "G",
+        "square": "b2"
+       },
+       {
+        "colour": "G",
+        "square": "c2"
+       },
+       {
+        "colour": "G",
+        "square": "d2"
+       },
+       {
+        "colour": "G",
+        "square": "e2"
+       },
+       {
+        "colour": "G",
+        "square": "f2"
+       }
+      ],
+      "arrows": []
+     }
+    },
+    {
+     "id": "jYURSgPr",
+     "name": "Hochstrasser - Papa, 2012: Forcing an f-pawn",
+     "fen": "R7/8/P5k1/5pp1/8/5PKP/r7/8 w - - 1 56",
+     "side": "white",
+     "line": [
+      "h4",
+      "gxh4+",
+      "Kxh4",
+      "Ra4+",
+      "Kg3",
+      "Kf6",
+      "f4",
+      "Kg6",
+      "a7",
+      "Kg7",
+      "Kf3",
+      "Ra3+",
+      "Ke2",
+      "Kh7",
+      "Kd2",
+      "Kg7",
+      "Kc2",
+      "Kh7",
+      "Kb2",
+      "Ra6",
+      "Kb3",
+      "Kg7",
+      "Kc4",
+      "Ra5",
+      "Kb4",
+      "Ra1",
+      "Kc5",
+      "Rc1+",
+      "Kd6",
+      "Ra1",
+      "Ke5",
+      "Ra5+",
+      "Ke6",
+      "Kh7",
+      "Kf6",
+      "Ra1",
+      "Kxf5",
+      "Kg7",
+      "Kg5",
+      "Rg1+",
+      "Kh4",
+      "Ra1",
+      "f5",
+      "Rh1+",
+      "Kg3",
+      "Rg1+",
+      "Kh2",
+      "Ra1",
+      "f6+"
+     ],
+     "shapes": {
+      "squares": [],
+      "arrows": [
+       {
+        "colour": "G",
+        "from": "h3",
+        "to": "h4"
+       },
+       {
+        "colour": "G",
+        "from": "g5",
+        "to": "g4"
+       },
+       {
+        "colour": "R",
+        "from": "g5",
+        "to": "h4"
+       },
+       {
+        "colour": "G",
+        "from": "g3",
+        "to": "h4"
+       },
+       {
+        "colour": "G",
+        "from": "h4",
+        "to": "g3"
+       },
+       {
+        "colour": "G",
+        "from": "f3",
+        "to": "f4"
+       },
+       {
+        "colour": "G",
+        "from": "a6",
+        "to": "a7"
+       },
+       {
+        "colour": "G",
+        "from": "g3",
+        "to": "f3"
+       },
+       {
+        "colour": "G",
+        "from": "f3",
+        "to": "e2"
+       },
+       {
+        "colour": "G",
+        "from": "e2",
+        "to": "d2"
+       },
+       {
+        "colour": "G",
+        "from": "d2",
+        "to": "c2"
+       },
+       {
+        "colour": "G",
+        "from": "c2",
+        "to": "b2"
+       },
+       {
+        "colour": "G",
+        "from": "b2",
+        "to": "b3"
+       },
+       {
+        "colour": "G",
+        "from": "b3",
+        "to": "c4"
+       },
+       {
+        "colour": "G",
+        "from": "c4",
+        "to": "b4"
+       },
+       {
+        "colour": "G",
+        "from": "b4",
+        "to": "c5"
+       },
+       {
+        "colour": "G",
+        "from": "c5",
+        "to": "d6"
+       },
+       {
+        "colour": "G",
+        "from": "d6",
+        "to": "e5"
+       },
+       {
+        "colour": "G",
+        "from": "e5",
+        "to": "e6"
+       },
+       {
+        "colour": "G",
+        "from": "e6",
+        "to": "f6"
+       },
+       {
+        "colour": "R",
+        "from": "h7",
+        "to": "h6"
+       },
+       {
+        "colour": "G",
+        "from": "f6",
+        "to": "f5"
+       },
+       {
+        "colour": "G",
+        "from": "f5",
+        "to": "g5"
+       },
+       {
+        "colour": "G",
+        "from": "g5",
+        "to": "h4"
+       },
+       {
+        "colour": "G",
+        "from": "f4",
+        "to": "f5"
+       },
+       {
+        "colour": "G",
+        "from": "h4",
+        "to": "g3"
+       },
+       {
+        "colour": "G",
+        "from": "g3",
+        "to": "h2"
+       },
+       {
+        "colour": "G",
+        "from": "f5",
+        "to": "f6"
+       },
+       {
+        "colour": "R",
+        "from": "g7",
+        "to": "f7"
+       },
+       {
+        "colour": "R",
+        "from": "g7",
+        "to": "f6"
+       },
+       {
+        "colour": "R",
+        "from": "g7",
+        "to": "g6"
+       },
+       {
+        "colour": "R",
+        "from": "g7",
+        "to": "h6"
+       },
+       {
+        "colour": "R",
+        "from": "g7",
+        "to": "h7"
+       }
+      ]
+     }
+    },
+    {
+     "id": "V97iK4i2",
+     "name": "Bartholomew - Thaler, 2012: Trading into a winning 4v4 pawn endgame",
+     "fen": "R7/P6k/5pp1/4p2p/4P2P/5P2/r5PK/8 w - - 1 43",
+     "side": "white",
+     "line": [
+      "Kg1",
+      "Kg7",
+      "Kf1",
+      "Ra1+",
+      "Ke2",
+      "Ra2+",
+      "Kd3",
+      "Ra4",
+      "Kc3",
+      "Ra3+",
+      "Kb4",
+      "Ra1",
+      "Kc5",
+      "Ra6",
+      "Kb5",
+      "Ra1",
+      "Kc6",
+      "Ra2",
+      "Rd8",
+      "Rxa7",
+      "Rd7+",
+      "Rxd7",
+      "Kxd7",
+      "Kh6",
+      "Ke7",
+      "g5",
+      "Kxf6",
+      "gxh4",
+      "Kf5",
+      "Kg7",
+      "Kxe5"
+     ],
+     "shapes": {
+      "squares": [],
+      "arrows": [
+       {
+        "colour": "G",
+        "from": "h2",
+        "to": "g1"
+       },
+       {
+        "colour": "G",
+        "from": "g1",
+        "to": "f1"
+       },
+       {
+        "colour": "G",
+        "from": "f1",
+        "to": "e2"
+       },
+       {
+        "colour": "G",
+        "from": "e2",
+        "to": "d3"
+       },
+       {
+        "colour": "R",
+        "from": "a2",
+        "to": "g2"
+       },
+       {
+        "colour": "G",
+        "from": "d3",
+        "to": "c3"
+       },
+       {
+        "colour": "G",
+        "from": "c3",
+        "to": "b4"
+       },
+       {
+        "colour": "G",
+        "from": "b4",
+        "to": "c5"
+       },
+       {
+        "colour": "G",
+        "from": "c5",
+        "to": "b5"
+       },
+       {
+        "colour": "G",
+        "from": "b5",
+        "to": "c6"
+       },
+       {
+        "colour": "G",
+        "from": "a8",
+        "to": "d8"
+       },
+       {
+        "colour": "G",
+        "from": "d8",
+        "to": "d7"
+       },
+       {
+        "colour": "G",
+        "from": "c6",
+        "to": "d7"
+       },
+       {
+        "colour": "R",
+        "from": "g7",
+        "to": "f7"
+       },
+       {
+        "colour": "G",
+        "from": "d7",
+        "to": "e7"
+       },
+       {
+        "colour": "G",
+        "from": "e7",
+        "to": "f6"
+       },
+       {
+        "colour": "G",
+        "from": "f6",
+        "to": "f5"
+       },
+       {
+        "colour": "G",
+        "from": "f5",
+        "to": "e5"
+       }
+      ]
+     }
+    },
+    {
+     "id": "XWE6mDll",
+     "name": "Spassky - Torre, 1982: Forcing an e-pawn",
+     "fen": "R7/P5pk/5p2/4p2p/4P2P/5P2/6PK/r7 w - - 3 46",
+     "side": "white",
+     "line": [
+      "g3",
+      "Ra2+",
+      "Kg1",
+      "Kg6",
+      "f4",
+      "Kf7",
+      "fxe5",
+      "fxe5",
+      "Kf1",
+      "Ra1+",
+      "Kf2",
+      "Ra3",
+      "Ke2",
+      "Kg6",
+      "Kd2",
+      "Ra4",
+      "Kc3",
+      "Ra1",
+      "Kc4",
+      "Kf7",
+      "Kd5",
+      "Ra5+",
+      "Kd6",
+      "Kg6",
+      "Ke6",
+      "Ra1",
+      "Kxe5",
+      "Kf7",
+      "Kf5",
+      "Ra5+",
+      "e5",
+      "g6+",
+      "Ke4"
+     ],
+     "shapes": {
+      "squares": [],
+      "arrows": [
+       {
+        "colour": "G",
+        "from": "g2",
+        "to": "g3"
+       },
+       {
+        "colour": "G",
+        "from": "h2",
+        "to": "g1"
+       },
+       {
+        "colour": "G",
+        "from": "f3",
+        "to": "f4"
+       },
+       {
+        "colour": "G",
+        "from": "f4",
+        "to": "e5"
+       },
+       {
+        "colour": "G",
+        "from": "g1",
+        "to": "f1"
+       },
+       {
+        "colour": "G",
+        "from": "f1",
+        "to": "f2"
+       },
+       {
+        "colour": "G",
+        "from": "f2",
+        "to": "e2"
+       },
+       {
+        "colour": "G",
+        "from": "e2",
+        "to": "d2"
+       },
+       {
+        "colour": "G",
+        "from": "d2",
+        "to": "c3"
+       },
+       {
+        "colour": "G",
+        "from": "c3",
+        "to": "c4"
+       },
+       {
+        "colour": "G",
+        "from": "c4",
+        "to": "d5"
+       },
+       {
+        "colour": "G",
+        "from": "d5",
+        "to": "d6"
+       },
+       {
+        "colour": "G",
+        "from": "d6",
+        "to": "e6"
+       },
+       {
+        "colour": "R",
+        "from": "g6",
+        "to": "h6"
+       },
+       {
+        "colour": "R",
+        "from": "a5",
+        "to": "a1"
+       },
+       {
+        "colour": "R",
+        "from": "g6",
+        "to": "h7"
+       },
+       {
+        "colour": "G",
+        "from": "e6",
+        "to": "e5"
+       },
+       {
+        "colour": "G",
+        "from": "e5",
+        "to": "f5"
+       },
+       {
+        "colour": "G",
+        "from": "e4",
+        "to": "e5"
+       },
+       {
+        "colour": "G",
+        "from": "f5",
+        "to": "e4"
+       }
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "id": "pqUSUw8Y",
+   "topic": "rooks",
+   "name": "Basic Rook Endgames",
+   "url": "https://lichess.org/practice/rook-endgames/practicestnambasicrookendgames/pqUSUw8Y",
+   "chapters": [
+    {
+     "id": "tAcIEIbG",
+     "name": "Lucena - The Bridge",
+     "fen": "6K1/4k1P1/8/8/8/7r/8/5R2 w - - 0 1",
+     "side": "white",
+     "goal": "win",
+     "line": [
+      "Re1+",
+      "Kd7",
+      "Re4",
+      "Kd6",
+      "Kf7",
+      "Rf3+",
+      "Kg6",
+      "Ra3",
+      "Kg5",
+      "Ra8",
+      "Rf4",
+      "Ke7",
+      "Kh6",
+      "Ra6+",
+      "Kh7",
+      "Ra1"
+     ],
+     "shapes": {
+      "squares": [
+       {
+        "colour": "G",
+        "square": "g4"
+       },
+       {
+        "colour": "B",
+        "square": "g5"
+       }
+      ],
+      "arrows": [
+       {
+        "colour": "G",
+        "from": "f1",
+        "to": "e1"
+       },
+       {
+        "colour": "G",
+        "from": "e1",
+        "to": "e4"
+       },
+       {
+        "colour": "G",
+        "from": "e4",
+        "to": "g4"
+       },
+       {
+        "colour": "B",
+        "from": "g8",
+        "to": "f7"
+       },
+       {
+        "colour": "B",
+        "from": "f7",
+        "to": "g6"
+       },
+       {
+        "colour": "B",
+        "from": "g6",
+        "to": "f6"
+       },
+       {
+        "colour": "B",
+        "from": "f6",
+        "to": "g5"
+       }
+      ]
+     },
+     "tb": {
+      "category": "win",
+      "dtm": 41,
+      "dtz": 15,
+      "best": "Re1+"
+     }
+    },
+    {
+     "id": "hg6wz0gX",
+     "name": "Lucena - Alternative Wins",
+     "fen": "5K2/3k1P2/8/8/8/8/6r1/4R3 w - - 0 1",
+     "side": "white",
+     "goal": "win",
+     "line": [],
+     "shapes": {
+      "squares": [],
+      "arrows": [
+       {
+        "colour": "G",
+        "from": "e1",
+        "to": "h1"
+       },
+       {
+        "colour": "G",
+        "from": "h1",
+        "to": "h8"
+       },
+       {
+        "colour": "G",
+        "from": "h8",
+        "to": "g8"
+       }
+      ]
+     },
+     "tb": {
+      "category": "win",
+      "dtm": 39,
+      "dtz": 9,
+      "best": "Rd1+"
+     }
+    },
+    {
+     "id": "x7ABY4Aj",
+     "name": "Reaching the Lucena I",
+     "fen": "8/4k3/8/6P1/6K1/8/7r/5R2 w - - 0 1",
+     "side": "white",
+     "goal": "win",
+     "line": [],
+     "shapes": {
+      "squares": [],
+      "arrows": []
+     },
+     "tb": {
+      "category": "win",
+      "dtm": 57,
+      "dtz": 1,
+      "best": "g6"
+     }
+    },
+    {
+     "id": "ObmMRqmS",
+     "name": "Reaching the Lucena II",
+     "fen": "8/6R1/8/5K2/1k6/r3P3/8/8 w - - 0 1",
+     "side": "white",
+     "goal": "win",
+     "line": [],
+     "shapes": {
+      "squares": [],
+      "arrows": []
+     },
+     "tb": {
+      "category": "win",
+      "dtm": 61,
+      "dtz": 1,
+      "best": "e4"
+     }
+    },
+    {
+     "id": "CvqYotss",
+     "name": "Philidor Position",
+     "fen": "1r2k3/R7/8/4PK2/8/8/8/8 b - - 0 1",
+     "side": "black",
+     "goal": "draw",
+     "line": [],
+     "shapes": {
+      "squares": [],
+      "arrows": []
+     },
+     "tb": {
+      "category": "draw",
+      "dtm": 0,
+      "dtz": 0,
+      "best": "Rb1"
+     }
+    },
+    {
+     "id": "cgZzXWz6",
+     "name": "Avoiding the Philidor",
+     "fen": "4k3/7R/8/3KP1r1/8/8/8/8 w - - 0 1",
+     "side": "white",
+     "goal": "win",
+     "line": [],
+     "shapes": {
+      "squares": [],
+      "arrows": []
+     },
+     "tb": {
+      "category": "win",
+      "dtm": 43,
+      "dtz": 5,
+      "best": "Kd6"
+     }
+    },
+    {
+     "id": "G4XKY6pN",
+     "name": "Don't Place the Cart Before the Horse!",
+     "fen": "2r3k1/4Rp1p/6p1/8/P7/6P1/5P1P/6K1 w - - 0 1",
+     "side": "white",
+     "line": [
+      "Re1",
+      "Ra8",
+      "Ra1"
+     ],
+     "shapes": {
+      "squares": [],
+      "arrows": [
+       {
+        "colour": "G",
+        "from": "e1",
+        "to": "a1"
+       },
+       {
+        "colour": "G",
+        "from": "e1",
+        "to": "a1"
+       }
+      ]
+     }
+    },
+    {
+     "id": "EQtJrAt1",
+     "name": "Put Your Opponent's Cart Before their Horse",
+     "fen": "2R5/5pk1/8/8/8/7P/p5PK/r7 w - - 0 1",
+     "side": "white",
+     "line": [],
+     "shapes": {
+      "squares": [],
+      "arrows": []
+     }
+    },
+    {
+     "id": "KOuAwcZ9",
+     "name": "Rook vs Pawn: Cutting off the King",
+     "fen": "6K1/6R1/2k5/1p6/8/8/8/8 w - - 0 1",
+     "side": "white",
+     "goal": "win",
+     "line": [],
+     "shapes": {
+      "squares": [],
+      "arrows": []
+     },
+     "tb": {
+      "category": "win",
+      "dtm": 39,
+      "dtz": 13,
+      "best": "Rg5"
+     }
+    },
+    {
+     "id": "DhXGZctw",
+     "name": "Rook vs Pawn Draw",
+     "fen": "8/1R6/8/8/8/p2K4/1k6/8 b - - 0 1",
+     "side": "black",
+     "goal": "draw",
+     "line": [
+      "Kc1",
+      "Ra7",
+      "Kb2",
+      "Rb7+",
+      "Kc1",
+      "Kc3",
+      "a2",
+      "Ra7",
+      "Kb1",
+      "Rb7+",
+      "Kc1",
+      "Ra7",
+      "Kb1",
+      "Ra3",
+      "a1=Q+",
+      "Rxa1+",
+      "Kxa1"
+     ],
+     "shapes": {
+      "squares": [],
+      "arrows": []
+     },
+     "tb": {
+      "category": "draw",
+      "dtm": 0,
+      "dtz": 0,
+      "best": "Kc1"
+     }
+    }
+   ]
+  },
+  {
+   "id": "heQDnvq7",
+   "topic": "rooks",
+   "name": "Intermediate Rook Endings",
+   "url": "https://lichess.org/practice/rook-endgames/practicestnamintermediaterookendings/heQDnvq7",
+   "chapters": [
+    {
+     "id": "YAqTqI8s",
+     "name": "Vancura Position",
+     "fen": "R7/6k1/P4r2/3K4/8/8/8/8 b - - 0 1",
+     "side": "black",
+     "goal": "draw",
+     "line": [
+      "Rf5+",
+      "Kc6",
+      "Rf6+",
+      "Kb7",
+      "Rf7+",
+      "Kb6",
+      "Rf6+",
+      "Kc5",
+      "Rf5+",
+      "Kd4",
+      "Rf6",
+      "a7",
+      "Ra6"
+     ],
+     "shapes": {
+      "squares": [],
+      "arrows": []
+     },
+     "tb": {
+      "category": "draw",
+      "dtm": 0,
+      "dtz": 0,
+      "best": "Rf5+"
+     }
+    },
+    {
+     "id": "eaeeHN6d",
+     "name": "Long Side Defense",
+     "fen": "r7/3RK1k1/4P3/8/8/8/8/8 b - - 0 1",
+     "side": "black",
+     "goal": "draw",
+     "line": [],
+     "shapes": {
+      "squares": [],
+      "arrows": []
+     },
+     "tb": {
+      "category": "draw",
+      "dtm": 0,
+      "dtz": 0,
+      "best": "Ra1"
+     }
+    },
+    {
+     "id": "5lIa27XB",
+     "name": "Frontal Defense",
+     "fen": "2r5/8/4k3/8/1P6/1K1R4/8/8 b - - 0 1",
+     "side": "black",
+     "goal": "draw",
+     "line": [
+      "Rb8",
+      "Ka4",
+      "Ra8+",
+      "Kb5",
+      "Rb8+",
+      "Kc5",
+      "Rc8+",
+      "Kb6",
+      "Rb8+",
+      "Ka5",
+      "Ra8+",
+      "Kb5",
+      "Rb8+"
+     ],
+     "shapes": {
+      "squares": [],
+      "arrows": []
+     },
+     "tb": {
+      "category": "draw",
+      "dtm": 0,
+      "dtz": 0,
+      "best": "Rb8"
+     }
+    },
+    {
+     "id": "CQybY5NW",
+     "name": "When the Frontal Defense doesn't work",
+     "fen": "2r5/8/5k2/8/2P5/2K5/8/4R3 w - - 0 1",
+     "side": "white",
+     "goal": "win",
+     "line": [],
+     "shapes": {
+      "squares": [],
+      "arrows": [
+       {
+        "colour": "G",
+        "from": "a1",
+        "to": "a8"
+       }
+      ]
+     },
+     "tb": {
+      "category": "win",
+      "dtm": 63,
+      "dtz": 11,
+      "best": "Kb4"
+     }
+    },
+    {
+     "id": "MhmGZ37h",
+     "name": "Back Rank Defense",
+     "fen": "R7/8/8/6p1/8/7k/1r6/6K1 w - - 0 1",
+     "side": "white",
+     "goal": "draw",
+     "line": [],
+     "shapes": {
+      "squares": [],
+      "arrows": []
+     },
+     "tb": {
+      "category": "draw",
+      "dtm": 0,
+      "dtz": 0,
+      "best": "Ra1"
+     }
+    },
+    {
+     "id": "y8htrXez",
+     "name": "When the Back Rank Defense doesn't work",
+     "fen": "8/8/8/8/8/5pk1/1r6/2R3K1 b Q - 0 1",
+     "side": "black",
+     "goal": "draw",
+     "line": [],
+     "shapes": {
+      "squares": [],
+      "arrows": []
+     },
+     "tb": {
+      "category": "unknown",
+      "dtm": null,
+      "dtz": null,
+      "best": "f2+"
+     }
+    },
+    {
+     "id": "AknfDdxO",
+     "name": "Rook and Rook Pawn versus Rook",
+     "fen": "K7/P4k2/8/8/8/8/4R3/1r6 w - - 0 1",
+     "side": "white",
+     "goal": "win",
+     "line": [],
+     "shapes": {
+      "squares": [],
+      "arrows": []
+     },
+     "tb": {
+      "category": "win",
+      "dtm": 55,
+      "dtz": 25,
+      "best": "Rc2"
+     }
+    },
+    {
+     "id": "4vQVBOaV",
+     "name": "Holding Against a Rook Pawn",
+     "fen": "K7/P3k3/8/8/8/8/3R4/1r6 b - - 0 1",
+     "side": "black",
+     "goal": "draw",
+     "line": [
+      "Rb3",
+      "Rd1",
+      "Rb2",
+      "Rh1",
+      "Kd7",
+      "Rh8",
+      "Kc7",
+      "Rb8",
+      "Rh2",
+      "Rb7+"
+     ],
+     "shapes": {
+      "squares": [
+       {
+        "colour": "G",
+        "square": "c7"
+       }
+      ],
+      "arrows": [
+       {
+        "colour": "G",
+        "from": "b1",
+        "to": "b3"
+       },
+       {
+        "colour": "G",
+        "from": "b3",
+        "to": "b2"
+       },
+       {
+        "colour": "G",
+        "from": "e7",
+        "to": "d7"
+       },
+       {
+        "colour": "B",
+        "from": "h1",
+        "to": "h8"
+       },
+       {
+        "colour": "B",
+        "from": "h8",
+        "to": "b8"
+       },
+       {
+        "colour": "G",
+        "from": "b2",
+        "to": "h2"
+       },
+       {
+        "colour": "G",
+        "from": "c7",
+        "to": "d6"
+       },
+       {
+        "colour": "G",
+        "from": "c7",
+        "to": "c6"
+       },
+       {
+        "colour": "G",
+        "from": "c7",
+        "to": "c8"
+       },
+       {
+        "colour": "R",
+        "from": "h2",
+        "to": "h8"
+       }
+      ]
+     },
+     "tb": {
+      "category": "draw",
+      "dtm": 0,
+      "dtz": 0,
+      "best": "Rb3"
+     }
+    },
+    {
+     "id": "WGNZ2n0k",
+     "name": "Advanced Philidor",
+     "fen": "4k3/7R/8/3KPr2/8/8/8/8 b - - 0 1",
+     "side": "black",
+     "goal": "draw",
+     "line": [
+      "Rf2",
+      "Kd6",
+      "Re2",
+      "Rh8+",
+      "Kf7",
+      "Rh7+",
+      "Kg6",
+      "Rh1",
+      "Kf7",
+      "Rf1+",
+      "Ke8",
+      "Ra1",
+      "Kf7",
+      "Ra7+",
+      "Ke8",
+      "Ke6",
+      "Kd8",
+      "Ra8+",
+      "Kc7",
+      "Ra5",
+      "Kd8",
+      "Kd6",
+      "Rd2+",
+      "Ke6",
+      "Re2"
+     ],
+     "shapes": {
+      "squares": [
+       {
+        "colour": "G",
+        "square": "e6"
+       },
+       {
+        "colour": "B",
+        "square": "f8"
+       },
+       {
+        "colour": "B",
+        "square": "e8"
+       },
+       {
+        "colour": "B",
+        "square": "d8"
+       }
+      ],
+      "arrows": [
+       {
+        "colour": "G",
+        "from": "f5",
+        "to": "f2"
+       },
+       {
+        "colour": "B",
+        "from": "e8",
+        "to": "f7"
+       },
+       {
+        "colour": "G",
+        "from": "f7",
+        "to": "e6"
+       },
+       {
+        "colour": "G",
+        "from": "e2",
+        "to": "e6"
+       },
+       {
+        "colour": "Y",
+        "from": "h7",
+        "to": "h8"
+       },
+       {
+        "colour": "G",
+        "from": "f7",
+        "to": "g6"
+       },
+       {
+        "colour": "G",
+        "from": "g6",
+        "to": "f7"
+       },
+       {
+        "colour": "G",
+        "from": "f7",
+        "to": "e8"
+       },
+       {
+        "colour": "G",
+        "from": "e8",
+        "to": "f7"
+       },
+       {
+        "colour": "G",
+        "from": "f7",
+        "to": "e8"
+       },
+       {
+        "colour": "G",
+        "from": "e8",
+        "to": "d8"
+       },
+       {
+        "colour": "G",
+        "from": "e2",
+        "to": "d2"
+       },
+       {
+        "colour": "G",
+        "from": "d2",
+        "to": "e2"
+       }
+      ]
+     },
+     "tb": {
+      "category": "draw",
+      "dtm": 0,
+      "dtz": 0,
+      "best": "Rf1"
+     }
+    },
+    {
+     "id": "CU2ErkDp",
+     "name": "Making Use of the Umbrella",
+     "fen": "5k2/1R6/5P2/6p1/r5K1/8/8/8 w - - 0 1",
+     "side": "white",
+     "goal": "win",
+     "line": [],
+     "shapes": {
+      "squares": [],
+      "arrows": []
+     },
+     "tb": {
+      "category": "win",
+      "dtm": 35,
+      "dtz": 9,
+      "best": "Kf5"
+     }
+    },
+    {
+     "id": "L3kh6vbe",
+     "name": "A Position From Dvoretsky",
+     "fen": "8/8/8/3K4/8/p7/7R/1k6 w - - 0 1",
+     "side": "white",
+     "goal": "win",
+     "line": [
+      "Kc4",
+      "a2",
+      "Kb3",
+      "a1=Q",
+      "Rh1#"
+     ],
+     "shapes": {
+      "squares": [],
+      "arrows": []
+     },
+     "tb": {
+      "category": "win",
+      "dtm": 21,
+      "dtz": 5,
+      "best": "Kc4"
+     }
+    },
+    {
+     "id": "qvNhB8Io",
+     "name": "Rook versus Two Pawns",
+     "fen": "1k6/8/7P/5KP1/8/8/8/7r w - - 0 1",
+     "side": "white",
+     "goal": "win",
+     "line": [
+      "Kg6",
+      "Kc7",
+      "Kh7",
+      "Kd7",
+      "g6",
+      "Ke7",
+      "g7"
+     ],
+     "shapes": {
+      "squares": [],
+      "arrows": [
+       {
+        "colour": "R",
+        "from": "h1",
+        "to": "h5"
+       }
+      ]
+     },
+     "tb": {
+      "category": "win",
+      "dtm": 37,
+      "dtz": 5,
+      "best": "Kg6"
+     }
+    },
+    {
+     "id": "8eJmetJ0",
+     "name": "Outflanking",
+     "fen": "8/4K3/8/3k4/3p4/8/8/3R4 w - - 0 1",
+     "side": "white",
+     "goal": "win",
+     "line": [],
+     "shapes": {
+      "squares": [],
+      "arrows": [
+       {
+        "colour": "G",
+        "from": "d7",
+        "to": "c6"
+       },
+       {
+        "colour": "G",
+        "from": "d5",
+        "to": "e4"
+       },
+       {
+        "colour": "B",
+        "from": "d5",
+        "to": "c4"
+       },
+       {
+        "colour": "B",
+        "from": "d7",
+        "to": "e6"
+       },
+       {
+        "colour": "G",
+        "from": "e7",
+        "to": "d7"
+       }
+      ]
+     },
+     "tb": {
+      "category": "win",
+      "dtm": 37,
+      "dtz": 7,
+      "best": "Kd7"
+     }
+    },
+    {
+     "id": "n9DF8U7O",
+     "name": "A study by Saavedra",
+     "fen": "8/8/1KP5/3r4/8/8/8/k7 w - - 0 1",
+     "side": "white",
+     "goal": "win",
+     "line": [
+      "c7",
+      "Rd6+",
+      "Kb5",
+      "Rd5+",
+      "Kb4",
+      "Rd4+",
+      "Kc3",
+      "Rd1",
+      "Kc2",
+      "Rd4",
+      "c8=R",
+      "Ra4",
+      "Kb3"
+     ],
+     "shapes": {
+      "squares": [],
+      "arrows": []
+     },
+     "tb": {
+      "category": "win",
+      "dtm": 51,
+      "dtz": 1,
+      "best": "c7"
+     }
+    },
+    {
+     "id": "pUZlG36u",
+     "name": "A Tricky Resource",
+     "fen": "8/8/2R5/4K1k1/8/pp6/8/8 w - - 0 1",
+     "side": "white",
+     "goal": "draw",
+     "line": [
+      "Rc1",
+      "a2",
+      "Rg1+",
+      "Kh4",
+      "Kf4",
+      "Kh3",
+      "Kf3",
+      "Kh4",
+      "Kf4",
+      "Kh5"
+     ],
+     "shapes": {
+      "squares": [],
+      "arrows": []
+     },
+     "tb": {
+      "category": "draw",
+      "dtm": 0,
+      "dtz": 0,
+      "best": "Rc1"
+     }
+    }
+   ]
+  },
+  {
+   "id": "wS23j5Tm",
+   "topic": "rooks",
+   "name": "Practical Rook Endings",
+   "url": "https://lichess.org/practice/rook-endgames/practicestnampracticalrookendings/wS23j5Tm",
+   "chapters": [
+    {
+     "id": "VL4BloZf",
+     "name": "3 vs 2 - Same Side",
+     "fen": "5r1k/1R5p/6p1/8/8/6P1/5P1P/5K2 b - - 0 1",
+     "side": "black",
+     "line": [],
+     "shapes": {
+      "squares": [],
+      "arrows": [
+       {
+        "colour": "G",
+        "from": "h7",
+        "to": "h5"
+       }
+      ]
+     }
+    },
+    {
+     "id": "JTjVTDzq",
+     "name": "4 vs 3 - Same Side",
+     "fen": "8/5pkp/4p1p1/8/3r4/4R1P1/5PKP/8 w - - 0 1",
+     "side": "white",
+     "line": [],
+     "shapes": {
+      "squares": [],
+      "arrows": [
+       {
+        "colour": "G",
+        "from": "h2",
+        "to": "h4"
+       }
+      ]
+     }
+    },
+    {
+     "id": "MTv41MYN",
+     "name": "4 vs 3 - RP Active Rook",
+     "fen": "8/5pk1/5rpp/8/P2R3P/6P1/5PK1/8 w - - 0 1",
+     "side": "white",
+     "line": [],
+     "shapes": {
+      "squares": [],
+      "arrows": [
+       {
+        "colour": "G",
+        "from": "a4",
+        "to": "a5"
+       },
+       {
+        "colour": "G",
+        "from": "d4",
+        "to": "a4"
+       }
+      ]
+     }
+    },
+    {
+     "id": "GXRwlhld",
+     "name": "4 vs 3 - RP Passive Rook",
+     "fen": "R7/P4pk1/6pp/8/5P1P/r7/6PK/8 b - - 0 1",
+     "side": "black",
+     "line": [],
+     "shapes": {
+      "squares": [],
+      "arrows": []
+     }
+    },
+    {
+     "id": "HmvQuHx6",
+     "name": "5 vs 4 - RP Passive Rook",
+     "fen": "R7/P5k1/3K1p1p/4p1pP/4P1P1/5P2/8/r7 w - - 0 1",
+     "side": "white",
+     "line": [],
+     "shapes": {
+      "squares": [],
+      "arrows": []
+     }
+    },
+    {
+     "id": "hrOXELq2",
+     "name": "4 vs 4 - A trick",
+     "fen": "6k1/1R3p2/5Ppp/4P3/p7/7P/2r3P1/6K1 w - - 0 1",
+     "side": "white",
+     "line": [
+      "Rb8+",
+      "Kh7",
+      "e6",
+      "Rc1+",
+      "Kh2",
+      "fxe6",
+      "f7",
+      "Rf1"
+     ],
+     "shapes": {
+      "squares": [],
+      "arrows": []
+     }
+    },
+    {
+     "id": "oodwUwS7",
+     "name": "R2p vs R - Central Pawns",
+     "fen": "8/7r/5k2/4p3/4Kp2/8/8/6R1 b - - 0 1",
+     "side": "black",
+     "goal": "win",
+     "line": [],
+     "shapes": {
+      "squares": [],
+      "arrows": []
+     },
+     "tb": {
+      "category": "win",
+      "dtm": 47,
+      "dtz": 9,
+      "best": "Rh3"
+     }
+    },
+    {
+     "id": "jyR0zN5b",
+     "name": "R2p vs R - g & h-pawns",
+     "fen": "8/8/r6k/6RP/4K1P1/8/8/8 w - - 0 1",
+     "side": "white",
+     "goal": "win",
+     "line": [],
+     "shapes": {
+      "squares": [],
+      "arrows": []
+     },
+     "tb": {
+      "category": "win",
+      "dtm": 57,
+      "dtz": 7,
+      "best": "Re5"
+     }
+    },
+    {
+     "id": "ceGQbK3C",
+     "name": "R2p vs R - Stalemate Trick",
+     "fen": "8/8/8/2r4k/6p1/1R4Kp/8/8 w - - 0 1",
+     "side": "white",
+     "goal": "draw",
+     "line": [
+      "Ra3",
+      "Kg5",
+      "Rb3",
+      "Rc1",
+      "Rb5+",
+      "Kf6",
+      "Rb4",
+      "Rg1+",
+      "Kh2",
+      "Rg2+",
+      "Kh1",
+      "Rg3",
+      "Kh2",
+      "Rg2+",
+      "Kh1",
+      "Kg5",
+      "Rb5+",
+      "Kh4",
+      "Rh5+",
+      "Kg3",
+      "Rxh3+",
+      "gxh3"
+     ],
+     "shapes": {
+      "squares": [],
+      "arrows": [
+       {
+        "colour": "G",
+        "from": "b3",
+        "to": "a3"
+       },
+       {
+        "colour": "G",
+        "from": "a3",
+        "to": "b3"
+       },
+       {
+        "colour": "G",
+        "from": "b5",
+        "to": "b4"
+       }
+      ]
+     },
+     "tb": {
+      "category": "draw",
+      "dtm": 0,
+      "dtz": 0,
+      "best": "Ra3"
+     }
+    },
+    {
+     "id": "Jg3nkOvR",
+     "name": "Kasparian's Draw",
+     "fen": "8/6k1/8/8/7p/1R4p1/2r5/6K1 w - - 0 1",
+     "side": "white",
+     "goal": "draw",
+     "line": [
+      "Rb4",
+      "Rh2",
+      "Rb6",
+      "Re2",
+      "Rb4",
+      "Rh2",
+      "Rb6",
+      "Kf7",
+      "Rh6",
+      "Ke7",
+      "Rg6",
+      "Kd7",
+      "Rh6",
+      "Ke7",
+      "Rg6",
+      "Ra2",
+      "Rg4"
+     ],
+     "shapes": {
+      "squares": [],
+      "arrows": []
+     },
+     "tb": {
+      "category": "draw",
+      "dtm": 0,
+      "dtz": 0,
+      "best": "Rb4"
+     }
+    }
+   ]
+  }
+ ]
+}
