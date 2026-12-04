@@ -1,35 +1,50 @@
-// The Board vision screen (task 8.2): pick a drill and a side, play a round of 20 squares, see the result.
-// Its own dialog and its own empty board (no coordinates), so it leaves the game screen alone.
+// The Board vision screen (task 8.2, reworked Dec 4): pick a drill, a side and a coach's stage, play a round of 20,
+// see the result against the stage's pass mark. Its own dialog and its own board, so it leaves the game screen alone.
+//   Find it: an empty board without coordinates; the square to tap shows large and faint over the board.
+//   Moves:   a real position from the puzzle pool, a random legal move played on it; you build the move on pads
+//            (piece, then file and rank in compact blocks that do not line up with the board).
+import { Chess } from 'chess.js';
 import { Chessground } from '@lichess-org/chessground';
 import type { Api } from '@lichess-org/chessground/api';
 import type { Key } from '@lichess-org/chessground/types';
-import { FILES, RANKS, ROUND_SIZE, VisionResults, VisionRound, formatTime, makeQuestions, type VisionDrill, type VisionResult, type VisionSide } from './vision';
+import { LEVELS } from './levels';
+import { bandsFor, loadBand } from './puzzlepool';
+import {
+  FILES, PASS_RIGHT, RANKS, ROUND_SIZE, STAGE_SECONDS, VisionResults, VisionRound, expected, formatTime, makeMoveQuestions, makeQuestions, passes, targetMs,
+  type VisionDrill, type VisionResult, type VisionSide,
+} from './vision';
 
 const DRILLS: { id: VisionDrill; name: string; how: string }[] = [
   { id: 'find', name: 'Find it', how: 'I name a square, you tap it.' },
-  { id: 'name', name: 'Name it', how: 'A square lights up, you name it.' },
+  { id: 'moves', name: 'Moves', how: 'A move is played in a real position: you say which, piece and square (N f3).' },
 ];
 const SIDES: { id: VisionSide; name: string }[] = [
   { id: 'white', name: 'As White' },
   { id: 'black', name: 'As Black' },
   { id: 'mixed', name: 'Both' },
 ];
-/** How long a right or wrong answer stays on the board before the next square. */
-const SHOW_MS = { right: 350, wrong: 1100 };
+const PIECES: [string, string][] = [['k', 'K'], ['q', 'Q'], ['r', 'R'], ['b', 'B'], ['n', 'N'], ['p', 'Pawn']];
+/** How long a right or wrong answer stays on the board before the next question. */
+const SHOW_MS = { right: 400, wrong: 1400 };
+/** Moves: the position shows this long before the move is played. */
+const BEFORE_MOVE_MS = 450;
 
 export class VisionScreen {
   readonly dialog: HTMLDialogElement;
   private body: HTMLElement;
   private drill: VisionDrill = 'find';
   private side: VisionSide = 'white';
+  private stage?: number;
   private round?: VisionRound;
   private cg?: Api;
   private resize?: ResizeObserver;
   private waiting = false;
-  private picked: { file?: string; rank?: string } = {};
+  private picked: { piece?: string; file?: string; rank?: string } = {};
   private timer?: number;
+  private token = 0;
 
-  constructor(root: HTMLElement, private results: VisionResults, private onBack: () => void) {
+  /** `level()` is the coach chosen on Train (the stage a visit starts at). */
+  constructor(root: HTMLElement, private results: VisionResults, private onBack: () => void, private level: () => number) {
     this.dialog = document.createElement('dialog');
     this.dialog.id = 'vision-screen';
     this.dialog.className = 'history puzzles-screen vision-screen';
@@ -47,6 +62,7 @@ export class VisionScreen {
 
   open(): void {
     this.stop();
+    this.stage = this.level();
     this.renderSetup();
     if (!this.dialog.open) this.dialog.show();
   }
@@ -56,6 +72,7 @@ export class VisionScreen {
   }
 
   private stop(): void {
+    this.token++;
     window.clearTimeout(this.timer);
     this.round = undefined;
     this.waiting = false;
@@ -68,80 +85,107 @@ export class VisionScreen {
   private onClick(e: MouseEvent): void {
     const t = (e.target as HTMLElement).closest<HTMLElement>('button');
     if (!t) return;
-    if (t.dataset.vback !== undefined) {
+    const d = t.dataset;
+    if (d.vback !== undefined) {
       if (this.round && !this.round.done) return void (this.stop(), this.renderSetup()); // a round in progress: back to the choice
       return this.onBack();
     }
-    if (t.dataset.vdrill) {
-      this.drill = t.dataset.vdrill as VisionDrill;
-      return this.renderSetup();
-    }
-    if (t.dataset.vside) {
-      this.side = t.dataset.vside as VisionSide;
-      return this.renderSetup();
-    }
-    if (t.dataset.vstart !== undefined) return this.start();
-    if (t.dataset.vsetup !== undefined) return void (this.stop(), this.renderSetup());
-    if (t.dataset.vfile) {
-      this.picked.file = t.dataset.vfile;
-      return this.pickPart();
-    }
-    if (t.dataset.vrank) {
-      this.picked.rank = t.dataset.vrank;
-      return this.pickPart();
-    }
+    if (d.vdrill) return void ((this.drill = d.vdrill as VisionDrill), this.renderSetup());
+    if (d.vside) return void ((this.side = d.vside as VisionSide), this.renderSetup());
+    if (d.vstage) return void ((this.stage = Number(d.vstage)), this.renderSetup());
+    if (d.vstart !== undefined) return void this.start();
+    if (d.vsetup !== undefined) return void (this.stop(), this.renderSetup());
+    if (d.vpiece) this.picked.piece = d.vpiece;
+    else if (d.vfile) this.picked.file = d.vfile;
+    else if (d.vrank) this.picked.rank = d.vrank;
+    else return;
+    this.pickPart();
   }
 
   // ---- setup ----
 
   private renderSetup(): void {
     this.dialog.querySelector('[data-vback]')!.textContent = 'Back to Train';
+    const stage = this.stage ?? 1;
     const seg = (items: { id: string; name: string }[], attr: string, current: string) =>
       `<div class="v-seg" role="group">${items.map((i) => `<button type="button" data-${attr}="${i.id}" aria-pressed="${i.id === current}">${i.name}</button>`).join('')}</div>`;
+    const ladder = LEVELS.map((l) => {
+      const ticks = (['find', 'moves'] as const).map((dr) => {
+        const on = this.results.passed(dr, l.level);
+        return `<span class="v-tick${on ? ' on' : ''}">${on ? '✓ ' : ''}${dr === 'find' ? 'Find' : 'Moves'}</span>`;
+      }).join('');
+      return `<button type="button" class="v-stage" data-vstage="${l.level}" aria-pressed="${l.level === stage}"><span class="v-stage-name">${l.coach.name}</span><span class="v-ticks">${ticks}</span></button>`;
+    }).join('');
     const drill = DRILLS.find((d) => d.id === this.drill)!;
     const best = this.results.best(this.drill, this.side);
     this.body.innerHTML = `
       <section class="p-focus v-setup">
-        <p class="v-lead">Know every square by name, from both sides, without the letters on the board. Rounds of ${ROUND_SIZE} squares, no clock: your time shows at the end.</p>
+        <p class="v-lead">Know every square by name, from both sides, without the letters on the board. Rounds of ${ROUND_SIZE}, no clock: your time shows at the end.</p>
         <h3>Drill</h3>
         ${seg(DRILLS, 'vdrill', this.drill)}
-        <p class="p-meta"></p>
+        <p class="p-meta v-how"></p>
         <h3>Board seen from</h3>
         ${seg(SIDES, 'vside', this.side)}
+        <h3>Stage: each coach, a faster target</h3>
+        <div class="v-ladder" role="group" aria-label="Coach stages">${ladder}</div>
+        <p class="p-meta v-target"></p>
         <p class="p-meta v-best"></p>
         <button type="button" class="primary p-start" data-vstart>Start</button>
       </section>`;
-    this.body.querySelector('.v-setup > .p-meta')!.textContent = drill.how;
-    this.body.querySelector('.v-best')!.textContent = best ? `Your best: ${bestText(best)}` : 'No rounds yet with this drill and side.';
+    this.body.querySelector('.v-how')!.textContent = drill.how;
+    const name = LEVELS[stage - 1].coach.name;
+    const secs = STAGE_SECONDS[this.drill === 'moves' ? 'moves' : 'find'][stage - 1];
+    this.body.querySelector('.v-target')!.textContent = `${name}'s stage: ${PASS_RIGHT} of ${ROUND_SIZE} right within ${formatTime(targetMs(this.drill, stage))} (${secs} s each).${this.results.passed(this.drill, stage) ? ' Passed ✓' : ''}`;
+    this.body.querySelector('.v-best')!.textContent = best ? `Your best (${drill.name}, ${SIDES.find((s) => s.id === this.side)!.name.toLowerCase()}): ${bestText(best)}` : 'No rounds yet with this drill and side.';
   }
 
   // ---- a round ----
 
-  private start(): void {
+  private async start(): Promise<void> {
     this.stop();
-    this.round = new VisionRound(this.drill, this.side, makeQuestions(this.side));
+    const token = this.token;
+    const stage = this.stage ?? 1;
+    let questions;
+    if (this.drill === 'moves') {
+      this.body.innerHTML = '<p class="p-meta">Loading positions…</p>';
+      try {
+        // Real game positions near the stage coach's rating (the puzzle pool's start positions).
+        const rating = LEVELS[stage - 1].shownRating;
+        const [band] = bandsFor([rating, rating + 1]);
+        const pool = await loadBand(band);
+        questions = makeMoveQuestions(this.side, pool.map((p) => p.fen));
+      } catch {
+        if (token === this.token) this.body.innerHTML = '<p class="p-meta">The positions could not be loaded. Check your connection and try again.</p><button type="button" data-vsetup>Back</button>';
+        return;
+      }
+      if (token !== this.token) return;
+    } else questions = makeQuestions(this.side);
+    this.round = new VisionRound(this.drill, this.side, questions, Date.now(), stage);
     this.dialog.querySelector('[data-vback]')!.textContent = 'Stop';
-    const pads = this.drill === 'name'
+    const grid = (attr: string, keys: string[], label: string) =>
+      `<div class="v-grid" role="group" aria-label="${label}">${keys.map((k) => `<button type="button" data-${attr}="${k}">${k}</button>`).join('')}</div>`;
+    const pads = this.drill === 'moves'
       ? `<div class="v-pads">
-          <div class="v-pad" role="group" aria-label="File">${[...FILES].map((f) => `<button type="button" data-vfile="${f}">${f}</button>`).join('')}</div>
-          <div class="v-pad" role="group" aria-label="Rank">${[...RANKS].map((r) => `<button type="button" data-vrank="${r}">${r}</button>`).join('')}</div>
+          <div class="v-pieces" role="group" aria-label="Piece">${PIECES.map(([k, label]) => `<button type="button" data-vpiece="${k}">${label}</button>`).join('')}</div>
+          <div class="v-squares">${grid('vfile', [...FILES], 'File')}${grid('vrank', [...RANKS], 'Rank')}</div>
         </div>`
       : '';
     this.body.innerHTML = `
-      <div class="v-round">
+      <div class="v-round${this.drill === 'moves' ? ' v-moves' : ''}">
         <div class="v-top"><p class="v-ask" aria-live="polite"></p><span class="p-meta v-count"></span></div>
-        <div class="v-board-wrap"><div class="cg-wrap v-board"></div></div>
+        <div class="v-board-wrap"><div class="cg-wrap v-board"></div><div class="v-overlay" aria-hidden="true"></div></div>
         ${pads}
       </div>`;
     const el = this.body.querySelector<HTMLElement>('.v-board')!;
     this.cg = Chessground(el, {
       fen: '8/8/8/8/8/8/8/8',
       coordinates: false,
+      viewOnly: this.drill === 'moves',
       movable: { free: false, color: undefined },
       draggable: { enabled: false },
       premovable: { enabled: false },
-      highlight: { lastMove: false, check: false },
-      animation: { enabled: false },
+      highlight: { lastMove: true, check: false },
+      animation: { enabled: this.drill === 'moves', duration: 250 },
       events: { select: (key) => this.onSquare(key) },
     });
     // Chessground measures once: re-measure when the board's box changes (CLAUDE.md gotcha).
@@ -155,15 +199,34 @@ export class VisionScreen {
     const r = this.round;
     const q = r?.current;
     if (!r || !q || !this.cg) return;
+    const token = this.token;
     this.picked = {};
-    this.waiting = false;
-    this.cg.set({ orientation: q.orientation });
-    this.mark(this.drill === 'name' ? new Map([[q.square as Key, 'v-target']]) : new Map());
+    this.markPads();
+    this.mark(new Map());
     const side = this.side === 'mixed' ? ` <span class="p-meta">(as ${q.orientation === 'white' ? 'White' : 'Black'})</span>` : '';
     const ask = this.body.querySelector('.v-ask')!;
-    ask.innerHTML = this.drill === 'find' ? `Tap <strong>${q.square}</strong>${side}` : `Which square is lit?${side}`;
+    const overlay = this.body.querySelector<HTMLElement>('.v-overlay')!;
     this.body.querySelector('.v-count')!.textContent = `${r.index + 1} / ${r.questions.length}`;
-    this.markPads();
+    if (q.move) {
+      // The position first, then the move with the last-move highlight; answers wait until it has been played.
+      this.waiting = true;
+      overlay.textContent = '';
+      this.cg.set({ orientation: q.orientation, fen: q.move.fen, lastMove: undefined });
+      ask.innerHTML = `Watch the move…${side}`;
+      this.timer = window.setTimeout(() => {
+        if (token !== this.token || !this.cg || !q.move) return;
+        const after = new Chess(q.move.fen);
+        after.move(q.move.san);
+        this.cg.set({ fen: after.fen(), lastMove: [q.move.uci.slice(0, 2) as Key, q.square as Key] });
+        ask.innerHTML = `Which move was that?${side}`;
+        this.waiting = false;
+      }, BEFORE_MOVE_MS);
+      return;
+    }
+    this.waiting = false;
+    this.cg.set({ orientation: q.orientation });
+    overlay.textContent = q.square;
+    ask.innerHTML = `Tap <strong>${q.square}</strong>${side}`;
   }
 
   /** Replaces the marked squares (chessground's `set` merges highlight maps, so old marks would stay). */
@@ -182,12 +245,17 @@ export class VisionScreen {
   private pickPart(): void {
     if (this.waiting) return;
     this.markPads();
-    if (this.picked.file && this.picked.rank) this.submit(this.picked.file + this.picked.rank);
+    const p = this.picked;
+    if (p.file && p.rank && (this.drill !== 'moves' || p.piece)) this.submit((this.drill === 'moves' ? p.piece : '') + p.file + p.rank);
   }
 
   private markPads(): void {
-    for (const b of this.body.querySelectorAll<HTMLButtonElement>('[data-vfile]')) b.setAttribute('aria-pressed', String(b.dataset.vfile === this.picked.file));
-    for (const b of this.body.querySelectorAll<HTMLButtonElement>('[data-vrank]')) b.setAttribute('aria-pressed', String(b.dataset.vrank === this.picked.rank));
+    const set = (attr: string, value?: string) => {
+      for (const b of this.body.querySelectorAll<HTMLButtonElement>(`[data-${attr}]`)) b.setAttribute('aria-pressed', String(b.dataset[attr.replace(/-(\w)/g, (_, c) => c.toUpperCase())] === value));
+    };
+    set('vpiece', this.picked.piece);
+    set('vfile', this.picked.file);
+    set('vrank', this.picked.rank);
   }
 
   private submit(given: string): void {
@@ -195,11 +263,18 @@ export class VisionScreen {
     const a = r?.answer(given);
     if (!r || !a || !this.cg) return;
     this.waiting = true;
+    const givenSquare = given.slice(-2);
     const marks = new Map<Key, string>([[a.square as Key, 'v-right']]);
-    if (!a.right) marks.set(a.given as Key, 'v-wrong');
+    if (!a.right && givenSquare !== a.square) marks.set(givenSquare as Key, 'v-wrong');
     this.mark(marks);
+    this.body.querySelector<HTMLElement>('.v-overlay')!.textContent = '';
     const ask = this.body.querySelector('.v-ask')!;
-    ask.innerHTML = a.right ? `<strong>${a.square}</strong> ✓` : `That was <strong>${a.given}</strong>. This is <strong>${a.square}</strong>.`;
+    const say = (g: string) => (a.move ? `${pieceLabel(g[0])} ${g.slice(1)}` : g);
+    ask.innerHTML = a.right
+      ? `<strong>${a.move ? a.move.san : a.square}</strong> ✓`
+      : a.move
+        ? `It was <strong>${a.move.san}</strong> (${say(expected(a))}); you said ${say(given)}.`
+        : `That was <strong>${a.given}</strong>. This is <strong>${a.square}</strong>.`;
     this.timer = window.setTimeout(() => (r.done ? this.finish() : this.show()), a.right ? SHOW_MS.right : SHOW_MS.wrong);
   }
 
@@ -210,25 +285,35 @@ export class VisionScreen {
     const isBest = this.results.add(result);
     const misses = r.answers.filter((a) => !a.right);
     this.stop();
+    const stage = result.level ?? 1;
+    const coach = LEVELS[stage - 1].coach.name;
     this.dialog.querySelector('[data-vback]')!.textContent = 'Back to Train';
     this.body.innerHTML = `
       <section class="p-focus v-end">
         <p class="v-score"></p>
+        <p class="v-pass"></p>
         <p class="p-meta v-best"></p>
         ${misses.length ? '<h3>To look at again</h3><ul class="v-misses"></ul>' : ''}
         <div class="v-buttons"><button type="button" data-vsetup>Change drill</button><button type="button" class="primary" data-vstart>Again</button></div>
       </section>`;
     this.body.querySelector('.v-score')!.textContent = `${result.right} / ${result.total} right in ${formatTime(result.ms)}`;
+    this.body.querySelector('.v-pass')!.textContent = passes(result)
+      ? `${coach}'s stage passed ✓`
+      : `${coach}'s stage: ${PASS_RIGHT} right within ${formatTime(targetMs(result.drill, stage, result.total))} to pass.`;
     const best = this.results.best(result.drill, result.side);
     this.body.querySelector('.v-best')!.textContent = isBest ? 'A new best for this drill and side.' : best ? `Your best: ${bestText(best)}` : '';
     const list = this.body.querySelector('.v-misses');
     for (const m of misses) {
       const li = document.createElement('li');
       const view = this.side === 'mixed' ? ` (as ${m.orientation === 'white' ? 'White' : 'Black'})` : '';
-      li.textContent = this.drill === 'find' ? `${m.square}: you tapped ${m.given}${view}` : `${m.square}: you said ${m.given}${view}`;
+      li.textContent = m.move ? `${m.move.san}: you said ${pieceLabel(m.given[0])} ${m.given.slice(1)}${view}` : `${m.square}: you tapped ${m.given}${view}`;
       list?.append(li);
     }
   }
+}
+
+function pieceLabel(k: string): string {
+  return PIECES.find(([p]) => p === k)?.[1] ?? k;
 }
 
 function bestText(r: VisionResult): string {

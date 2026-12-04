@@ -1,8 +1,11 @@
-// Board vision trainer (task 8.2): a round of squares to find or name, and the results kept on the device.
-// Pure state, no DOM. Untimed: a round only measures its time, shown at the end (agreed Dec 2).
+// Board vision trainer (task 8.2, reworked Dec 4): a round of squares to find, or moves to name, and the results
+// kept on the device. Pure state, no DOM. Untimed: a round only measures its time, shown at the end (agreed Dec 2).
+// Each coach is a stage: the same drills, a faster target time up the ladder (agreed Dec 4).
+import { Chess } from 'chess.js';
 import type { StorageLike } from './store';
 
-export type VisionDrill = 'find' | 'name';
+/** 'name' is the old Name it drill (dropped Dec 4: Moves covers it); its rounds stay readable in old backups. */
+export type VisionDrill = 'find' | 'moves' | 'name';
 export type VisionSide = 'white' | 'black' | 'mixed';
 export type Orientation = 'white' | 'black';
 
@@ -11,9 +14,53 @@ export const RANKS = '12345678';
 export const ROUND_SIZE = 20;
 
 export interface VisionQuestion {
+  /** The square to find, or where the move went. */
   square: string;
   /** The side the board is seen from for this question. */
   orientation: Orientation;
+  /** Moves: the position before, the move (UCI, SAN) and the moved piece ('p', 'n', 'b', 'r', 'q', 'k'). */
+  move?: { fen: string; uci: string; san: string; piece: string };
+}
+
+/** The answer a question expects: the square, or for a move the piece letter then the square ('nf3', 'pe4'). */
+export const expected = (q: VisionQuestion): string => (q.move ? q.move.piece + q.square : q.square);
+
+/**
+ * Moves questions: a random position from `fens` (real game positions, the puzzle pool) and a random legal move
+ * of the side to move. The board is seen from `side` (mixed: random per question).
+ */
+export function makeMoveQuestions(side: VisionSide, fens: string[], count = ROUND_SIZE, rand: () => number = Math.random): VisionQuestion[] {
+  const out: VisionQuestion[] = [];
+  for (let tries = 0; out.length < count && tries < count * 20 && fens.length; tries++) {
+    const fen = fens[Math.floor(rand() * fens.length)];
+    const chess = new Chess(fen);
+    const moves = chess.moves({ verbose: true });
+    if (!moves.length) continue;
+    const m = moves[Math.floor(rand() * moves.length)];
+    const orientation: Orientation = side === 'mixed' ? (rand() < 0.5 ? 'white' : 'black') : side;
+    out.push({ square: m.to, orientation, move: { fen, uci: m.from + m.to + (m.promotion ?? ''), san: m.san, piece: m.piece } });
+  }
+  return out;
+}
+
+/** Seconds per question for a round to pass, by coach tier 1–6 (agreed Dec 4; to tune after trying). */
+export const STAGE_SECONDS: Record<'find' | 'moves', number[]> = {
+  find: [4, 3.5, 3, 2.5, 2, 1.5],
+  moves: [8, 7, 6, 5, 4, 3],
+};
+/** Questions right out of a round of 20 to pass a stage. */
+export const PASS_RIGHT = 18;
+
+/** A stage's target time for a whole round, in ms. */
+export function targetMs(drill: VisionDrill, level: number, total = ROUND_SIZE): number {
+  const secs = STAGE_SECONDS[drill === 'moves' ? 'moves' : 'find'][Math.min(Math.max(level, 1), 6) - 1];
+  return secs * total * 1000;
+}
+
+/** True when a round passes its coach's stage: 18 of 20 right (scaled), within the target time. */
+export function passes(r: VisionResult): boolean {
+  if (!r.level || r.drill === 'name') return false;
+  return r.right >= Math.ceil((PASS_RIGHT / ROUND_SIZE) * r.total) && r.ms <= targetMs(r.drill, r.level, r.total);
 }
 
 export interface VisionAnswer extends VisionQuestion {
@@ -43,7 +90,7 @@ export class VisionRound {
   readonly startedAt: number;
   endedAt?: number;
 
-  constructor(readonly drill: VisionDrill, readonly side: VisionSide, readonly questions: VisionQuestion[], now = Date.now()) {
+  constructor(readonly drill: VisionDrill, readonly side: VisionSide, readonly questions: VisionQuestion[], now = Date.now(), readonly level?: number) {
     this.startedAt = now;
   }
 
@@ -67,7 +114,7 @@ export class VisionRound {
   answer(given: string, now = Date.now()): VisionAnswer | undefined {
     const q = this.current;
     if (!q) return undefined;
-    const a = { ...q, given, right: given === q.square };
+    const a = { ...q, given, right: given === expected(q) };
     this.answers.push(a);
     if (this.done) this.endedAt = now;
     return a;
@@ -79,7 +126,7 @@ export class VisionRound {
   }
 
   result(): VisionResult {
-    return { drill: this.drill, side: this.side, right: this.right, total: this.questions.length, ms: this.elapsed(), at: this.endedAt ?? Date.now() };
+    return { drill: this.drill, side: this.side, right: this.right, total: this.questions.length, ms: this.elapsed(), at: this.endedAt ?? Date.now(), ...(this.level ? { level: this.level } : {}) };
   }
 }
 
@@ -91,6 +138,8 @@ export interface VisionResult {
   ms: number;
   /** When the round ended (epoch ms). */
   at: number;
+  /** The coach stage the round was played at (tier 1–6); older rounds have none. */
+  level?: number;
 }
 
 /** True when `a` beats `b`: more squares right, then faster. */
@@ -111,7 +160,7 @@ const KEEP = 50;
 
 function isResult(r: unknown): r is VisionResult {
   const v = r as VisionResult;
-  return !!v && (v.drill === 'find' || v.drill === 'name') && (v.side === 'white' || v.side === 'black' || v.side === 'mixed')
+  return !!v && (v.drill === 'find' || v.drill === 'name' || v.drill === 'moves') && (v.side === 'white' || v.side === 'black' || v.side === 'mixed')
     && Number.isFinite(v.right) && Number.isFinite(v.total) && Number.isFinite(v.ms) && Number.isFinite(v.at);
 }
 
@@ -146,6 +195,11 @@ export class VisionResults {
     let top: VisionResult | undefined;
     for (const r of this.all()) if (r.drill === drill && r.side === side && better(r, top)) top = r;
     return top;
+  }
+
+  /** True when a coach's stage of a drill has a passing round (any side). */
+  passed(drill: VisionDrill, level: number): boolean {
+    return this.all().some((r) => r.drill === drill && r.level === level && passes(r));
   }
 
   /** Records a round; true when it is a new best for its drill and side. */

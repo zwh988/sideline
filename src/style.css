@@ -3043,7 +3043,7 @@ button.primary {
   background: color-mix(in srgb, var(--coach-accent) 22%, transparent);
 }
 
-.v-pad button[aria-pressed='true'] {
+.v-pads button[aria-pressed='true'] {
   border-color: var(--coach-accent);
   background: var(--coach-accent);
   color: var(--on-accent);
@@ -3104,17 +3104,83 @@ cg-board square.v-wrong {
   gap: var(--sp-2);
 }
 
-.v-pad {
+.v-pieces {
   display: grid;
-  grid-template-columns: repeat(8, 1fr);
+  grid-template-columns: repeat(6, 1fr);
   gap: 4px;
 }
 
-.v-pad button {
+/* Files and ranks as two 4×2 blocks side by side: nothing lines up with the board's files (the user, Dec 4). */
+.v-squares {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: var(--sp-3);
+}
+
+.v-grid {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 4px;
+}
+
+.v-pads button {
   min-height: var(--h-lg);
   padding: 0;
   font-size: var(--fs-lg);
   font-weight: 800;
+}
+
+.v-board-wrap {
+  position: relative;
+  container-type: inline-size;
+}
+
+.v-round.v-moves {
+  max-width: max(260px, min(520px, calc(100dvh - 400px))); /* more pads under the board */
+}
+
+/* Find it: the square's name over the board, so the eyes stay on the board; taps go through. */
+.v-overlay {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  pointer-events: none;
+  font-size: 26cqw;
+  font-weight: 900;
+  color: var(--coach-accent);
+  opacity: 0.45;
+  -webkit-text-stroke: 3px rgba(255, 255, 255, 0.7);
+  paint-order: stroke fill;
+  z-index: 3;
+}
+
+.v-ladder {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(96px, 1fr));
+  gap: var(--sp-2);
+}
+
+.v-stage {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  padding: var(--sp-2);
+}
+
+.v-stage[aria-pressed='true'] {
+  border-color: var(--coach-accent);
+  background: color-mix(in srgb, var(--coach-accent) 22%, transparent);
+}
+
+.v-stage-name {
+  font-weight: 800;
+}
+
+.v-pass {
+  margin: 0;
+  font-weight: 700;
 }
 
 .v-score {
@@ -3158,4 +3224,16 @@ cg-board square.v-wrong {
 
 .p-tile.e-next {
   border-color: var(--p-accent, var(--coach-accent));
+}
+
+.v-ticks {
+  display: flex;
+  gap: 6px;
+  font-size: var(--fs-xs);
+  color: var(--muted);
+}
+
+.v-tick.on {
+  color: var(--good);
+  font-weight: 800;
 }

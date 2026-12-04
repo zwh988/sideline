@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { ROUND_SIZE, SQUARES, VisionResults, VisionRound, better, formatTime, makeQuestions, type VisionResult } from './vision';
+import { Chess } from 'chess.js';
+import { ROUND_SIZE, SQUARES, VisionResults, VisionRound, better, expected, formatTime, makeMoveQuestions, makeQuestions, passes, targetMs, type VisionResult } from './vision';
 import type { StorageLike } from './store';
 
 class MemoryStorage implements StorageLike {
@@ -93,5 +94,41 @@ describe('results', () => {
   it('formats a time', () => {
     expect(formatTime(42_400)).toBe('42 s');
     expect(formatTime(67_000)).toBe('1:07');
+  });
+});
+
+describe('Moves and coach stages (Dec 4)', () => {
+  // Real positions: the start, and 1.e4 e5 2.Nf3 Nc6 (both legal, hand-checked).
+  const FENS = ['rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1', 'r1bqkbnr/pppp1ppp/2n5/4p3/4P3/5N2/PPPP1PPP/RNBQKB1R w KQkq - 2 3'];
+
+  it('a moves question is a legal move from a given position, answered as piece + square', () => {
+    const qs = makeMoveQuestions('white', FENS, 30, seeded(11));
+    expect(qs).toHaveLength(30);
+    for (const q of qs) {
+      expect(FENS).toContain(q.move!.fen);
+      const c = new Chess(q.move!.fen);
+      const m = c.move(q.move!.san);
+      expect(m.to).toBe(q.square);
+      expect(m.piece).toBe(q.move!.piece);
+      expect(expected(q)).toBe(m.piece + m.to);
+    }
+    const r = new VisionRound('moves', 'white', qs.slice(0, 1), 0, 2);
+    expect(r.answer(expected(qs[0]))?.right).toBe(true);
+    expect(r.result().level).toBe(2);
+  });
+
+  it('a stage passes with 18 of 20 inside its target; targets shrink up the ladder', () => {
+    expect(targetMs('find', 1)).toBe(80_000); // Beans: 4 s a square
+    expect(targetMs('moves', 6)).toBe(60_000); // Mortimer: 3 s a move
+    expect(targetMs('find', 6)).toBeLessThan(targetMs('find', 1));
+    expect(passes(res({ level: 1, right: 18, ms: 80_000 }))).toBe(true);
+    expect(passes(res({ level: 1, right: 17, ms: 10_000 }))).toBe(false);
+    expect(passes(res({ level: 6, right: 20, ms: 31_000 }))).toBe(false); // 1.5 s × 20 = 30 s
+    expect(passes(res({ right: 20, ms: 1 }))).toBe(false); // no stage: an old round
+    const v = new VisionResults(new MemoryStorage());
+    v.add(res({ level: 3, right: 19, ms: 50_000 }));
+    expect(v.passed('find', 3)).toBe(true);
+    expect(v.passed('find', 4)).toBe(false);
+    expect(v.passed('moves', 3)).toBe(false);
   });
 });

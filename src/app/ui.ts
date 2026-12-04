@@ -814,7 +814,7 @@ export class App {
     this.el['train-screen'].addEventListener('close', () => this.railCurrent());
     this.el['train-close'].addEventListener('click', () => this.showScreen('play'));
     this.el['train-list'].addEventListener('click', (e) => this.onTrainClick(e));
-    this.vision = new VisionScreen(this.root, this.visionResults, () => this.showScreen('train'));
+    this.vision = new VisionScreen(this.root, this.visionResults, () => this.showScreen('train'), () => this.puzzlePick || this.settings.level);
     this.vision.dialog.addEventListener('close', () => this.railCurrent());
     this.el['endgames-screen'].addEventListener('close', () => this.railCurrent());
     this.el['endgames-close'].addEventListener('click', () => (this.endgameView ? (this.endgameView = undefined, void this.renderEndgamesScreen()) : this.showScreen('train')));
