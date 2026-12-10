@@ -13,6 +13,7 @@ import { loadOpeningBook, openingBookIfLoaded, type OpeningBook } from '../coach
 import type { LineMove as LineMoveLike } from '../coach/linecheck';
 import { Coach, joinRemarks, type Mark, type Mood, type Remark, type Shape } from '../coach/coach';
 import { HEADLINE, LABEL_INFO, type MoveLabel } from '../coach/movelabels';
+import { FxOnce, fxSvg, fxTier, type FxTier } from './labelfx';
 import { richSegments } from './richtext';
 import { afterPhrase, cueForSidelineMove, fixedLine, Voice, type Cue } from '../coach/voices';
 import { Sound } from './sound';
@@ -116,20 +117,24 @@ function markShape(m: Mark): DrawShape {
 }
 
 /** A badge on a square (top right of the piece): a coloured disc with its mark. */
-function badgeShape(square: string, glyph: string, colour: string): DrawShape {
+function badgeShape(square: string, glyph: string, colour: string, fx?: { tier: FxTier; play: boolean }): DrawShape {
   const size = glyph.length > 1 ? 26 : 32;
+  // In Review a label's entrance scales with it (labelfx.ts); shown again later, the badge only pops.
+  const effect = fx?.play ? fxSvg(fx.tier, colour) : '';
+  const cls = fx?.play ? ` badge-${fx.tier}` : '';
   return {
     orig: square as Key,
     customSvg: {
-      html: `<g class="mark-badge"><circle cx="72" cy="28" r="26" fill="${colour}" stroke="var(--on-accent)" stroke-width="4"/><text x="72" y="${glyph.length > 1 ? 37 : 39}" text-anchor="middle" font-size="${size}" font-weight="800" font-family="system-ui,sans-serif" fill="var(--on-accent)">${glyph}</text></g>`,
+      html: `${effect}<g class="mark-badge${cls}"><circle cx="72" cy="28" r="26" fill="${colour}" stroke="var(--on-accent)" stroke-width="4"/><text x="72" y="${glyph.length > 1 ? 37 : 39}" text-anchor="middle" font-size="${size}" font-weight="800" font-family="system-ui,sans-serif" fill="var(--on-accent)">${glyph}</text></g>`,
       center: 'orig',
     },
   };
 }
 
 /** A move label's badge on the piece that moved. */
-function labelShape(square: string, label: MoveLabel): DrawShape {
-  return badgeShape(square, LABEL_INFO[label].glyph, LABEL_INFO[label].colour);
+function labelShape(square: string, label: MoveLabel, play = false): DrawShape {
+  const tier = fxTier(label);
+  return badgeShape(square, LABEL_INFO[label].glyph, LABEL_INFO[label].colour, tier ? { tier, play } : undefined);
 }
 
 /** Puts text into an element with the moves as chips and the key words in bold (formatting only: no words added). */
@@ -452,6 +457,8 @@ export class App {
   private syncedJson?: string;
   /** The record of the game in progress, saved as it changes. */
   private record?: SavedGame;
+  /** Which Review labels have had their entrance (labelfx.ts). */
+  private labelFx = new FxOnce();
   private el: Record<string, HTMLElement> = {};
   private importDialog!: ImportDialog;
   /** The import dialog is closing to start a game from a pasted FEN (stay on the board, not Game review). */
@@ -1212,8 +1219,9 @@ export class App {
     if (this.reviewing) {
       const label = this.reviewLabel(nav.ply);
       const move = g.moves[nav.ply - 1];
-      this.board.setAutoShapes(label && move ? [labelShape(move.to, label)] : []);
-    }
+      const play = this.labelFx.play(`${this.record?.id}:${nav.ply}`, performance.now());
+      this.board.setAutoShapes(label && move ? [labelShape(move.to, label, play)] : []);
+    } else this.labelFx.leave(performance.now());
     // In Review nothing is played in the game: a move of either side on the shown position opens a sideline with it.
     if (this.reviewing && !this.reviewing.analysing) {
       const dests = new LineTree(shown.fen, g.playerColor).dests;

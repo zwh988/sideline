@@ -476,5 +476,9 @@ Done the same day: drill runs vary, the line's name said at its end (Learn) and 
 - ✅ **8.4** Endgame screen: the topic list in Train, goal first, play out against Stockfish, coach words from engine numbers, learned + practice cards.
 - ⬜ **8.5** Rook endings (Lucena, Philidor, Lichess Practice's rook sections).
 
+## Review polish (Dec 10, the user's idea)
+- ✅ **R.1** Move label entrances on the board, scaled by label: Brilliant the biggest, then Blunder, Great, the small losses; once per review (STATE decision 74).
+- ⬜ **R.2** The coach reacts to Brilliant, Great and Blunder in Review, in character (Beans hops, Cheese barely moves, Jimmeny fires confetti, Kelpie comforts, Oscar scandalised, Mortimer's gold star). Waits for the user's art: maybe two new moods per coach ("celebrating", "aghast"); a first version could use the five portraits with motion.
+
 ## Phase 7: Higher levels
 - ⬜ 7.1 Levels 4–6 content and patterns, with input from stronger players.

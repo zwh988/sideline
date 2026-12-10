@@ -1706,6 +1706,107 @@ button.primary {
   from { transform: scale(0); }
 }
 
+/* Review: a label's entrance scales with it (labelfx.ts). Small losses wobble; Great rings once; Blunder slams in
+   with a flash and two shockwaves; Brilliant is the biggest: three rings, sparkles flying out, a spin. The big
+   ones wait a moment, so stepping through moves quickly shows nothing. */
+cg-container svg svg:has(.lab-fx) {
+  overflow: visible;
+}
+
+.lab-fx {
+  pointer-events: none;
+}
+
+.lab-fx .fx-flash,
+.lab-fx .fx-ring,
+.lab-fx [class^='fx-spark'] {
+  transform-box: view-box;
+  transform-origin: 50px 50px;
+  opacity: 0;
+}
+
+.mark-badge.badge-small {
+  animation: badge-pop 0.35s cubic-bezier(0.2, 1.6, 0.4, 1) both, badge-wobble 0.45s ease-in-out 0.3s;
+}
+
+@keyframes badge-wobble {
+  25% { transform: rotate(-14deg); }
+  75% { transform: rotate(10deg); }
+}
+
+.mark-badge.badge-great {
+  animation: badge-big-pop 0.55s cubic-bezier(0.2, 1.8, 0.4, 1) 0.12s both;
+}
+
+.fx-great .fx-flash { animation: fx-flash 0.6s ease-out 0.12s; --peak: 0.3; }
+.fx-great .fx-ring1 { animation: fx-ring 0.7s ease-out 0.12s; --to: 1.6; }
+
+@keyframes badge-big-pop {
+  0% { transform: scale(0); }
+  60% { transform: scale(1.5); }
+  100% { transform: scale(1); }
+}
+
+.mark-badge.badge-blunder {
+  animation: badge-slam 0.5s cubic-bezier(0.5, 0, 0.75, 0) 0.15s both, badge-shake 0.4s ease-in-out 0.62s;
+}
+
+.fx-blunder .fx-flash { animation: fx-flash 0.9s ease-out 0.5s; --peak: 0.55; }
+.fx-blunder .fx-ring1 { animation: fx-ring 0.8s ease-out 0.5s; --to: 2.2; }
+.fx-blunder .fx-ring2 { animation: fx-ring 0.9s ease-out 0.68s; --to: 2.8; }
+
+@keyframes badge-slam {
+  0% { transform: scale(3.2); opacity: 0; }
+  70% { transform: scale(0.85); opacity: 1; }
+  85% { transform: scale(1.12); }
+  100% { transform: scale(1); }
+}
+
+@keyframes badge-shake {
+  20% { transform: translateX(-6px) rotate(-6deg); }
+  40% { transform: translateX(6px) rotate(5deg); }
+  60% { transform: translateX(-4px) rotate(-3deg); }
+  80% { transform: translateX(3px); }
+}
+
+.mark-badge.badge-brilliant {
+  animation: badge-spin 0.9s cubic-bezier(0.2, 1.4, 0.4, 1) 0.15s both, badge-glow 1.2s ease-in-out 1s 2;
+}
+
+.fx-brilliant .fx-flash { animation: fx-flash 1.6s ease-out 0.15s; --peak: 0.5; }
+.fx-brilliant .fx-ring1 { animation: fx-ring 0.9s ease-out 0.4s; --to: 2.4; }
+.fx-brilliant .fx-ring2 { animation: fx-ring 1s ease-out 0.6s; --to: 3.2; }
+.fx-brilliant .fx-ring3 { animation: fx-ring 1.1s ease-out 0.8s; --to: 4; }
+.fx-brilliant .fx-spark { animation: fx-spark 1.1s cubic-bezier(0.1, 0.7, 0.3, 1) 0.45s; --far: -120px; }
+.fx-brilliant .fx-spark.fx-far { animation-delay: 0.6s; --far: -170px; }
+
+@keyframes badge-spin {
+  0% { transform: scale(0) rotate(-540deg); }
+  70% { transform: scale(1.7) rotate(15deg); }
+  100% { transform: scale(1) rotate(0); }
+}
+
+@keyframes badge-glow {
+  50% { transform: scale(1.18); filter: brightness(1.3); }
+}
+
+@keyframes fx-flash {
+  0% { opacity: 0; }
+  20% { opacity: var(--peak); }
+  100% { opacity: 0; }
+}
+
+@keyframes fx-ring {
+  0% { opacity: 0.95; transform: scale(0.4); }
+  100% { opacity: 0; transform: scale(var(--to)); }
+}
+
+@keyframes fx-spark {
+  0% { opacity: 1; transform: translateY(0) scale(0.4) rotate(0); }
+  60% { opacity: 1; }
+  100% { opacity: 0; transform: translateY(var(--far)) scale(1.3) rotate(180deg); }
+}
+
 /* While the coach's line plays, the board is tinted: it is not the game. */
 /* Off the game (the coach's ghost line, a sideline): the squares take the coach's accent, the pieces keep their
    colours, and the board's frame goes (the tint already says where we are). */
@@ -1740,7 +1841,11 @@ button.primary {
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .mark-ring, .mark-badge, .portrait.alert, .portrait.alert-big, .portrait.alert-good, .board-area.opportunity #board {
+  .lab-fx {
+    display: none;
+  }
+
+  .mark-ring, .mark-badge, .mark-badge[class*='badge-'], .portrait.alert, .portrait.alert-big, .portrait.alert-good, .board-area.opportunity #board {
     animation: none;
   }
 }
