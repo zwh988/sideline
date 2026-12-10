@@ -673,7 +673,11 @@ export class App {
             <button id="takeback" class="undo">↶ Take back</button>
             <button id="sideline-undo" class="sl-only" title="Remove the last move of this line" aria-label="Remove the last move of this line">Remove</button>
             <button id="sideline-arrows" class="sl-only" aria-pressed="false">Engine moves</button>
-            <button id="review-next" class="primary moment-next" hidden>Next moment <span id="review-count" class="count"></span> ›</button>
+            <div id="review-moments" class="moment-nav" role="group" aria-label="Moments" hidden>
+              <button id="review-prev" class="primary" aria-label="Previous moment">‹</button>
+              <button id="review-here" class="primary moment-here"><span id="review-here-label">Moment</span> <span id="review-count" class="count"></span></button>
+              <button id="review-next" class="primary" aria-label="Next moment">›</button>
+            </div>
           </div>
           <div id="viewbar" class="viewbar" hidden>
             <span id="viewtext"></span>
@@ -753,7 +757,7 @@ export class App {
         </aside>
       </main>`;
 
-    for (const id of ['board', 'promotion', 'bubble', 'bubble-box', 'mood', 'portrait', 'react-props', 'choices', 'status', 'moves', 'level', 'mode', 'color', 'takeback', 'hint', 'board-area', 'viewbar', 'viewtext', 'nav-start', 'nav-back', 'nav-forward', 'nav-live', 'back-to-game', 'cap-top', 'cap-bottom', 'board-note', 'ask', 'ask-menu', 'sideline', 'sideline-bar', 'chart', 'chart-wrap', 'sideline-arrows', 'sideline-undo', 'sideline-hint', 'focus-back', 'history', 'history-open', 'history-close', 'history-note', 'history-list', 'rail-play', 'rail-settings', 'newgame', 'ng-level', 'ng-mode', 'plain', 'sound', 'ng-color', 'ng-cancel', 'ng-start', 'settings-screen', 'settings-close', 'review-bar', 'review-text', 'review-strip', 'review-dots', 'review-timeline', 'review-next', 'review-play', 'review-head', 'review-count', 'import-open', 'data-note', 'sync-note', 'sync-off', 'sync-on', 'sync-token', 'sync-connect', 'sync-now', 'sync-disconnect', 'backup', 'restore', 'restore-file', 'rail-train', 'train-screen', 'train-close', 'train-list', 'puzzles-screen', 'puzzles-close', 'puzzles-note', 'puzzles-list', 'puzzle-bar', 'puzzle-text', 'puzzle-skip', 'puzzle-exit', 'openings-screen', 'openings-close', 'openings-note', 'openings-list', 'openings-title', 'lesson-bar', 'lesson-text', 'lesson-exit', 'endgames-screen', 'endgames-title', 'endgames-close', 'endgames-list', 'endgames-note', 'endgame-bar', 'endgame-text', 'endgame-next', 'endgame-restart', 'endgame-exit']) {
+    for (const id of ['board', 'promotion', 'bubble', 'bubble-box', 'mood', 'portrait', 'react-props', 'choices', 'status', 'moves', 'level', 'mode', 'color', 'takeback', 'hint', 'board-area', 'viewbar', 'viewtext', 'nav-start', 'nav-back', 'nav-forward', 'nav-live', 'back-to-game', 'cap-top', 'cap-bottom', 'board-note', 'ask', 'ask-menu', 'sideline', 'sideline-bar', 'chart', 'chart-wrap', 'sideline-arrows', 'sideline-undo', 'sideline-hint', 'focus-back', 'history', 'history-open', 'history-close', 'history-note', 'history-list', 'rail-play', 'rail-settings', 'newgame', 'ng-level', 'ng-mode', 'plain', 'sound', 'ng-color', 'ng-cancel', 'ng-start', 'settings-screen', 'settings-close', 'review-bar', 'review-text', 'review-strip', 'review-dots', 'review-timeline', 'review-next', 'review-prev', 'review-here', 'review-here-label', 'review-moments', 'review-play', 'review-head', 'review-count', 'import-open', 'data-note', 'sync-note', 'sync-off', 'sync-on', 'sync-token', 'sync-connect', 'sync-now', 'sync-disconnect', 'backup', 'restore', 'restore-file', 'rail-train', 'train-screen', 'train-close', 'train-list', 'puzzles-screen', 'puzzles-close', 'puzzles-note', 'puzzles-list', 'puzzle-bar', 'puzzle-text', 'puzzle-skip', 'puzzle-exit', 'openings-screen', 'openings-close', 'openings-note', 'openings-list', 'openings-title', 'lesson-bar', 'lesson-text', 'lesson-exit', 'endgames-screen', 'endgames-title', 'endgames-close', 'endgames-list', 'endgames-note', 'endgame-bar', 'endgame-text', 'endgame-next', 'endgame-restart', 'endgame-exit']) {
       this.el[id] = this.root.querySelector(`#${id}`)!;
     }
     const level = this.el.level as HTMLSelectElement;
@@ -880,6 +884,9 @@ export class App {
     });
     this.el['review-play'].addEventListener('click', () => void this.playFromReview());
     this.el['review-next'].addEventListener('click', () => this.gotoMoment((this.reviewing?.index ?? -1) + 1));
+    this.el['review-prev'].addEventListener('click', () => this.gotoMoment((this.reviewing?.index ?? 0) - 1));
+    // The middle shows where you are; tapped, the moment starts again from its question (or the first one).
+    this.el['review-here'].addEventListener('click', () => this.gotoMoment(Math.max(this.reviewing?.index ?? 0, 0)));
     this.el.backup.addEventListener('click', () => this.backup());
     this.el.restore.addEventListener('click', () => this.el['restore-file'].click());
     this.el['restore-file'].addEventListener('change', () => void this.restore());
@@ -2342,11 +2349,11 @@ export class App {
     const r = this.reviewing;
     const bar = this.el['review-bar'];
     bar.hidden = !r || !!this.sideline;
-    this.el['review-next'].hidden = !r || !!this.sideline;
+    this.el['review-moments'].hidden = !r || !!this.sideline;
     const box = this.el.choices;
     if (!r) return;
-    // The moment on the board, however the player got there (Next moment, a dot, or stepping with the arrows):
-    // stepping onto one makes it the current moment, so the count and Next moment follow.
+    // The moment on the board, however the player got there (the moment control, a dot, or stepping with the arrows):
+    // stepping onto one makes it the current moment, so the count and ‹ › follow.
     const found = r.moments.findIndex((x) => x.ply === this.nav.ply);
     if (found >= 0 && !this.asking()) r.index = found;
     const m = r.moments[r.index];
@@ -2357,9 +2364,14 @@ export class App {
     this.el['review-text'].textContent = busy
       ? `Looking at the game… move ${busy.done} of ${busy.total}`
       : reviewBarText(r.index, r.moments.length, revealed, m);
-    // The count lives on Next moment; the text line is for the analysis in progress, or a game with no moments.
+    // The count lives on the moment control; the text line is for the analysis in progress, or a game with no moments.
     this.el['review-head'].hidden = !busy && r.moments.length > 0;
-    this.el['review-count'].textContent = r.index >= 0 ? `${r.index + 1}/${r.moments.length}` : '';
+    const n = r.moments.length;
+    this.el['review-here-label'].textContent = r.index >= 0 ? 'Moment' : n === 1 ? 'Moment' : 'Moments';
+    this.el['review-count'].textContent = r.index >= 0 ? `${r.index + 1}/${n}` : `${n}`;
+    this.el['review-here'].setAttribute('aria-label', r.index >= 0 ? `Moment ${r.index + 1} of ${n}: start it again` : `Go to the first of ${n} moments`);
+    (this.el['review-here'] as HTMLButtonElement).disabled = !!busy || !n;
+    (this.el['review-prev'] as HTMLButtonElement).disabled = !!busy || r.index <= 0;
     this.renderDots(r, !!busy);
     (this.el['review-next'] as HTMLButtonElement).disabled = !!busy || r.index >= r.moments.length - 1;
     (this.el['review-play'] as HTMLButtonElement).disabled = new Chess(this.game.positionAt(this.nav.ply).fen).isGameOver();

@@ -133,10 +133,10 @@ export function reviewIntro(total: number, opponent: string | undefined, perform
   if (study) {
     const game = `Here is ${study.w} against ${study.b}, both sides looked at.${perf}`;
     if (!total) return `${game} I found no moments to look at. Step through the moves with the arrows, or try a sideline from any position.`;
-    return `${game} I found ${total} moment${total === 1 ? '' : 's'} worth a look. At each one, think about what you would play. Tap Next moment, or a dot on the line, to go through them.`;
+    return `${game} I found ${total} moment${total === 1 ? '' : 's'} worth a look. At each one, think about what you would play. Tap › by Moments, or a dot on the line, to go through them.`;
   }
   if (!total) return `Here is your game${vs}.${perf} I found no moments to look at. Step through the moves with the arrows, or try a sideline from any position.`;
-  return `Here is your game${vs}.${perf} I found ${total} moment${total === 1 ? '' : 's'} worth a look. Tap Next moment, or a dot on the line, to go through them.`;
+  return `Here is your game${vs}.${perf} I found ${total} moment${total === 1 ? '' : 's'} worth a look. Tap › by Moments, or a dot on the line, to go through them.`;
 }
 
 /** The headline labels in words, singular and plural, for the intro ("2 blunders", "1 brilliant move"). */

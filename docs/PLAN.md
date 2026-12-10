@@ -479,6 +479,7 @@ Done the same day: drill runs vary, the line's name said at its end (Learn) and 
 ## Review polish (Dec 10, the user's idea)
 - ✅ **R.1** Move label entrances on the board, scaled by label: Brilliant the biggest, then Blunder, Great, the small losses; once per review (STATE decision 74).
 - ✅ **R.2** The coach reacts to the player's Brilliant, Great and Blunder in Review, in character, with the five portraits plus motion and drawn props (STATE decision 75).
+- ✅ **R.4** Previous moment: Next moment becomes ‹ Moment 1/3 › (STATE decision 76).
 - ⬜ **R.3** New art from the user: "celebrating" and "aghast" portraits per coach (12 pictures, same size and framing as the others); then point `reactions.ts` at them and preload them.
 
 ## Phase 7: Higher levels

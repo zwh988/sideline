@@ -38,7 +38,7 @@ describe('review helpers', () => {
   });
 
   it('introduces the game: the opponent, how each side played, the number of moments', () => {
-    expect(reviewIntro(1, 'rival')).toBe('Here is your game against rival. I found 1 moment worth a look. Tap Next moment, or a dot on the line, to go through them.');
+    expect(reviewIntro(1, 'rival')).toBe('Here is your game against rival. I found 1 moment worth a look. Tap › by Moments, or a dot on the line, to go through them.');
     expect(reviewIntro(0, undefined)).toContain('no moments');
     expect(reviewIntro(2, 'rival', 'You: 84% accuracy, 2 blunders.')).toContain('against rival. You: 84% accuracy, 2 blunders. I found 2 moments');
     expect(reviewIntro(2, 'rival')).not.toContain('swung');

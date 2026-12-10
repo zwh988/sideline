@@ -1750,16 +1750,65 @@ button.primary {
   display: none;
 }
 
-.nav .moment-next .count {
+/* Review's moments: ‹ previous, the current one (tap: again from its question), › next, joined as one control. */
+.nav .moment-nav {
+  flex: 2.4;
+  display: flex;
+  gap: 2px;
+  min-width: 0;
+}
+
+.nav .moment-nav[hidden] {
+  display: none;
+}
+
+.nav .moment-nav button {
+  flex: 0 0 auto;
+  min-width: 40px;
+  padding-inline: 0;
+  border-radius: 0;
+}
+
+.nav .moment-nav button:first-child {
+  border-radius: var(--r-md) 0 0 var(--r-md);
+}
+
+.nav .moment-nav button:last-child {
+  border-radius: 0 var(--r-md) var(--r-md) 0;
+}
+
+.nav .moment-nav .moment-here {
+  flex: 1 1 auto;
+  min-width: 0;
+  padding-inline: 6px;
+  font-size: var(--fs-sm);
+  white-space: nowrap;
+}
+
+.nav .moment-here .count {
   font-weight: 400;
   opacity: 0.8;
   font-variant-numeric: tabular-nums;
 }
 
-.nav .moment-next {
-  flex: 2.4;
-  font-size: var(--fs-sm);
-  white-space: nowrap;
+/* Phones: the stepper and the moments share one row, so the moments get more of it and slimmer arrows. */
+@media (max-width: 760px) {
+  .nav .moment-nav {
+    flex: 3.6;
+  }
+
+  .nav .moment-nav button {
+    min-width: 30px;
+  }
+
+  .nav .moment-nav .moment-here {
+    padding-inline: 2px;
+  }
+
+  .nav:has(> .moment-nav:not([hidden])) > button {
+    min-width: 0;
+    padding-inline: 0;
+  }
 }
 
 /* The board and its promotion picker: the picker covers the board only */
@@ -2705,10 +2754,9 @@ cg-container svg svg:has(.lab-fx) {
     padding-inline: 0;
   }
 
-  .nav > .moment-next {
+  .nav > .moment-nav {
     order: -1;
     flex: 1 0 100%;
-    padding-inline: 8px;
   }
 
   #takeback,
