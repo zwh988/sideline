@@ -935,7 +935,7 @@ export class App {
     this.el['back-to-game'].addEventListener('click', () => this.navigate(() => this.nav.goLive()));
     this.el.moves.addEventListener('click', (e) => {
       const cell = (e.target as HTMLElement).closest<HTMLElement>('[data-ply]');
-      if (cell) this.navigate(() => this.nav.goTo(Number(cell.dataset.ply)));
+      if (cell) this.pickPly(Number(cell.dataset.ply));
     });
     document.addEventListener('keydown', (e) => this.onKey(e));
 
@@ -1223,7 +1223,7 @@ export class App {
     if (this.reviewing) {
       const label = this.reviewLabel(nav.ply);
       const move = g.moves[nav.ply - 1];
-      const play = this.labelFx.play(`${this.record?.id}:${nav.ply}`, performance.now());
+      const play = this.labelFx.play(this.fxKey(nav.ply), performance.now());
       this.board.setAutoShapes(label && move ? [labelShape(move.to, label, play)] : []);
       // The coach reacts to the player's own big moves (every move of a studied game), on arrival only.
       if (this.labelFx.arrived) {
@@ -2308,7 +2308,18 @@ export class App {
     for (const e of this.log.at(m.ply)) {
       if (e.remark.cue && e.remark.phrase === undefined) e.remark.phrase = this.voice.next(this.boardCoach?.coach.id ?? '', e.remark.cue, { plain: this.settings.plain }) ?? '';
     }
-    this.navigate(() => this.nav.goTo(m.ply));
+    this.pickPly(m.ply);
+  }
+
+  /** Goes to a move picked on purpose: in Review its label's entrance and the coach's reaction play again
+   *  (stepping with the arrows plays them once per review). */
+  private pickPly(ply: number): void {
+    if (this.reviewing) this.labelFx.replay(this.fxKey(ply));
+    this.navigate(() => this.nav.goTo(ply));
+  }
+
+  private fxKey(ply: number): string {
+    return `${this.record?.id}:${ply}`;
   }
 
   /**
@@ -2398,7 +2409,7 @@ export class App {
       if (this.sideline) return;
       const box = strip.getBoundingClientRect();
       const ply = Math.round(((e.clientX - box.left) / box.width) * (curve.length - 1));
-      this.navigate(() => this.nav.goTo(Math.max(0, Math.min(curve.length - 1, ply))));
+      this.pickPly(Math.max(0, Math.min(curve.length - 1, ply)));
     };
   }
 

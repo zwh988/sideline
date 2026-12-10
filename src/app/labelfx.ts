@@ -67,6 +67,12 @@ export class FxOnce {
     return !this.seen.has(key);
   }
 
+  /** A move picked on purpose (tapped in the list, a moment, the graph): its entrance plays again. */
+  replay(key: string): void {
+    this.seen.delete(key);
+    if (this.cur?.key === key) this.cur = undefined;
+  }
+
   /** The shown move goes away (another move, or Review closes). */
   leave(now: number): void {
     if (this.cur && now - this.cur.at >= SEEN_MS) this.seen.add(this.cur.key);

@@ -40,4 +40,13 @@ describe('FxOnce', () => {
     fx.leave(SEEN_MS);
     expect(fx.play('g:5', SEEN_MS + 10)).toBe(false);
   });
+
+  it('plays a seen label again when its move is picked on purpose', () => {
+    const fx = new FxOnce();
+    fx.play('g:5', 0);
+    fx.play('g:6', SEEN_MS + 1);
+    fx.replay('g:5');
+    expect(fx.play('g:5', SEEN_MS + 2)).toBe(true);
+    expect(fx.arrived).toBe(true);
+  });
 });
