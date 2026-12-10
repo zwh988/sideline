@@ -482,6 +482,8 @@ export class App {
     /** The whole-game analysis is running (it starts when a game without one is opened). */
     analysing?: { done: number; total: number };
     abort?: AbortController;
+    /** The moment whose question was last asked: one reached another way offers "Try it first". */
+    asked?: number;
   };
   /** A puzzle session (task 3.2): the board holds a puzzle; the game in progress waits in storage. */
   private puzzling?: PuzzleSession;
@@ -2287,7 +2289,7 @@ export class App {
       b.setAttribute('aria-label', `Moment ${i + 1} of ${r.moments.length}: ${kindLabel(m)}, ${label}`);
       b.title = `${label} · ${kindLabel(m)}`;
       if (i === r.index) b.setAttribute('aria-current', 'true');
-      b.addEventListener('click', () => this.gotoMoment(i));
+      b.addEventListener('click', () => this.gotoMoment(i, false)); // a dot means "show me that move"
       parts.push(stem, point, b);
     });
     // Badges last, so a stem never covers one.
@@ -2295,12 +2297,14 @@ export class App {
   }
 
   /** Goes to a moment: the position before the move, with the question. */
-  private gotoMoment(index: number): void {
+  /** Goes to a moment. The walk (‹ Moment ›) asks first; a dot shows the move, with "Try it first" to go back. */
+  private gotoMoment(index: number, ask = true): void {
     const r = this.reviewing;
     if (!r || this.sideline || !r.moments.length) return;
     r.index = Math.min(Math.max(index, 0), r.moments.length - 1);
     const m = r.moments[r.index];
-    if (!askFirst(m)) return this.revealMoment(); // already found: no question, the coach says so
+    if (!ask || !askFirst(m)) return this.revealMoment(); // already found: no question, the coach says so
+    r.asked = r.index;
     r.say = { ply: m.ply - 1, text: reviewPrompt(this.record!, m), offerAnswer: true };
     this.navigate(() => this.nav.goTo(m.ply - 1));
   }
@@ -2356,6 +2360,9 @@ export class App {
     // stepping onto one makes it the current moment, so the count and ‹ › follow.
     const found = r.moments.findIndex((x) => x.ply === this.nav.ply);
     if (found >= 0 && !this.asking()) r.index = found;
+    // Off the asked moment (its question and its move), it counts as not asked any more.
+    const asked = r.asked !== undefined ? r.moments[r.asked] : undefined;
+    if (asked && this.nav.ply !== asked.ply && this.nav.ply !== asked.ply - 1) r.asked = undefined;
     const m = r.moments[r.index];
     const here = m?.ply === this.nav.ply ? m : undefined;
     // Words said at another move (the intro, a question left behind) don't hide this move's buttons.
@@ -2386,11 +2393,14 @@ export class App {
       };
     } else if (revealed && here && !this.sideline) {
       // The drill: after the answer, open the line in a sideline, or try the position yourself.
-      box.innerHTML = `${here.line?.length || here.answer?.length ? '<button data-choice="line" class="primary">Show line</button>' : ''}<button data-choice="try">Try it yourself</button>`;
+      // Reached without its question (a dot, the graph, the move list): the question is one tap away.
+      const tryFirst = askFirst(here) && r.asked !== r.index;
+      box.innerHTML = `${tryFirst ? '<button data-choice="first">Try it first</button>' : ''}${here.line?.length || here.answer?.length ? '<button data-choice="line" class="primary">Show line</button>' : ''}<button data-choice="try">Try it yourself</button>`;
       box.hidden = false;
       box.onclick = (e) => {
         const choice = (e.target as HTMLElement).closest('button')?.dataset.choice;
-        if (choice === 'line') void this.showMomentLine(here);
+        if (choice === 'first') this.gotoMoment(r.index);
+        else if (choice === 'line') void this.showMomentLine(here);
         else if (choice === 'try') void this.openSideline(here.fen, 'Try your idea from here. Tap Engine moves if you want to see what the engine would play. Nothing here changes your game.', here.ply - 1, [], true);
       };
     } else if (!this.sideline) {
