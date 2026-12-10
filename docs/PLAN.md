@@ -481,6 +481,8 @@ Done the same day: drill runs vary, the line's name said at its end (Learn) and 
 - ✅ **R.2** The coach reacts to the player's Brilliant, Great and Blunder in Review, in character, with the five portraits plus motion and drawn props (STATE decision 75).
 - ✅ **R.4** Previous moment: Next moment becomes ‹ Moment 1/3 › (STATE decision 76).
 - ✅ **R.5** A dot, the graph or the move list shows the move; Try it first asks the question; ‹ Moment › still asks first (STATE decision 77).
+- ✅ **R.6** Review flow rebuilt: browsing always shows the move with one line button; the quiz is its own mode (Quiz me first, Practise them), play the move, engine-checked (STATE decision 78; replaces R.5's Try it first).
+- ⬜ **R.7** Maybe: quiz moments you miss become Train practice cards (1, 3, 7 days). Discuss first.
 - ⬜ **R.3** New art from the user: "celebrating" and "aghast" portraits per coach (12 pictures, same size and framing as the others); then point `reactions.ts` at them and preload them.
 
 ## Phase 7: Higher levels

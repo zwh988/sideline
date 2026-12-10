@@ -1762,6 +1762,12 @@ button.primary {
   display: none;
 }
 
+/* The quiz moves the board itself: the stepper waits. */
+.quizzing .nav > button {
+  opacity: 0.4;
+  pointer-events: none;
+}
+
 .nav .moment-nav button {
   flex: 0 0 auto;
   min-width: 40px;
@@ -1781,7 +1787,14 @@ button.primary {
   flex: 1 1 auto;
   min-width: 0;
   padding-inline: 6px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.3em;
+  background: color-mix(in srgb, var(--coach-accent) 82%, #000);
+  color: var(--on-accent);
   font-size: var(--fs-sm);
+  font-weight: 600;
   white-space: nowrap;
 }
 

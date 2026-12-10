@@ -10,7 +10,7 @@ import type { Key } from '@lichess-org/chessground/types';
 import { Chess, type Square } from 'chess.js';
 import { Analyst } from '../coach/analyst';
 import { loadOpeningBook, openingBookIfLoaded, type OpeningBook } from '../coach/openings';
-import type { LineMove as LineMoveLike } from '../coach/linecheck';
+import { moveLoss, type LineMove as LineMoveLike } from '../coach/linecheck';
 import { Coach, joinRemarks, type Mark, type Mood, type Remark, type Shape } from '../coach/coach';
 import { HEADLINE, LABEL_INFO, type MoveLabel } from '../coach/movelabels';
 import { FxOnce, fxSvg, fxTier, type FxTier } from './labelfx';
@@ -24,7 +24,7 @@ import { gameToPgn } from './pgn';
 import { ImportDialog } from './import-dialog';
 import { GistSync, TOKEN_URL } from './sync';
 import { GameStore, newGameId, type SavedGame, type SavedMoment } from './store';
-import { studyNames, gameStats, kindLabel, momentDot, momentUniverses, needsAnalysis, reviewableGames, type SideStats, type Universe, askFirst, reviewBarText, reviewIntro, reviewPrompt, sortedMoments, mergeAnalysis, moveLabels, performanceLine, pinRows } from './review';
+import { studyNames, gameStats, kindLabel, momentDot, momentUniverses, needsAnalysis, reviewableGames, type SideStats, type Universe, reviewBarText, reviewIntro, sortedMoments, quizMoments, quizPrompt, quizTarget, quizVerdict, quizWords, quizHint, quizAnswerWords, quizEndWords, sanOf as reviewSan, mergeAnalysis, moveLabels, performanceLine, pinRows } from './review';
 import { REVIEW_VERSION, reviewCoachLevel, reviewGame } from '../coach/review';
 import { Game, resultOf, type Color } from './game';
 import { LEVELS, levelInfo, levelLabel, type Level } from './levels';
@@ -482,8 +482,22 @@ export class App {
     /** The whole-game analysis is running (it starts when a game without one is opened). */
     analysing?: { done: number; total: number };
     abort?: AbortController;
-    /** The moment whose question was last asked: one reached another way offers "Try it first". */
-    asked?: number;
+  };
+  /**
+   * Review's quiz (decision 78): a mode of its own over the review. Each item is a moment's position before the
+   * move; the player plays a move, the engine checks it; a wrong try gets a hint, a second the answer.
+   */
+  private quiz?: {
+    items: SavedMoment[];
+    i: number;
+    tries: number;
+    found: number;
+    /** What the coach says now, and the board's marks. */
+    text: string;
+    shapes: DrawShape[];
+    state: 'ask' | 'checking' | 'solved' | 'shown' | 'end';
+    /** The move the review showed before the quiz, to come back to. */
+    from: number;
   };
   /** A puzzle session (task 3.2): the board holds a puzzle; the game in progress waits in storage. */
   private puzzling?: PuzzleSession;
@@ -677,7 +691,7 @@ export class App {
             <button id="sideline-arrows" class="sl-only" aria-pressed="false">Engine moves</button>
             <div id="review-moments" class="moment-nav" role="group" aria-label="Moments" hidden>
               <button id="review-prev" class="primary" aria-label="Previous moment">‹</button>
-              <button id="review-here" class="primary moment-here"><span id="review-here-label">Moment</span> <span id="review-count" class="count"></span></button>
+              <span id="review-here" class="moment-here"><span id="review-here-label">Moment</span> <span id="review-count" class="count"></span></span>
               <button id="review-next" class="primary" aria-label="Next moment">›</button>
             </div>
           </div>
@@ -887,8 +901,6 @@ export class App {
     this.el['review-play'].addEventListener('click', () => void this.playFromReview());
     this.el['review-next'].addEventListener('click', () => this.gotoMoment((this.reviewing?.index ?? -1) + 1));
     this.el['review-prev'].addEventListener('click', () => this.gotoMoment((this.reviewing?.index ?? 0) - 1));
-    // The middle shows where you are; tapped, the moment starts again from its question (or the first one).
-    this.el['review-here'].addEventListener('click', () => this.gotoMoment(Math.max(this.reviewing?.index ?? 0, 0)));
     this.el.backup.addEventListener('click', () => this.backup());
     this.el.restore.addEventListener('click', () => this.el['restore-file'].click());
     this.el['restore-file'].addEventListener('change', () => void this.restore());
@@ -1229,7 +1241,9 @@ export class App {
       this.viewShapes = false;
     }
     // In Review the move just played wears its label on the board.
-    if (this.reviewing) {
+    if (this.reviewing && this.quiz) {
+      this.board.setAutoShapes(this.quiz.shapes);
+    } else if (this.reviewing) {
       const label = this.reviewLabel(nav.ply);
       const move = g.moves[nav.ply - 1];
       const play = this.labelFx.play(this.fxKey(nav.ply), performance.now());
@@ -1433,6 +1447,7 @@ export class App {
 
   /** Runs a navigation change, then redraws. */
   private navigate(change: () => void): void {
+    if (this.quiz) return; // the quiz moves the board itself (`quizGo`)
     change();
     this.sync();
   }
@@ -1540,6 +1555,16 @@ export class App {
       this.el.mood.textContent = '';
       this.setMood(node.course?.wrong || node.course?.missed ? 'concerned' : node.course?.end ? 'pleased' : 'neutral');
       bubble.scrollTop = 0;
+      return;
+    }
+    if (this.reviewing && this.quiz) {
+      const p = document.createElement('p');
+      p.className = 'entry';
+      setRich(p, this.quiz.text);
+      bubble.replaceChildren(p);
+      this.el.mood.textContent = '';
+      const st = this.quiz.state;
+      this.setMood(st === 'solved' ? 'pleased' : st === 'shown' ? 'concerned' : 'thinking');
       return;
     }
     const say = this.reviewing?.say;
@@ -1835,6 +1860,7 @@ export class App {
 
   private async onPlayerMove(from: Square, to: Square): Promise<void> {
     if (this.sideline) return this.onSidelineMove(from, to);
+    if (this.quiz) return this.onQuizMove(from, to);
     if (this.reviewing) return this.sidelineFromReview(from, to);
     if (this.puzzling) return this.onPuzzleMove(from, to);
     if (this.lesson) return this.onLessonMove(from, to);
@@ -2085,9 +2111,8 @@ export class App {
   // --- Review: a saved game, moment by moment -------------------------------
   // The saved game is laid out on the same board with the same move list,
   // navigation and "Try a sideline" as a live game, but nothing can be played
-  // in it. At each moment the coach shows the position before the player's move
-  // and asks what they were thinking; "What happened?" shows the position after
-  // and what was saved then (the coach's words and arrows). Sidelines tried here
+  // in it. Each moment shows the move and what was saved then (the coach's words
+  // and arrows); the quiz (decision 78) asks for the better move. Sidelines tried here
   // are kept with the game (PGN variations at that move).
 
   private async openReview(saved: SavedGame): Promise<void> {
@@ -2289,31 +2314,22 @@ export class App {
       b.setAttribute('aria-label', `Moment ${i + 1} of ${r.moments.length}: ${kindLabel(m)}, ${label}`);
       b.title = `${label} · ${kindLabel(m)}`;
       if (i === r.index) b.setAttribute('aria-current', 'true');
-      b.addEventListener('click', () => this.gotoMoment(i, false)); // a dot means "show me that move"
+      b.addEventListener('click', () => this.gotoMoment(i));
       parts.push(stem, point, b);
     });
     // Badges last, so a stem never covers one.
     box.replaceChildren(...parts.filter((p) => p.tagName !== 'BUTTON'), ...parts.filter((p) => p.tagName === 'BUTTON'));
   }
 
-  /** Goes to a moment: the position before the move, with the question. */
-  /** Goes to a moment. The walk (‹ Moment ›) asks first; a dot shows the move, with "Try it first" to go back. */
-  private gotoMoment(index: number, ask = true): void {
+  /**
+   * Goes to a moment: always the move itself, with what the coach says about it (decision 78: browsing never
+   * quizzes; the quiz is its own mode).
+   */
+  private gotoMoment(index: number): void {
     const r = this.reviewing;
-    if (!r || this.sideline || !r.moments.length) return;
+    if (!r || this.sideline || this.quiz || !r.moments.length) return;
     r.index = Math.min(Math.max(index, 0), r.moments.length - 1);
-    const m = r.moments[r.index];
-    if (!ask || !askFirst(m)) return this.revealMoment(); // already found: no question, the coach says so
-    r.asked = r.index;
-    r.say = { ply: m.ply - 1, text: reviewPrompt(this.record!, m), offerAnswer: true };
-    this.navigate(() => this.nav.goTo(m.ply - 1));
-  }
-
-  /** "What happened?": the position after the move, with what the coach said then. */
-  private revealMoment(): void {
-    const r = this.reviewing;
-    if (!r) return;
-    r.say = undefined;
+    r.say = r.say?.ply === 0 ? r.say : undefined; // the intro stays at the start
     const m = r.moments[r.index];
     // The coach's phrase for the moment, picked once when it is first shown (kept with the remark, not its text).
     for (const e of this.log.at(m.ply)) {
@@ -2325,6 +2341,7 @@ export class App {
   /** Goes to a move picked on purpose: in Review its label's entrance and the coach's reaction play again
    *  (stepping with the arrows plays them once per review). */
   private pickPly(ply: number): void {
+    if (this.quiz) return;
     if (this.reviewing) this.labelFx.replay(this.fxKey(ply));
     this.navigate(() => this.nav.goTo(ply));
   }
@@ -2353,16 +2370,17 @@ export class App {
     const r = this.reviewing;
     const bar = this.el['review-bar'];
     bar.hidden = !r || !!this.sideline;
-    this.el['review-moments'].hidden = !r || !!this.sideline;
+    if (!r) this.quiz = undefined;
+    const q = this.quiz;
+    this.el['review-moments'].hidden = !r || !!this.sideline || !!q;
+    document.documentElement.classList.toggle('quizzing', !!q);
     const box = this.el.choices;
     if (!r) return;
+    if (q) return this.renderQuizBar(q);
     // The moment on the board, however the player got there (the moment control, a dot, or stepping with the arrows):
     // stepping onto one makes it the current moment, so the count and ‹ › follow.
     const found = r.moments.findIndex((x) => x.ply === this.nav.ply);
-    if (found >= 0 && !this.asking()) r.index = found;
-    // Off the asked moment (its question and its move), it counts as not asked any more.
-    const asked = r.asked !== undefined ? r.moments[r.asked] : undefined;
-    if (asked && this.nav.ply !== asked.ply && this.nav.ply !== asked.ply - 1) r.asked = undefined;
+    if (found >= 0) r.index = found;
     const m = r.moments[r.index];
     const here = m?.ply === this.nav.ply ? m : undefined;
     // Words said at another move (the intro, a question left behind) don't hide this move's buttons.
@@ -2376,8 +2394,6 @@ export class App {
     const n = r.moments.length;
     this.el['review-here-label'].textContent = r.index >= 0 ? 'Moment' : n === 1 ? 'Moment' : 'Moments';
     this.el['review-count'].textContent = r.index >= 0 ? `${r.index + 1}/${n}` : `${n}`;
-    this.el['review-here'].setAttribute('aria-label', r.index >= 0 ? `Moment ${r.index + 1} of ${n}: start it again` : `Go to the first of ${n} moments`);
-    (this.el['review-here'] as HTMLButtonElement).disabled = !!busy || !n;
     (this.el['review-prev'] as HTMLButtonElement).disabled = !!busy || r.index <= 0;
     this.renderDots(r, !!busy);
     (this.el['review-next'] as HTMLButtonElement).disabled = !!busy || r.index >= r.moments.length - 1;
@@ -2385,27 +2401,159 @@ export class App {
     this.renderStrip();
     if (busy) {
       box.hidden = true;
-    } else if (this.asking() && !this.sideline) {
-      box.innerHTML = '<button data-choice="answer" class="primary">What happened?</button>';
-      box.hidden = false;
-      box.onclick = (e) => {
-        if ((e.target as HTMLElement).closest('button')) this.revealMoment();
-      };
-    } else if (revealed && here && !this.sideline) {
-      // The drill: after the answer, open the line in a sideline, or try the position yourself.
-      // Reached without its question (a dot, the graph, the move list): the question is one tap away.
-      const tryFirst = askFirst(here) && r.asked !== r.index;
-      box.innerHTML = `${tryFirst ? '<button data-choice="first">Try it first</button>' : ''}${here.line?.length || here.answer?.length ? '<button data-choice="line" class="primary">Show line</button>' : ''}<button data-choice="try">Try it yourself</button>`;
+    } else if (this.sideline) {
+      // the sideline's own controls
+    } else if (this.nav.ply === 0 && n) {
+      // The start: walk through the moments, or be quizzed on them before seeing any answers.
+      const quizN = quizMoments(r.moments).length;
+      box.innerHTML = `<button data-choice="walk" class="primary">Go through them</button>${quizN ? `<button data-choice="quiz">Quiz me first (${quizN})</button>` : ''}`;
       box.hidden = false;
       box.onclick = (e) => {
         const choice = (e.target as HTMLElement).closest('button')?.dataset.choice;
-        if (choice === 'first') this.gotoMoment(r.index);
-        else if (choice === 'line') void this.showMomentLine(here);
-        else if (choice === 'try') void this.openSideline(here.fen, 'Try your idea from here. Tap Engine moves if you want to see what the engine would play. Nothing here changes your game.', here.ply - 1, [], true);
+        if (choice === 'walk') this.gotoMoment(0);
+        else if (choice === 'quiz') this.startQuiz();
       };
-    } else if (!this.sideline) {
+    } else if (revealed && here) {
+      // One button for the moment: the line. Your own idea is a move on the board (it opens a sideline).
+      const good = here.kind === 'found-tactic' || here.kind === 'their-tactic' || !!here.label;
+      const line = here.line?.length || here.answer?.length ? `<button data-choice="line" class="primary">${good ? 'Show the line' : 'Show the better line'}</button>` : '';
+      // The last moment: the walk is done; the quiz on the ones that went wrong is offered.
+      const quizN = r.index === n - 1 ? quizMoments(r.moments).length : 0;
+      const quiz = quizN ? `<button data-choice="quiz">Practise ${quizN === 1 ? 'it' : `them (${quizN})`}</button>` : '';
+      const end = r.index === n - 1 ? `That's all ${n === 1 ? 'of it' : n}.${quizN ? ` Want to practise the ${quizN === 1 ? 'one' : quizN} that went wrong?` : ''} ` : '';
+      box.innerHTML = `${line}${quiz}<p class="choices-hint">${end}Move any piece to try your own idea.</p>`;
+      box.hidden = false;
+      box.onclick = (e) => {
+        const choice = (e.target as HTMLElement).closest('button')?.dataset.choice;
+        if (choice === 'line') void this.showMomentLine(here);
+        else if (choice === 'quiz') this.startQuiz();
+      };
+    } else {
       box.hidden = true;
     }
+  }
+
+  // --- Review's quiz (decision 78) ----------------------------------------------------------------------------
+
+  private startQuiz(): void {
+    const r = this.reviewing;
+    if (!r || this.sideline) return;
+    const items = quizMoments(r.moments);
+    if (!items.length) return;
+    this.quiz = { items, i: 0, tries: 0, found: 0, text: '', shapes: [], state: 'ask', from: this.nav.ply };
+    this.showQuizItem();
+  }
+
+  private showQuizItem(): void {
+    const q = this.quiz;
+    if (!q) return;
+    const m = q.items[q.i];
+    q.tries = 0;
+    q.state = 'ask';
+    q.text = quizPrompt(this.record!, m);
+    q.shapes = [];
+    this.quizGo(m.ply - 1);
+  }
+
+  private quizGo(ply: number): void {
+    this.nav.goTo(ply);
+    this.sync();
+  }
+
+  private stopQuiz(): void {
+    const q = this.quiz;
+    if (!q) return;
+    this.quiz = undefined;
+    this.quizGo(q.from);
+  }
+
+  /** The player's move in the quiz: checked against the moment's move, then by the engine. */
+  private async onQuizMove(from: Square, to: Square): Promise<void> {
+    const q = this.quiz;
+    if (!q || q.state !== 'ask') return this.sync();
+    const m = q.items[q.i];
+    const color = m.fen.split(' ')[1] === 'w' ? 'white' : 'black';
+    const promotion = new Chess(m.fen).moves({ verbose: true }).some((x) => x.from === from && x.to === to && x.promotion) ? await this.askPromotion(color) : '';
+    if (this.quiz !== q) return;
+    const uci = from + to + promotion;
+    if (!reviewSan(m.fen, uci)) return this.sync();
+    let verdict = quizVerdict(m, uci);
+    let lossCp: number | undefined;
+    if (verdict === 'wrong') {
+      q.state = 'checking';
+      q.text = 'Checking that move…';
+      this.sync();
+      try {
+        const analyst = await this.analyst;
+        const best = await analyst.evaluate(m.fen, 1);
+        const chess = new Chess(m.fen);
+        chess.move({ from, to, promotion: promotion || undefined });
+        const after = chess.isGameOver() ? { fen: chess.fen(), bestCp: chess.isCheckmate() ? -100000 : 0, lines: [] } : await analyst.evaluate(chess.fen(), 1);
+        lossCp = moveLoss(best, uci, after).lossCp;
+        verdict = quizVerdict(m, uci, lossCp);
+      } catch {
+        // no engine: only the moment's own move counts
+      }
+      if (this.quiz !== q) return;
+    }
+    const arrow = (u: string, brush: string): DrawShape => ({ orig: u.slice(0, 2) as Key, dest: u.slice(2, 4) as Key, brush });
+    const lastTry = verdict !== 'right' && verdict !== 'also' && q.tries + 1 >= 2;
+    const words = quizWords(m, uci, verdict, lossCp, lastTry);
+    if (verdict === 'right' || verdict === 'also') {
+      q.found++;
+      q.state = 'solved';
+      q.text = words;
+      q.shapes = [arrow(uci, 'green')];
+    } else if (++q.tries < 2) {
+      q.state = 'ask';
+      q.text = `${words} ${quizHint(m) ?? 'Try again.'}`;
+      const target = quizTarget(m)!;
+      q.shapes = [arrow(uci, 'red'), { orig: target.slice(0, 2) as Key, brush: 'yellow' }];
+    } else {
+      q.state = 'shown';
+      q.text = `${words} ${quizAnswerWords(m)}`;
+      q.shapes = [arrow(quizTarget(m)!, 'green')];
+    }
+    this.sync();
+  }
+
+  private renderQuizBar(q: NonNullable<typeof this.quiz>): void {
+    const box = this.el.choices;
+    const last = q.i >= q.items.length - 1;
+    this.el['review-head'].hidden = false;
+    this.el['review-text'].textContent = q.state === 'end' ? 'Quiz done' : `Quiz · ${q.i + 1} of ${q.items.length}`;
+    this.el['review-timeline'].hidden = true;
+    const buttons =
+      q.state === 'end'
+        ? '<button data-choice="back" class="primary">Back to review</button>'
+        : q.state === 'solved' || q.state === 'shown'
+          ? `<button data-choice="next" class="primary">${last ? 'Finish' : 'Next'}</button><button data-choice="stop">Stop quiz</button>`
+          : q.state === 'checking'
+            ? ''
+            : '<button data-choice="answer">Show the answer</button><button data-choice="stop">Stop quiz</button>';
+    box.innerHTML = buttons;
+    box.hidden = !buttons;
+    box.onclick = (e) => {
+      const choice = (e.target as HTMLElement).closest('button')?.dataset.choice;
+      if (choice === 'stop' || choice === 'back') this.stopQuiz();
+      else if (choice === 'answer') {
+        const m = q.items[q.i];
+        q.state = 'shown';
+        q.text = quizAnswerWords(m);
+        q.shapes = [{ orig: quizTarget(m)!.slice(0, 2) as Key, dest: quizTarget(m)!.slice(2, 4) as Key, brush: 'green' }];
+        this.sync();
+      } else if (choice === 'next') {
+        if (last) {
+          q.state = 'end';
+          q.text = quizEndWords(q.found, q.items.length);
+          q.shapes = [];
+          this.sync();
+        } else {
+          q.i++;
+          this.showQuizItem();
+        }
+      }
+    };
   }
 
   /**

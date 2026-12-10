@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { BAD_MOVE_PGN } from './import-fixtures';
 import { parseGame, toSavedGame } from './pgnimport';
-import { pinRows, gameStats, momentDot, momentUniverses, mergeAnalysis, moveLabels, needsAnalysis, playedSan, reviewableGames, reviewBarText, reviewIntro, reviewPrompt, sortedMoments, performanceLine } from './review';
+import { pinRows, gameStats, momentDot, momentUniverses, mergeAnalysis, moveLabels, needsAnalysis, playedSan, reviewableGames, reviewBarText, reviewIntro, sortedMoments, quizMoments, quizTarget, quizVerdict, quizPrompt, quizWords, quizHint, quizAnswerWords, quizEndWords, performanceLine } from './review';
 import { REVIEW_VERSION } from '../coach/review';
 import { SCOTCH_FEN } from './import-fixtures';
 import type { SavedGame, SavedMoment } from './store';
@@ -20,12 +20,38 @@ describe('review helpers', () => {
     expect(playedSan({ ...mistake, played: 'a1a8' })).toBeUndefined();
   });
 
-  it('names the move with its number, gives no verdict and does not ask what the player was thinking', () => {
-    const text = reviewPrompt(game, mistake);
-    expect(text).toContain('Here you played 5.Bc4. Look at the position first');
-    expect(text).not.toMatch(/mistake|careful|queen|better|thinking/i);
-    expect(reviewPrompt(game, { ...mistake, played: 'a1a8' })).toBe('Look at this position. Try a move in a sideline, or tap What happened?');
-    expect(reviewPrompt(game, { ...mistake, kind: 'their-tactic' })).toContain('Here rival played 5.Bc4.');
+  it('quizzes mistakes and missed chances with a legal better move, never the punishing reply', () => {
+    // SCOTCH_FEN, White to move: 5.Bc4 was the mistake; c6d4 is Black's reply (the coach's answer), not a quiz move.
+    expect(quizTarget(mistake)).toBeUndefined();
+    const withLine = { ...mistake, line: ['d4d1'] };
+    expect(quizTarget(withLine)).toBe('d4d1');
+    expect(quizTarget({ ...mistake, line: ['a1a8'] })).toBeUndefined(); // not legal there
+    const found: SavedMoment = { ...withLine, kind: 'found-tactic' };
+    const theirs: SavedMoment = { ...withLine, kind: 'their-blunder' };
+    expect(quizMoments([withLine, mistake, found, theirs])).toEqual([withLine]);
+  });
+
+  it('checks a quiz answer: the move, another good one, the game move again, a worse one', () => {
+    const m = { ...mistake, line: ['d4d1'] };
+    expect(quizVerdict(m, 'd4d1')).toBe('right');
+    expect(quizVerdict(m, 'f1c4')).toBe('same');
+    expect(quizVerdict(m, 'c1e3', 30)).toBe('also');
+    expect(quizVerdict(m, 'c1e3', 200)).toBe('wrong');
+    expect(quizVerdict(m, 'c1e3')).toBe('wrong'); // no engine
+  });
+
+  it('words the quiz from the moment and the engine only', () => {
+    const m = { ...mistake, line: ['d4d1'] };
+    expect(quizPrompt(game, m)).toBe('White to move. In the game you played 5.Bc4. Find a better move and play it on the board.');
+    expect(quizWords(m, 'd4d1', 'right')).toBe("Yes, Qd1! That's the move.");
+    expect(quizWords(m, 'c1e3', 'also')).toContain('Be3 works too');
+    expect(quizWords(m, 'f1c4', 'same')).toBe('Bc4 is the move played in the game. Look for something better.');
+    expect(quizWords(m, 'f1c4', 'same', undefined, true)).toBe('Bc4 is the move played in the game.');
+    expect(quizWords(m, 'c1e3', 'wrong', 240)).toBe('Not Be3. The engine rates it about 2.4 pawns worse than the best move.');
+    expect(quizHint(m)).toBe("Hint: it's a move with your queen on d4.");
+    expect(quizAnswerWords(m)).toBe('The move was Qd1 (the arrow).');
+    expect(quizEndWords(2, 2)).toBe('All 2 found. Nice work.');
+    expect(quizEndWords(1, 2)).toContain('1 of 2');
   });
 
   it('says the kind of moment only after the answer is shown', () => {
@@ -38,7 +64,7 @@ describe('review helpers', () => {
   });
 
   it('introduces the game: the opponent, how each side played, the number of moments', () => {
-    expect(reviewIntro(1, 'rival')).toBe('Here is your game against rival. I found 1 moment worth a look. Tap › by Moments, or a dot on the line, to go through them.');
+    expect(reviewIntro(1, 'rival')).toBe('Here is your game against rival. I found 1 moment worth a look.');
     expect(reviewIntro(0, undefined)).toContain('no moments');
     expect(reviewIntro(2, 'rival', 'You: 84% accuracy, 2 blunders.')).toContain('against rival. You: 84% accuracy, 2 blunders. I found 2 moments');
     expect(reviewIntro(2, 'rival')).not.toContain('swung');

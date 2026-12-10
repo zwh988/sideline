@@ -1,14 +1,15 @@
 // Review of a saved game (live or imported): walking through its moments.
-// Pure helpers; the screen is in ui.ts. The coach asks first what the player
-// was thinking, and says nothing about whether the move was good until the
-// player taps "What happened?" (spec: Modes, Review). Every sentence here is a
-// board fact (the move and its number); the verdict is the saved moment's text.
-import { Chess } from 'chess.js';
+// Pure helpers; the screen is in ui.ts. Browsing a moment always shows the move
+// and what the coach said; quizzing is its own mode (decision 78): the position
+// before the move, the player plays one, the engine checks it. Every sentence
+// here is a board or engine fact; the verdict is the saved moment's text.
+import { Chess, type Square } from 'chess.js';
 import type { SavedGame, SavedMoment } from './store';
 import { REVIEW_VERSION, type ReviewedGame } from '../coach/review';
 import type { MoveLabel } from '../coach/movelabels';
 import { endsInMate } from '../coach/reviewwords';
 import { plyLabel } from './navigation';
+import { PIECE_NAME } from '../coach/facts';
 
 export const KIND_LABEL: Record<SavedMoment['kind'], string> = {
   mistake: 'mistake',
@@ -50,39 +51,96 @@ export function costText(m: SavedMoment): string | undefined {
   return m.lossCp !== undefined && m.lossCp >= 100 ? (m.lossCp / 100).toFixed(1) : undefined;
 }
 
-/** Whether a moment opens with the question; when the player already punished the opponent's mistake, it just says so. */
-export function askFirst(m: SavedMoment): boolean {
-  return !(m.prompted && m.kind === 'found-tactic');
-}
+// --- The quiz (decision 78): a mode of its own, entered on purpose, never part of browsing ---------------------
+
+/** A move in the quiz this close to the best (centipawns) counts as found: another good move is still good. */
+export const QUIZ_OK_CP = 50;
 
 /**
- * What the coach says at the position before the moment. No verdict and no
- * question about thoughts: the player looks at the position, tries a move in a
- * sideline if they like, or taps "What happened?".
+ * The move the quiz looks for at a moment: the engine's line (Review), or a missed tactic's first move. A mistake's
+ * `better` is the opponent's punishing reply, never the move to find. Only a legal move from the position counts.
  */
-export function reviewPrompt(game: SavedGame, m: SavedMoment): string {
+export function quizTarget(m: SavedMoment): string | undefined {
+  const t = m.line?.[0] ?? (m.kind === 'missed-tactic' ? m.better : undefined);
+  return t && sanOf(m.fen, t) ? t : undefined;
+}
+
+/** The moments the quiz asks: mistakes and missed chances that have a better move to find. */
+export function quizMoments(moments: SavedMoment[]): SavedMoment[] {
+  return moments.filter((m) => (m.kind === 'mistake' || m.kind === 'missed-tactic') && !!quizTarget(m) && quizTarget(m) !== m.played);
+}
+
+export type QuizVerdict = 'right' | 'also' | 'same' | 'wrong';
+
+/**
+ * A quiz answer: the move looked for, another move the engine rates as good (`lossCp` against its best, when it
+ * was asked), the move played in the game again, or a worse one.
+ */
+export function quizVerdict(m: SavedMoment, played: string, lossCp?: number): QuizVerdict {
+  if (played === quizTarget(m)) return 'right';
+  if (played === m.played) return 'same';
+  return lossCp !== undefined && lossCp <= QUIZ_OK_CP ? 'also' : 'wrong';
+}
+
+const sideName = (fen: string): string => (fen.split(' ')[1] === 'w' ? 'White' : 'Black');
+
+/** The coach's question at a quiz moment: whose move, what was played, find better. */
+export function quizPrompt(game: SavedGame, m: SavedMoment): string {
   const san = playedSan(m);
-  if (!san) return 'Look at this position. Try a move in a sideline, or tap What happened?';
-  const label = plyLabel(game.startFen, m.ply, san);
+  const side = sideName(m.fen);
   const names = studyNames(game);
-  if (names) {
-    // Nobody here is "you": the question is what you would play in that player's place.
-    const mover = m.fen.split(' ')[1] as 'w' | 'b';
-    return `Here ${names[mover]} played ${label}. Look at the position first: what would you play as ${mover === 'w' ? 'White' : 'Black'}? Try your idea in a sideline, or tap What happened?`;
+  const who = names ? `${names[m.fen.split(' ')[1] as 'w' | 'b']} played` : 'you played';
+  const played = san ? ` In the game ${who} ${plyLabel(game.startFen, m.ply, san)}.` : '';
+  return `${side} to move.${played} Find a better move and play it on the board.`;
+}
+
+/** The SAN of a UCI move from a position, or undefined if it isn't legal there. */
+export function sanOf(fen: string, uci: string): string | undefined {
+  try {
+    return new Chess(fen).move({ from: uci.slice(0, 2), to: uci.slice(2, 4), promotion: uci[4] }).san;
+  } catch {
+    return undefined;
   }
-  const theirs = m.kind === 'their-tactic' || m.kind === 'their-blunder';
-  const who = theirs ? (game.imported ? (game.playerColor === 'white' ? game.imported.black : game.imported.white) : undefined) ?? 'your opponent' : 'you';
-  // After the opponent's mistake: the question is what to play now (a found answer is not asked, see `askFirst`).
-  if (m.prompted && m.blunder) {
-    try {
-      const theirSan = new Chess(m.blunder.fen).move({ from: m.blunder.played.slice(0, 2), to: m.blunder.played.slice(2, 4), promotion: m.blunder.played[4] }).san;
-      const opp = (game.imported ? (game.playerColor === 'white' ? game.imported.black : game.imported.white) : undefined) ?? 'Your opponent';
-      return `${opp} just played ${plyLabel(game.startFen, m.ply - 1, theirSan)}, a mistake. What should you play now? Try your idea in a sideline, or tap What happened?`;
-    } catch {
-      // fall through to the usual question
+}
+
+/** A hint after a wrong try: which piece moves (its square is circled on the board). */
+export function quizHint(m: SavedMoment): string | undefined {
+  const target = quizTarget(m);
+  if (!target) return undefined;
+  const piece = new Chess(m.fen).get(target.slice(0, 2) as Square);
+  return piece ? `Hint: it's a move with your ${PIECE_NAME[piece.type]} on ${target.slice(0, 2)}.` : undefined;
+}
+
+/** The coach's words after a quiz answer. `lossCp` is the engine's rating of a wrong move against its best; `last`: no try is left. */
+export function quizWords(m: SavedMoment, played: string, verdict: QuizVerdict, lossCp?: number, last = false): string {
+  const san = sanOf(m.fen, played) ?? played;
+  const target = quizTarget(m);
+  const best = target ? sanOf(m.fen, target) : undefined;
+  switch (verdict) {
+    case 'right':
+      return `Yes, ${san}! That's the move.`;
+    case 'also':
+      return best ? `${san} works too: the engine rates it about as good as ${best}, the move I had in mind.` : `${san} works too: the engine rates it about as good.`;
+    case 'same':
+      return `${san} is the move played in the game.${last ? '' : ' Look for something better.'}`;
+    case 'wrong': {
+      const pawns = lossCp !== undefined && lossCp >= 100 && lossCp < 50000 ? ` The engine rates it about ${(lossCp / 100).toFixed(1)} pawns worse than the best move.` : '';
+      return `Not ${san}.${pawns}`;
     }
   }
-  return `Here ${who} played ${label}. Look at the position first: what would you do? Try your idea in a sideline, or tap What happened?`;
+}
+
+/** The answer, after two wrong tries. */
+export function quizAnswerWords(m: SavedMoment): string {
+  const target = quizTarget(m);
+  const best = target ? sanOf(m.fen, target) : undefined;
+  return best ? `The move was ${best} (the arrow).` : 'Here is the move (the arrow).';
+}
+
+/** The end of a quiz run. */
+export function quizEndWords(found: number, total: number): string {
+  if (found === total) return `All ${total} found. Nice work.`;
+  return `You found ${found} of ${total}. The ones you missed are worth another look later.`;
 }
 
 /** The text over the board: where we are in the list, and the kind (and cost) once the answer is shown. */
@@ -133,10 +191,10 @@ export function reviewIntro(total: number, opponent: string | undefined, perform
   if (study) {
     const game = `Here is ${study.w} against ${study.b}, both sides looked at.${perf}`;
     if (!total) return `${game} I found no moments to look at. Step through the moves with the arrows, or try a sideline from any position.`;
-    return `${game} I found ${total} moment${total === 1 ? '' : 's'} worth a look. At each one, think about what you would play. Tap › by Moments, or a dot on the line, to go through them.`;
+    return `${game} I found ${total} moment${total === 1 ? '' : 's'} worth a look.`;
   }
   if (!total) return `Here is your game${vs}.${perf} I found no moments to look at. Step through the moves with the arrows, or try a sideline from any position.`;
-  return `Here is your game${vs}.${perf} I found ${total} moment${total === 1 ? '' : 's'} worth a look. Tap › by Moments, or a dot on the line, to go through them.`;
+  return `Here is your game${vs}.${perf} I found ${total} moment${total === 1 ? '' : 's'} worth a look.`;
 }
 
 /** The headline labels in words, singular and plural, for the intro ("2 blunders", "1 brilliant move"). */
