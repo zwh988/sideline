@@ -745,6 +745,222 @@ body {
   100% { transform: scale(1); }
 }
 
+/* Review: the coach reacts to the player's Brilliant, Great and Blunder in character (reactions.ts). The motion
+   moves the whole portrait; props fly out of an overlay over it. Only the five portraits so far (PLAN R.2). */
+.portrait[class*='react-'] {
+  transform-origin: 50% 90%;
+}
+
+.portrait.react-hop { animation: r-hop 0.6s ease-out; }
+.portrait.react-double-hop { animation: r-hop 0.55s ease-out 2, r-glow 1.6s ease-out; }
+.portrait.react-flinch-bounce { animation: r-flinch-bounce 1.1s ease-out; }
+.portrait.react-nod { animation: r-nod 0.8s ease-in-out; }
+.portrait.react-lean-nod { animation: r-lean-nod 1.6s ease-in-out; }
+.portrait.react-lean-back { animation: r-lean-back 1.3s ease-in-out; }
+.portrait.react-shake { animation: r-shake 0.5s ease-in-out; }
+.portrait.react-hard-shake { animation: r-shake 0.45s ease-in-out 3, r-glow 1.6s ease-out; }
+.portrait.react-recoil { animation: r-recoil 1.1s ease-out; }
+.portrait.react-wiggle { animation: r-wiggle 0.5s ease-in-out 3; }
+.portrait.react-wiggle-small { animation: r-wiggle 0.5s ease-in-out; }
+.portrait.react-comfort { animation: r-comfort 1.4s ease-in-out; }
+.portrait.react-rise { animation: r-rise 1.5s ease-in-out; }
+.portrait.react-rise-small { animation: r-rise-small 0.8s ease-in-out; }
+.portrait.react-jolt { animation: r-jolt 1.2s ease-out; }
+.portrait.react-head-shake { animation: r-head-shake 1.4s ease-in-out; }
+
+@keyframes r-hop {
+  30% { transform: translateY(-14%) scale(1.04, 0.97); }
+  55% { transform: translateY(0) scale(1.06, 0.92); }
+  75% { transform: translateY(-3%); }
+}
+
+@keyframes r-glow {
+  0%, 60% { box-shadow: 0 0 0 6px var(--mark-brilliant); }
+  100% { box-shadow: 0 0 0 0 transparent; }
+}
+
+@keyframes r-flinch-bounce {
+  15% { transform: scale(0.8) rotate(-6deg); }
+  30% { transform: scale(0.82) rotate(5deg); }
+  45% { transform: scale(0.84) rotate(-3deg); }
+  70% { transform: scale(1.08) translateY(-6%); }
+  85% { transform: scale(0.98); }
+}
+
+@keyframes r-nod {
+  30% { transform: rotate(6deg) translateY(3%); }
+  60% { transform: rotate(-2deg); }
+}
+
+@keyframes r-lean-nod {
+  35%, 55% { transform: scale(1.07) rotate(-4deg); }
+  70% { transform: scale(1.07) rotate(3deg) translateY(3%); }
+  85% { transform: scale(1.03); }
+}
+
+@keyframes r-lean-back {
+  30%, 75% { transform: scale(0.93) rotate(5deg) translateY(2%); }
+}
+
+@keyframes r-shake {
+  20% { transform: translateX(-6%) rotate(-7deg); }
+  45% { transform: translateX(6%) rotate(7deg); }
+  70% { transform: translateX(-3%) rotate(-3deg); }
+}
+
+@keyframes r-recoil {
+  15% { transform: translateX(10%) rotate(14deg) scale(0.9); }
+  35% { transform: translateX(6%) rotate(-6deg) scale(0.92); }
+  55% { transform: translateX(8%) rotate(8deg) scale(0.92); }
+}
+
+@keyframes r-wiggle {
+  25% { transform: rotate(-8deg) scale(1.04); }
+  75% { transform: rotate(8deg) scale(1.04); }
+}
+
+@keyframes r-comfort {
+  30%, 60% { transform: translateY(4%) rotate(-6deg) scale(1.04); }
+  45% { transform: translateY(4%) rotate(-3deg) scale(1.05); }
+}
+
+@keyframes r-rise {
+  30%, 75% { transform: translateY(-10%) scale(0.96, 1.12); }
+}
+
+@keyframes r-rise-small {
+  40% { transform: translateY(-5%) scale(0.98, 1.06); }
+}
+
+@keyframes r-jolt {
+  8% { transform: translateY(-12%) scale(0.94, 1.14); }
+  20%, 70% { transform: translateY(-6%) scale(0.97, 1.08); }
+}
+
+@keyframes r-head-shake {
+  20% { transform: rotate(-6deg); }
+  40% { transform: rotate(6deg); }
+  60% { transform: rotate(-4deg); }
+  80% { transform: rotate(2deg); }
+}
+
+.react-props {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  z-index: 2;
+}
+
+.react-props .rp {
+  position: absolute;
+  left: 50%;
+  top: 45%;
+  width: clamp(16px, 18%, 26px);
+  height: clamp(16px, 18%, 26px);
+  translate: -50% -50%;
+  opacity: 0;
+}
+
+/* Beans: spray-paint sparkles all round, in the brilliant colour and the coach's. */
+.props-sparkles .rp {
+  fill: var(--mark-brilliant);
+  animation: rp-burst 1.1s cubic-bezier(0.1, 0.7, 0.3, 1) calc(var(--i) * 30ms + 0.15s) both;
+}
+.props-sparkles .rp:nth-child(even) { fill: var(--coach-accent); }
+
+@keyframes rp-burst {
+  0% { opacity: 1; transform: rotate(var(--a)) translateY(0) scale(0.3); }
+  60% { opacity: 1; }
+  100% { opacity: 0; transform: rotate(var(--a)) translateY(-90px) scale(1.1) rotate(160deg); }
+}
+
+/* Jimmeny: confetti fired up out of the pistols, falling back down. */
+.props-confetti .rp {
+  width: clamp(9px, 9%, 13px);
+  height: clamp(12px, 12%, 17px);
+  fill: #f2c12e;
+  animation: rp-confetti 1.4s cubic-bezier(0.2, 0.8, 0.4, 1) calc(var(--i) * 25ms) both;
+}
+.props-confetti .rp:nth-child(3n + 1) { fill: #e5484d; }
+.props-confetti .rp:nth-child(3n + 2) { fill: #3fb27f; }
+.props-confetti .rp:nth-child(4n) { fill: #4a90e2; }
+
+@keyframes rp-confetti {
+  0% { opacity: 1; transform: translate(0, 0) rotate(0); }
+  45% { opacity: 1; transform: translate(calc(sin(var(--a)) * 70px), -60px) rotate(360deg); }
+  100% { opacity: 0; transform: translate(calc(sin(var(--a)) * 95px), 0) rotate(720deg); }
+}
+
+/* Kelpie: hearts floating up. */
+.props-hearts .rp {
+  fill: #ff6b8b;
+  top: 70%;
+  width: clamp(18px, 20%, 28px);
+  height: clamp(18px, 20%, 28px);
+  animation: rp-float 1.5s ease-out calc(var(--i) * 140ms) both;
+}
+
+@keyframes rp-float {
+  0% { opacity: 0; transform: translate(calc(sin(var(--a)) * 26px), 0) scale(0.4); }
+  20% { opacity: 1; }
+  100% { opacity: 0; transform: translate(calc(sin(var(--a)) * 40px), -100px) scale(1.15); }
+}
+
+/* Oscar: a "good heavens" puff of air by the beak. */
+.props-puff .rp {
+  fill: #f4f1ea;
+  stroke: color-mix(in srgb, #000 25%, var(--coach-accent));
+  stroke-width: 1.5;
+  left: 85%;
+  top: 25%;
+  width: clamp(14px, 14%, 20px);
+  height: clamp(14px, 14%, 20px);
+  animation: rp-puff 0.9s ease-out calc(var(--i) * 40ms + 0.2s) both;
+}
+
+@keyframes rp-puff {
+  0% { opacity: 0.9; transform: rotate(calc(var(--a) / 3 - 60deg)) translateY(0) scale(0.3); }
+  100% { opacity: 0; transform: rotate(calc(var(--a) / 3 - 60deg)) translateY(-40px) scale(1.5); }
+}
+
+/* Oscar's blunder: two drops of sweat at the brow. */
+.props-drops .rp {
+  fill: #7cc4ff;
+  stroke: #2b6aa6;
+  stroke-width: 1.5;
+  left: calc(78% + var(--i) * 10%);
+  top: 12%;
+  width: clamp(10px, 11%, 15px);
+  height: clamp(13px, 14%, 19px);
+  animation: rp-drop 1s ease-in calc(var(--i) * 180ms + 0.3s) both;
+}
+
+@keyframes rp-drop {
+  0% { opacity: 0; transform: translateY(-6px) scale(0.5); }
+  25% { opacity: 1; transform: translateY(0) scale(1); }
+  100% { opacity: 0; transform: translateY(26px) scale(0.9); }
+}
+
+/* Mortimer: a gold star stamped on the corner, as on homework. */
+.props-star .rp {
+  fill: #f5b301;
+  stroke: #8a5a00;
+  stroke-width: 1.2;
+  left: 88%;
+  top: 14%;
+  width: clamp(30px, 34%, 46px);
+  height: clamp(30px, 34%, 46px);
+  animation: rp-stamp 1.7s cubic-bezier(0.5, 0, 0.75, 0) both;
+}
+
+@keyframes rp-stamp {
+  0% { opacity: 0; transform: scale(3) rotate(-40deg); }
+  22% { opacity: 1; transform: scale(0.9) rotate(-8deg); }
+  30% { transform: scale(1.08) rotate(-12deg); }
+  38%, 82% { opacity: 1; transform: scale(1) rotate(-12deg); }
+  100% { opacity: 0; transform: scale(1) rotate(-12deg); }
+}
+
 @keyframes alert-flash {
   0%, 40% { box-shadow: 0 0 0 6px var(--danger); }
   100% { box-shadow: 0 0 0 0 transparent; }
@@ -1845,6 +2061,11 @@ cg-container svg svg:has(.lab-fx) {
     display: none;
   }
 
+  .react-props {
+    display: none;
+  }
+
+  .portrait[class*='react-'],
   .mark-ring, .mark-badge, .mark-badge[class*='badge-'], .portrait.alert, .portrait.alert-big, .portrait.alert-good, .board-area.opportunity #board {
     animation: none;
   }

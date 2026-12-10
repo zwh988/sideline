@@ -55,9 +55,12 @@ export const SEEN_MS = 700;
 export class FxOnce {
   private seen = new Set<string>();
   private cur?: { key: string; at: number };
+  /** Whether the last `play` came to a new move (not a re-render on the same one). */
+  arrived = false;
 
   play(key: string, now: number): boolean {
-    if (this.cur?.key !== key) {
+    this.arrived = this.cur?.key !== key;
+    if (this.arrived) {
       this.leave(now);
       this.cur = { key, at: now };
     }

@@ -14,6 +14,7 @@ import type { LineMove as LineMoveLike } from '../coach/linecheck';
 import { Coach, joinRemarks, type Mark, type Mood, type Remark, type Shape } from '../coach/coach';
 import { HEADLINE, LABEL_INFO, type MoveLabel } from '../coach/movelabels';
 import { FxOnce, fxSvg, fxTier, type FxTier } from './labelfx';
+import { propHtml, reactionOf, type Reaction } from './reactions';
 import { richSegments } from './richtext';
 import { afterPhrase, cueForSidelineMove, fixedLine, Voice, type Cue } from '../coach/voices';
 import { Sound } from './sound';
@@ -459,6 +460,8 @@ export class App {
   private record?: SavedGame;
   /** Which Review labels have had their entrance (labelfx.ts). */
   private labelFx = new FxOnce();
+  /** The coach's reaction to a label in Review while it plays (reactions.ts): its timers. */
+  private reacting?: number[];
   private el: Record<string, HTMLElement> = {};
   private importDialog!: ImportDialog;
   /** The import dialog is closing to start a game from a pasted FEN (stay on the board, not Game review). */
@@ -690,6 +693,7 @@ export class App {
                 <div id="portrait" class="portrait" aria-hidden="true">
                   ${faceSvg('neutral')}
                 </div>
+                <div id="react-props" class="react-props" aria-hidden="true"></div>
                 <button id="ask" class="ask" aria-haspopup="menu" aria-expanded="false" aria-controls="ask-menu">Ask</button>
               </div>
               <div class="face-name js-coach-name"></div>
@@ -749,7 +753,7 @@ export class App {
         </aside>
       </main>`;
 
-    for (const id of ['board', 'promotion', 'bubble', 'bubble-box', 'mood', 'portrait', 'choices', 'status', 'moves', 'level', 'mode', 'color', 'takeback', 'hint', 'board-area', 'viewbar', 'viewtext', 'nav-start', 'nav-back', 'nav-forward', 'nav-live', 'back-to-game', 'cap-top', 'cap-bottom', 'board-note', 'ask', 'ask-menu', 'sideline', 'sideline-bar', 'chart', 'chart-wrap', 'sideline-arrows', 'sideline-undo', 'sideline-hint', 'focus-back', 'history', 'history-open', 'history-close', 'history-note', 'history-list', 'rail-play', 'rail-settings', 'newgame', 'ng-level', 'ng-mode', 'plain', 'sound', 'ng-color', 'ng-cancel', 'ng-start', 'settings-screen', 'settings-close', 'review-bar', 'review-text', 'review-strip', 'review-dots', 'review-timeline', 'review-next', 'review-play', 'review-head', 'review-count', 'import-open', 'data-note', 'sync-note', 'sync-off', 'sync-on', 'sync-token', 'sync-connect', 'sync-now', 'sync-disconnect', 'backup', 'restore', 'restore-file', 'rail-train', 'train-screen', 'train-close', 'train-list', 'puzzles-screen', 'puzzles-close', 'puzzles-note', 'puzzles-list', 'puzzle-bar', 'puzzle-text', 'puzzle-skip', 'puzzle-exit', 'openings-screen', 'openings-close', 'openings-note', 'openings-list', 'openings-title', 'lesson-bar', 'lesson-text', 'lesson-exit', 'endgames-screen', 'endgames-title', 'endgames-close', 'endgames-list', 'endgames-note', 'endgame-bar', 'endgame-text', 'endgame-next', 'endgame-restart', 'endgame-exit']) {
+    for (const id of ['board', 'promotion', 'bubble', 'bubble-box', 'mood', 'portrait', 'react-props', 'choices', 'status', 'moves', 'level', 'mode', 'color', 'takeback', 'hint', 'board-area', 'viewbar', 'viewtext', 'nav-start', 'nav-back', 'nav-forward', 'nav-live', 'back-to-game', 'cap-top', 'cap-bottom', 'board-note', 'ask', 'ask-menu', 'sideline', 'sideline-bar', 'chart', 'chart-wrap', 'sideline-arrows', 'sideline-undo', 'sideline-hint', 'focus-back', 'history', 'history-open', 'history-close', 'history-note', 'history-list', 'rail-play', 'rail-settings', 'newgame', 'ng-level', 'ng-mode', 'plain', 'sound', 'ng-color', 'ng-cancel', 'ng-start', 'settings-screen', 'settings-close', 'review-bar', 'review-text', 'review-strip', 'review-dots', 'review-timeline', 'review-next', 'review-play', 'review-head', 'review-count', 'import-open', 'data-note', 'sync-note', 'sync-off', 'sync-on', 'sync-token', 'sync-connect', 'sync-now', 'sync-disconnect', 'backup', 'restore', 'restore-file', 'rail-train', 'train-screen', 'train-close', 'train-list', 'puzzles-screen', 'puzzles-close', 'puzzles-note', 'puzzles-list', 'puzzle-bar', 'puzzle-text', 'puzzle-skip', 'puzzle-exit', 'openings-screen', 'openings-close', 'openings-note', 'openings-list', 'openings-title', 'lesson-bar', 'lesson-text', 'lesson-exit', 'endgames-screen', 'endgames-title', 'endgames-close', 'endgames-list', 'endgames-note', 'endgame-bar', 'endgame-text', 'endgame-next', 'endgame-restart', 'endgame-exit']) {
       this.el[id] = this.root.querySelector(`#${id}`)!;
     }
     const level = this.el.level as HTMLSelectElement;
@@ -1221,7 +1225,17 @@ export class App {
       const move = g.moves[nav.ply - 1];
       const play = this.labelFx.play(`${this.record?.id}:${nav.ply}`, performance.now());
       this.board.setAutoShapes(label && move ? [labelShape(move.to, label, play)] : []);
-    } else this.labelFx.leave(performance.now());
+      // The coach reacts to the player's own big moves (every move of a studied game), on arrival only.
+      if (this.labelFx.arrived) {
+        const tier = play && label && move && (move.color === g.playerColor || this.record?.study) ? fxTier(label) : undefined;
+        const r = tier && reactionOf(this.loaded.id, tier);
+        if (r) this.reactToLabel(r);
+        else this.stopReaction();
+      }
+    } else {
+      this.labelFx.leave(performance.now());
+      this.stopReaction();
+    }
     // In Review nothing is played in the game: a move of either side on the shown position opens a sideline with it.
     if (this.reviewing && !this.reviewing.analysing) {
       const dests = new LineTree(shown.fen, g.playerColor).dests;
@@ -1613,6 +1627,18 @@ export class App {
   private setMood(mood: Mood, alert?: 'mistake' | 'blunder' | 'opportunity'): void {
     const p = this.el.portrait;
     p.dataset.mood = mood;
+    if (this.reacting) return; // the reaction's faces show; this mood comes back after it
+    this.showFace(mood);
+    p.classList.remove('alert', 'alert-big', 'alert-good');
+    if (alert) {
+      void p.offsetWidth; // restart the animation
+      p.classList.add(alert === 'blunder' ? 'alert-big' : alert === 'opportunity' ? 'alert-good' : 'alert');
+    }
+  }
+
+  /** Puts a mood's face in the portrait (the theme pack's image, or the drawn face). */
+  private showFace(mood: Mood): void {
+    const p = this.el.portrait;
     if (this.face !== mood) {
       const url = portraitUrl(this.loaded, mood);
       if (url) {
@@ -1623,11 +1649,36 @@ export class App {
       } else p.innerHTML = faceSvg(mood);
       this.face = mood;
     }
-    p.classList.remove('alert', 'alert-big', 'alert-good');
-    if (alert) {
-      void p.offsetWidth; // restart the animation
-      p.classList.add(alert === 'blunder' ? 'alert-big' : alert === 'opportunity' ? 'alert-good' : 'alert');
-    }
+  }
+
+  /** The coach reacts to a label in Review, in character: faces in turn, a motion, maybe a prop; then the mood comes back. */
+  private reactToLabel(r: Reaction): void {
+    this.stopReaction();
+    const p = this.el.portrait;
+    const START = 250; // with the badge's entrance on the board
+    const timers: number[] = [];
+    this.reacting = timers;
+    timers.push(window.setTimeout(() => {
+      p.classList.remove('alert', 'alert-big', 'alert-good');
+      p.classList.add(`react-${r.motion}`);
+      if (r.prop) {
+        this.el['react-props'].className = `react-props props-${r.prop}`;
+        this.el['react-props'].innerHTML = propHtml(r.prop);
+      }
+    }, START));
+    for (const [mood, at] of r.faces) timers.push(window.setTimeout(() => this.showFace(mood), START + at));
+    timers.push(window.setTimeout(() => this.stopReaction(), START + r.ms));
+  }
+
+  private stopReaction(): void {
+    if (!this.reacting) return;
+    for (const t of this.reacting) clearTimeout(t);
+    this.reacting = undefined;
+    const p = this.el.portrait;
+    for (const c of [...p.classList]) if (c.startsWith('react-')) p.classList.remove(c);
+    this.el['react-props'].className = 'react-props';
+    this.el['react-props'].replaceChildren();
+    this.showFace((p.dataset.mood as Mood | undefined) ?? 'neutral');
   }
 
   // --- The coach reacts on the board (task 1.12a) ----------------------------
