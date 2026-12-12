@@ -92,8 +92,7 @@ export function quizPrompt(game: SavedGame, m: SavedMoment): string {
   const side = sideName(m.fen);
   const names = studyNames(game);
   const who = names ? `${names[m.fen.split(' ')[1] as 'w' | 'b']} played` : 'you played';
-  const played = san ? ` In the game ${who} ${plyLabel(game.startFen, m.ply, san)}.` : '';
-  return `${side} to move.${played} Find a better move and play it on the board.`;
+  return san ? `In the game ${who} ${plyLabel(game.startFen, m.ply, san)}. Find a better move for ${side}.` : `${side} to move. Find a better move.`;
 }
 
 /** The SAN of a UCI move from a position, or undefined if it isn't legal there. */

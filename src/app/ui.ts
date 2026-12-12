@@ -1224,17 +1224,20 @@ export class App {
     this.board.set({ viewOnly: false });
     const view = nav.viewing ? g.positionAt(nav.ply) : undefined;
     const shown = view ?? { fen: g.fen, turn: g.turn, inCheck: g.inCheck, lastMove: g.lastMove };
+    // The quiz's line is played on the board: its position is the one set, so each step animates one move.
+    const qp = this.reviewing && this.quiz && this.quiz.at > 0 ? lineAt(this.quiz.items[this.quiz.i].fen, this.quiz.line, this.quiz.at) : undefined;
     const last = shown.lastMove;
     // Viewing the past: the board is read-only.
     const canMove = !this.reviewing && !nav.viewing && g.isPlayerTurn && !g.result.over && !this.thinking && (!this.puzzling || this.puzzling.phase === 'solving') && (!this.lesson || this.lesson.phase === 'quiz') && (!this.endgame || this.endgame.phase === 'play');
     // While the coach picks its reply in a plain game, the player may queue a move (a premove).
     const canPremove = !canMove && this.waitingReply && !this.reviewing && !nav.viewing && !this.puzzling && !this.lesson && !this.endgame && !g.result.over;
     if (!canMove && !canPremove) this.board.cancelPremove();
+    const qTurn = qp && (qp.turn === 'w' ? 'white' : 'black');
     this.board.set({
-      fen: shown.fen,
-      turnColor: shown.turn,
-      check: shown.inCheck ? shown.turn : false,
-      lastMove: last ? [last.from as Key, last.to as Key] : undefined,
+      fen: qp ? qp.fen : shown.fen,
+      turnColor: qTurn ?? shown.turn,
+      check: qp ? (qp.check ? qTurn : false) : shown.inCheck ? shown.turn : false,
+      lastMove: qp ? (qp.last as Key[] | undefined) : last ? [last.from as Key, last.to as Key] : undefined,
       movable: { color: canMove || canPremove ? g.playerColor : undefined, dests: canMove ? (g.dests as Map<Key, Key[]>) : new Map() },
     });
     // Arrows from the remark said at a viewed position; back to the live ones after.
@@ -1247,14 +1250,8 @@ export class App {
     }
     // In Review the move just played wears its label on the board.
     if (this.reviewing && this.quiz) {
-      const q = this.quiz;
-      if (q.at > 0) {
-        // The answer and its line are played on the board (the pieces move), not drawn as arrows.
-        const p = lineAt(q.items[q.i].fen, q.line, q.at);
-        const turn = p.turn === 'w' ? 'white' : 'black';
-        this.board.set({ fen: p.fen, turnColor: turn, check: p.check ? turn : false, lastMove: p.last as Key[] | undefined, movable: { color: undefined, dests: new Map() } });
-      }
-      this.board.setAutoShapes(q.shapes);
+      // The answer and its line are played on the board (set above, the pieces move), not drawn as arrows.
+      this.board.setAutoShapes(this.quiz.shapes);
     } else if (this.reviewing) {
       const label = this.reviewLabel(nav.ply);
       const move = g.moves[nav.ply - 1];
@@ -2463,11 +2460,16 @@ export class App {
     q.tries = 0;
     q.state = 'ask';
     q.text = quizPrompt(this.record!, m);
-    q.shapes = [];
+    q.shapes = this.playedArrow(m);
     q.line = [];
     q.at = 0;
     q.alt = false;
     this.quizGo(m.ply - 1);
+  }
+
+  /** The move played in the game at a quiz moment, as a grey arrow (the move to improve on). */
+  private playedArrow(m: { played?: string }): DrawShape[] {
+    return m.played ? [{ orig: m.played.slice(0, 2) as Key, dest: m.played.slice(2, 4) as Key, brush: 'paleGrey' }] : [];
   }
 
   private quizGo(ply: number): void {
@@ -2523,7 +2525,7 @@ export class App {
       q.state = 'ask';
       q.text = `${words} ${quizHint(m) ?? 'Try again.'}`;
       const target = quizTarget(m)!;
-      q.shapes = [arrow(uci, 'red'), { orig: target.slice(0, 2) as Key, brush: 'yellow' }];
+      q.shapes = [...this.playedArrow(m), arrow(uci, 'red'), { orig: target.slice(0, 2) as Key, brush: 'yellow' }];
     } else {
       q.state = 'shown';
       this.playQuizLine(q, quizLine(m, quizTarget(m)!), `${words} ${quizAnswerWords(m)}`);

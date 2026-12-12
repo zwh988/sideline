@@ -42,7 +42,7 @@ describe('review helpers', () => {
 
   it('words the quiz from the moment and the engine only', () => {
     const m = { ...mistake, line: ['d4d1'] };
-    expect(quizPrompt(game, m)).toBe('White to move. In the game you played 5.Bc4. Find a better move and play it on the board.');
+    expect(quizPrompt(game, m)).toBe('In the game you played 5.Bc4. Find a better move for White.');
     expect(quizWords(m, 'd4d1', 'right')).toBe("Yes, Qd1! That's the move.");
     expect(quizWords(m, 'c1e3', 'also')).toContain('Be3 works too');
     expect(quizWords(m, 'f1c4', 'same')).toBe('Bc4 is the move played in the game. Look for something better.');
