@@ -8,6 +8,8 @@ import type { SavedGame, SavedMoment } from './store';
 import { REVIEW_VERSION, type ReviewedGame } from '../coach/review';
 import type { MoveLabel } from '../coach/movelabels';
 import { endsInMate } from '../coach/reviewwords';
+import { explainLine } from '../coach/lineexplain';
+import { lineMoveLabel } from '../coach/linecheck';
 import { plyLabel } from './navigation';
 import { PIECE_NAME } from '../coach/facts';
 
@@ -130,11 +132,48 @@ export function quizWords(m: SavedMoment, played: string, verdict: QuizVerdict, 
   }
 }
 
-/** The answer, after two wrong tries. */
+/** The answer, after two wrong tries or Show the answer (the move is played on the board). */
 export function quizAnswerWords(m: SavedMoment): string {
   const target = quizTarget(m);
   const best = target ? sanOf(m.fen, target) : undefined;
-  return best ? `The move was ${best} (the arrow).` : 'Here is the move (the arrow).';
+  return best ? `The move was ${best}.` : 'Here is the move.';
+}
+
+/** The line the quiz plays out after the answer: the engine's line when it starts with `first`, else just `first`. */
+export function quizLine(m: SavedMoment, first: string): string[] {
+  return m.line?.[0] === first ? m.line : [first];
+}
+
+/** The position after the first `n` moves of a line, with the last move's squares and whether it gives check. */
+export function lineAt(fen: string, ucis: string[], n: number): { fen: string; last?: [string, string]; check: boolean; turn: 'w' | 'b' } {
+  const chess = new Chess(fen);
+  let last: [string, string] | undefined;
+  for (const u of ucis.slice(0, n)) {
+    chess.move({ from: u.slice(0, 2), to: u.slice(2, 4), promotion: u[4] });
+    last = [u.slice(0, 2), u.slice(2, 4)];
+  }
+  return { fen: chess.fen(), last, check: chess.inCheck(), turn: chess.turn() };
+}
+
+/**
+ * The `n`th move of the quiz line (1 = the answer itself): its number, and what board code found in it
+ * (`explainLine`, review voice), empty when there is nothing checked to say.
+ */
+/**
+ * The words for a move of the quiz line after the answer: what board code found, or else whose engine move it is
+ * (no claim made); the last move also gives what the coach said at the moment in the game (`m.text`).
+ */
+export function quizStepText(m: SavedMoment, step: { label: string; text: string }, n: number, total: number): string {
+  const own = n % 2 === 1;
+  const words = step.text ? `${step.label}: ${step.text}` : `${step.label}, the engine's ${own ? 'next move' : 'best reply'}.`;
+  return n < total ? words : `${words} That's the line.${m.text ? ` In the game: ${m.text}` : ''}`;
+}
+
+export function quizStep(game: SavedGame, m: SavedMoment, ucis: string[], n: number): { label: string; text: string } {
+  const mover = m.fen.split(' ')[1] as 'w' | 'b';
+  const steps = explainLine(m.fen, ucis.slice(0, n), { player: mover, voice: 'review', names: studyNames(game) });
+  const step = steps[n - 1];
+  return step ? { label: lineMoveLabel(m.fen, n - 1, step.san), text: step.text } : { label: '', text: '' };
 }
 
 /** The end of a quiz run. */

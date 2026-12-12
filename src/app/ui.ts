@@ -24,7 +24,7 @@ import { gameToPgn } from './pgn';
 import { ImportDialog } from './import-dialog';
 import { GistSync, TOKEN_URL } from './sync';
 import { GameStore, newGameId, type SavedGame, type SavedMoment } from './store';
-import { studyNames, gameStats, kindLabel, momentDot, momentUniverses, needsAnalysis, reviewableGames, type SideStats, type Universe, reviewBarText, reviewIntro, sortedMoments, quizMoments, quizPrompt, quizTarget, quizVerdict, quizWords, quizHint, quizAnswerWords, quizEndWords, sanOf as reviewSan, mergeAnalysis, moveLabels, performanceLine, pinRows } from './review';
+import { studyNames, gameStats, kindLabel, momentDot, momentUniverses, needsAnalysis, reviewableGames, type SideStats, type Universe, reviewBarText, reviewIntro, sortedMoments, quizMoments, quizPrompt, quizTarget, quizVerdict, quizWords, quizHint, quizAnswerWords, quizEndWords, quizLine, quizStep, quizStepText, lineAt, sanOf as reviewSan, mergeAnalysis, moveLabels, performanceLine, pinRows } from './review';
 import { REVIEW_VERSION, reviewCoachLevel, reviewGame } from '../coach/review';
 import { Game, resultOf, type Color } from './game';
 import { LEVELS, levelInfo, levelLabel, type Level } from './levels';
@@ -496,6 +496,11 @@ export class App {
     text: string;
     shapes: DrawShape[];
     state: 'ask' | 'checking' | 'solved' | 'shown' | 'end';
+    /** After the answer: the line played out on the board from the moment's position, and how far. */
+    line: string[];
+    at: number;
+    /** The player found another good move: the engine's line can still be shown. */
+    alt: boolean;
     /** The move the review showed before the quiz, to come back to. */
     from: number;
   };
@@ -1242,7 +1247,14 @@ export class App {
     }
     // In Review the move just played wears its label on the board.
     if (this.reviewing && this.quiz) {
-      this.board.setAutoShapes(this.quiz.shapes);
+      const q = this.quiz;
+      if (q.at > 0) {
+        // The answer and its line are played on the board (the pieces move), not drawn as arrows.
+        const p = lineAt(q.items[q.i].fen, q.line, q.at);
+        const turn = p.turn === 'w' ? 'white' : 'black';
+        this.board.set({ fen: p.fen, turnColor: turn, check: p.check ? turn : false, lastMove: p.last as Key[] | undefined, movable: { color: undefined, dests: new Map() } });
+      }
+      this.board.setAutoShapes(q.shapes);
     } else if (this.reviewing) {
       const label = this.reviewLabel(nav.ply);
       const move = g.moves[nav.ply - 1];
@@ -1260,7 +1272,7 @@ export class App {
       this.stopReaction();
     }
     // In Review nothing is played in the game: a move of either side on the shown position opens a sideline with it.
-    if (this.reviewing && !this.reviewing.analysing) {
+    if (this.reviewing && !this.reviewing.analysing && !(this.quiz && this.quiz.at > 0)) {
       const dests = new LineTree(shown.fen, g.playerColor).dests;
       this.board.set({ movable: { color: shown.turn, dests: dests as Map<Key, Key[]> } });
     }
@@ -2440,7 +2452,7 @@ export class App {
     if (!r || this.sideline) return;
     const items = quizMoments(r.moments);
     if (!items.length) return;
-    this.quiz = { items, i: 0, tries: 0, found: 0, text: '', shapes: [], state: 'ask', from: this.nav.ply };
+    this.quiz = { items, i: 0, tries: 0, found: 0, text: '', shapes: [], state: 'ask', from: this.nav.ply, line: [], at: 0, alt: false };
     this.showQuizItem();
   }
 
@@ -2452,6 +2464,9 @@ export class App {
     q.state = 'ask';
     q.text = quizPrompt(this.record!, m);
     q.shapes = [];
+    q.line = [];
+    q.at = 0;
+    q.alt = false;
     this.quizGo(m.ply - 1);
   }
 
@@ -2502,8 +2517,8 @@ export class App {
     if (verdict === 'right' || verdict === 'also') {
       q.found++;
       q.state = 'solved';
-      q.text = words;
-      q.shapes = [arrow(uci, 'green')];
+      q.alt = verdict === 'also';
+      this.playQuizLine(q, quizLine(m, uci), words);
     } else if (++q.tries < 2) {
       q.state = 'ask';
       q.text = `${words} ${quizHint(m) ?? 'Try again.'}`;
@@ -2511,9 +2526,27 @@ export class App {
       q.shapes = [arrow(uci, 'red'), { orig: target.slice(0, 2) as Key, brush: 'yellow' }];
     } else {
       q.state = 'shown';
-      q.text = `${words} ${quizAnswerWords(m)}`;
-      q.shapes = [arrow(quizTarget(m)!, 'green')];
+      this.playQuizLine(q, quizLine(m, quizTarget(m)!), `${words} ${quizAnswerWords(m)}`);
     }
+    this.sync();
+  }
+
+  /** Plays the answer on the board (the line's first move) with what it does; the rest follows on "Show why". */
+  private playQuizLine(q: NonNullable<typeof this.quiz>, line: string[], before: string): void {
+    const m = q.items[q.i];
+    q.line = line;
+    q.at = 1;
+    q.shapes = [];
+    const step = quizStep(this.record!, m, line, 1);
+    q.text = step.text ? `${before} ${step.text}` : before;
+    if (line.length === 1 && m.text && !q.alt) q.text += ` In the game: ${m.text}`;
+  }
+
+  /** The next move of the quiz line, with the coach's words for it. */
+  private quizStepOn(q: NonNullable<typeof this.quiz>): void {
+    const m = q.items[q.i];
+    q.at = Math.min(q.at + 1, q.line.length);
+    q.text = quizStepText(m, quizStep(this.record!, m, q.line, q.at), q.at, q.line.length);
     this.sync();
   }
 
@@ -2527,7 +2560,9 @@ export class App {
       q.state === 'end'
         ? '<button data-choice="back" class="primary">Back to review</button>'
         : q.state === 'solved' || q.state === 'shown'
-          ? `<button data-choice="next" class="primary">${last ? 'Finish' : 'Next'}</button><button data-choice="stop">Stop quiz</button>`
+          ? q.at < q.line.length
+            ? `<button data-choice="why" class="primary">${q.at === 1 ? 'Show why ›' : 'Next move ›'}</button><button data-choice="next">${last ? 'Finish' : 'Skip to next'}</button>`
+            : `<button data-choice="next" class="primary">${last ? 'Finish' : 'Next'}</button>${q.alt && quizTarget(q.items[q.i]) ? '<button data-choice="mine">Show my line</button>' : ''}<button data-choice="stop">Stop quiz</button>`
           : q.state === 'checking'
             ? ''
             : '<button data-choice="answer">Show the answer</button><button data-choice="stop">Stop quiz</button>';
@@ -2539,8 +2574,13 @@ export class App {
       else if (choice === 'answer') {
         const m = q.items[q.i];
         q.state = 'shown';
-        q.text = quizAnswerWords(m);
-        q.shapes = [{ orig: quizTarget(m)!.slice(0, 2) as Key, dest: quizTarget(m)!.slice(2, 4) as Key, brush: 'green' }];
+        this.playQuizLine(q, quizLine(m, quizTarget(m)!), quizAnswerWords(m));
+        this.sync();
+      } else if (choice === 'why') this.quizStepOn(q);
+      else if (choice === 'mine') {
+        const m = q.items[q.i];
+        q.alt = false;
+        this.playQuizLine(q, quizLine(m, quizTarget(m)!), 'Here is the line I had in mind.');
         this.sync();
       } else if (choice === 'next') {
         if (last) {

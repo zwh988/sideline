@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { BAD_MOVE_PGN } from './import-fixtures';
 import { parseGame, toSavedGame } from './pgnimport';
-import { pinRows, gameStats, momentDot, momentUniverses, mergeAnalysis, moveLabels, needsAnalysis, playedSan, reviewableGames, reviewBarText, reviewIntro, sortedMoments, quizMoments, quizTarget, quizVerdict, quizPrompt, quizWords, quizHint, quizAnswerWords, quizEndWords, performanceLine } from './review';
+import { pinRows, gameStats, momentDot, momentUniverses, mergeAnalysis, moveLabels, needsAnalysis, playedSan, reviewableGames, reviewBarText, reviewIntro, sortedMoments, quizMoments, quizTarget, quizVerdict, quizPrompt, quizWords, quizHint, quizAnswerWords, quizEndWords, quizLine, lineAt, quizStep, quizStepText, performanceLine } from './review';
 import { REVIEW_VERSION } from '../coach/review';
 import { SCOTCH_FEN } from './import-fixtures';
 import type { SavedGame, SavedMoment } from './store';
@@ -49,9 +49,27 @@ describe('review helpers', () => {
     expect(quizWords(m, 'f1c4', 'same', undefined, true)).toBe('Bc4 is the move played in the game.');
     expect(quizWords(m, 'c1e3', 'wrong', 240)).toBe('Not Be3. The engine rates it about 2.4 pawns worse than the best move.');
     expect(quizHint(m)).toBe("Hint: it's a move with your queen on d4.");
-    expect(quizAnswerWords(m)).toBe('The move was Qd1 (the arrow).');
+    expect(quizAnswerWords(m)).toBe('The move was Qd1.');
     expect(quizEndWords(2, 2)).toBe('All 2 found. Nice work.');
     expect(quizEndWords(1, 2)).toContain('1 of 2');
+  });
+
+  it('plays the answer and its line on the board, numbered from the moment', () => {
+    // After 1.e4 e5 2.Nf3 d6 3.Bc4 Bg4 4.Nc3, Black to move; 4…g6 was the mistake, 4…Nc6 the engine's move.
+    const fen = 'rn1qkbnr/ppp2ppp/3p4/4p3/2B1P1b1/2N2N2/PPPP1PPP/R1BQK2R b KQkq - 3 4';
+    const m: SavedMoment = { kind: 'mistake', fen, played: 'g7g6', ply: 8, text: '', line: ['b8c6', 'h2h3', 'g4h5'] };
+    expect(quizLine(m, 'b8c6')).toEqual(['b8c6', 'h2h3', 'g4h5']);
+    expect(quizLine(m, 'g8f6')).toEqual(['g8f6']); // another good move: only it
+    const after = lineAt(fen, m.line!, 2);
+    expect(after.last).toEqual(['h2', 'h3']);
+    expect(after.turn).toBe('b');
+    expect(lineAt(fen, m.line!, 0).fen).toBe(fen);
+    expect(quizStep(game, m, m.line!, 1).label).toBe('4…Nc6');
+    expect(quizStep(game, m, m.line!, 2).label).toBe('5.h3');
+    expect(quizStep(game, m, m.line!, 3).label).toBe('5…Bh5');
+    expect(quizStepText(m, { label: '5.h3', text: '' }, 2, 3)).toBe("5.h3, the engine's best reply.");
+    expect(quizStepText({ ...m, text: 'g6 let the bishop go.' }, { label: '5…Bh5', text: '' }, 3, 3)).toBe("5…Bh5, the engine's next move. That's the line. In the game: g6 let the bishop go.");
+    expect(quizStepText(m, { label: '6.Nxe5', text: 'It takes the pawn.' }, 2, 3)).toBe('6.Nxe5: It takes the pawn.');
   });
 
   it('says the kind of moment only after the answer is shown', () => {
