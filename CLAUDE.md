@@ -37,6 +37,7 @@ npx tsc              # type-check only
 | `src/app/puzzlepool.ts`, `src/app/puzzlepool-build.ts` | Puzzle pool: band files in `public/puzzles/pool/`, a coach's set (`coachSet`); `npm run puzzle-pool` rebuilds it from the Lichess database in `data/` |
 | `src/app/puzzle.ts`, `src/app/puzzlechoice.ts`, `src/app/puzzlestore.ts` | A puzzle being solved (checking moves, hints, solved words), the next puzzle's choice, results on the device; the Puzzles tab and puzzle mode are in `ui.ts` |
 | `src/app/openingcatalog.ts`, `src/app/openingstore.ts` | Openings tab layout (courses by side, then what you face) and course file loading; learned opening moves on the device (in the backup). The tab, course page and lesson mode (`OPENING`) are in `ui.ts` |
+| `src/friend/` | Friend play (9.2, no screens yet): `friendgame.ts` (`FriendGame` the UI drives), `protocol.ts` (seat states, `merge`, clocks), `transport.ts` (Nostr relays, `DEFAULT_RELAYS`; memory relay for tests), `room.ts` (codes, encryption), `identity.ts`, `friendstore.ts`; `npm run friend-smoke` checks the real relays |
 | `src/app/practice.ts` | The practice scheduler: cards, due dates, results (1, 3, 7, 14, 30 days; a miss resets), on the device and in the backup. Opening drill uses it; puzzles (3.3) will |
 | `src/app/opponent.ts` | Coach's move choice: Maia (human-like), weakened Stockfish fallback |
 | `src/app/sound.ts` | Sounds made with Web Audio: board (move, capture, check) and moments by cue, timbre per coach; off by default (Settings) |
@@ -68,7 +69,7 @@ npx tsc              # type-check only
 1. **The engine decides what's true.** Every chess claim comes from Stockfish or board code (`facts.ts`, `lines.ts`). Templates only word facts. An AI model may later rephrase, never add facts. Never let text claim something the facts don't contain.
 2. **Honest narration.** The coach plays weaker moves on purpose (Maia). It must never call those moves good.
 3. **The coach mostly stays quiet.** Rules in `coach.ts` decide when it speaks; only flag patterns in the player's level (`levels.ts` `motifs`).
-4. **Static site only.** No server, no API keys, nothing fetched from a CDN at runtime except the WebLLM model download and, when the player asks, their own public games from the Chess.com/Lichess APIs (game import) and their own GitHub gist with a token they paste (sync). Must work on GitHub Pages (no COOP/COEP headers, so single-threaded engines).
+4. **Static site only.** No server, no API keys, nothing fetched from a CDN at runtime except the WebLLM model download and, when the player asks, their own public games from the Chess.com/Lichess APIs (game import) their own GitHub gist with a token they paste (sync), and public Nostr relays over WebSocket for games against a friend (encrypted with the room code). Must work on GitHub Pages (no COOP/COEP headers, so single-threaded engines).
 5. **Phone-first UI.** Tap to move (no drag needed), board full width under 760px, 16px gutters.
 
 ## How to work here

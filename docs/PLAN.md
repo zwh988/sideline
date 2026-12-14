@@ -498,7 +498,7 @@ Why (the user, Dec 15): against the coaches "I'm not thinking and playing very l
 - The clocks pause while the app is in the background (a phone call) and say so on return; against a friend they don't.
 - Clock times are saved per move (reload resumes the clocks; PGN gets `[TimeControl]` and `{[%clk]}`).
 
-### ⬜ 9.2 Friend play: transport and game protocol (no UI)
+### ✅ 9.2 Friend play: transport and game protocol (no UI)
 - **Transport: Nostr relays** (decided Dec 15, overnight; the Nov 30 recommendation was Firebase but it needs an account and a server-side project, which bends rule 4). Public relays are free, need no account or key, keep events (so daily games work while both phones are off) and deliver live over WebSocket (so live games work on mobile data). Several relays at once for reliability. The transport sits behind an interface so Firebase can replace it if relays let us down.
 - Each device has a key pair made on first use (localStorage), its identity; a display name set on the device.
 - A room code (6 characters, no look-alikes) plus a join link (`?join=CODE`). The code derives the room's tag and an AES-GCM key: what goes to the relays is encrypted, so the moves and names aren't readable by others.
@@ -507,6 +507,7 @@ Why (the user, Dec 15): against the coaches "I'm not thinking and playing very l
 - Daily games (like Chess.com): 1, 2, 3 or 7 days per move; the time runs out at a deadline; many at once.
 - Resign, draw offer, takeback request (only if both agree), abort before both have moved, rematch (colours swapped).
 - Rejoin: the same phone rejoins a room by its code (or from its list); the game is rebuilt from the relays.
+- Done Dec 15: `src/friend/` (see STATE, decision 80); `npm run friend-smoke` checks the real relays.
 
 ### ⬜ 9.3 Friend play: screens
 - A **Friends** screen in the rail: your name, New game (live with a clock / daily; your colour), Join with a code, your games (your move first, with a dot), finished games go to History.
