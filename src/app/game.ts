@@ -26,6 +26,19 @@ export function resultOf(c: Chess): Result {
   return { over: false };
 }
 
+/**
+ * Whether `side` has the pieces to mate at all (for a win on time): a lone king can't, nor a king and one
+ * bishop or knight against a bare king. (FIDE's rule is "any possible mate"; this is the usual simple test.)
+ */
+export function hasMatingMaterial(fen: string, side: Color): boolean {
+  const board = fen.split(' ')[0];
+  const mine = [...board].filter((ch) => (side === 'white' ? /[PNBRQ]/ : /[pnbrq]/).test(ch));
+  const theirs = [...board].filter((ch) => (side === 'white' ? /[pnbrq]/ : /[PNBRQ]/).test(ch));
+  if (!mine.length) return false;
+  if (mine.length === 1 && /[nbNB]/.test(mine[0]) && !theirs.length) return false;
+  return true;
+}
+
 export class Game {
   private chess: Chess;
   readonly playerColor: Color;
@@ -102,12 +115,22 @@ export class Game {
     const history = this.moves;
     const lastPlayerIdx = history.findLastIndex((m) => m.color === this.playerColor);
     if (lastPlayerIdx < 0) return false;
+    this.ended = undefined;
     for (let i = history.length; i > lastPlayerIdx; i--) this.chess.undo();
     return true;
   }
 
+  /** A result not on the board (time, resignation, agreed draw, abort); it wins over the position. */
+  private ended?: Result & { over: true };
+
+  /** Ends the game off the board: `reason` e.g. "time", "resignation", "agreement". */
+  end(winner: Color | null, reason: string): void {
+    if (this.result.over) return;
+    this.ended = { over: true, winner, reason };
+  }
+
   get result(): Result {
-    return resultOf(this.chess);
+    return this.ended ?? resultOf(this.chess);
   }
 
   get pgn(): string {

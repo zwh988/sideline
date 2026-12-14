@@ -26,7 +26,7 @@ import { GistSync, TOKEN_URL } from './sync';
 import { GameStore, newGameId, type SavedGame, type SavedMoment } from './store';
 import { studyNames, gameStats, kindLabel, momentDot, momentUniverses, needsAnalysis, reviewableGames, type SideStats, type Universe, reviewBarText, reviewIntro, sortedMoments, quizMoments, quizPrompt, quizTarget, quizVerdict, quizWords, quizHint, quizAnswerWords, quizEndWords, quizLine, quizStep, quizStepText, lineAt, sanOf as reviewSan, mergeAnalysis, moveLabels, performanceLine, pinRows } from './review';
 import { REVIEW_VERSION, reviewCoachLevel, reviewGame } from '../coach/review';
-import { Game, resultOf, type Color } from './game';
+import { Game, hasMatingMaterial, resultOf, type Color } from './game';
 import { LEVELS, levelInfo, levelLabel, type Level } from './levels';
 import { ENDGAME, MODES, OPENING, PUZZLE, REVIEW, modeInfo, type Mode, type ModeId } from './modes';
 import { EndgameSolved, loadEndgames, studyTitle, type EndgameChapter, type EndgameStudy } from './endgames';
@@ -51,6 +51,9 @@ import { applyLoaded, fetchTheme, portraitUrl, type LoadedTheme } from './theme'
 import { listAnd } from '../coach/templates';
 import { PIECE_NAME } from '../coach/facts';
 import { defends } from '../coach/opening-ideas';
+import { CLOCK_PRESETS, ChessClock, presetById } from './clock';
+import { ClockView } from './clock-view';
+import { coachThinkMs } from './thinktime';
 
 type ColorChoice = Color | 'random';
 
@@ -64,7 +67,13 @@ interface Settings {
   sound?: boolean;
   /** Openings tab groups the player collapsed ("w 1.e4"); all open until then. */
   collapsed?: string[];
+  /** Sparring's clock: a preset id from `CLOCK_PRESETS`, or "off" (task 9.1; 10 | 5 until chosen). */
+  clock?: string;
 }
+
+const DEFAULT_CLOCK = '10+5';
+const clockOptions = (): string =>
+  `<option value="off">Off</option>${CLOCK_PRESETS.map((p) => `<option value="${p.id}">${p.label}</option>`).join('')}`;
 
 const SETTINGS_KEY = 'sideline.settings';
 const MIN_THINK_MS = 600; // the coach shouldn't reply instantly
@@ -428,6 +437,9 @@ export class App {
   private thinking = false;
   /** The coach is choosing its reply in a plain game: the player may queue a premove. */
   private waitingReply = false;
+  /** Sparring's clock in this game (task 9.1), and its two faces by the board. */
+  private clock?: ChessClock;
+  private clockView!: ClockView;
   private nav = new Navigation();
   private log = new RemarkLog();
   private voice = new Voice();
@@ -597,6 +609,8 @@ export class App {
         <h2>New game</h2>
         <label>Coach <select id="ng-level">${LEVELS.map((l) => `<option value="${l.level}">${levelLabel(l)}</option>`).join('')}</select></label>
         <label>Mode <select id="ng-mode">${MODES.map((m) => `<option value="${m.id}">${m.name}</option>`).join('')}</select></label>
+        <label id="ng-clock-row">Clock <select id="ng-clock">${clockOptions()}</select></label>
+        <p id="ng-clock-note" class="sheet-note">The coach uses its own clock too, like a person: you can think while it thinks.</p>
         <label>Play as
           <select id="ng-color">
             <option value="white">White</option>
@@ -615,6 +629,7 @@ export class App {
         <div class="settings-list">
           <label>Coach <select id="level">${LEVELS.map((l) => `<option value="${l.level}">${levelLabel(l)}</option>`).join('')}</select></label>
           <label>Mode <select id="mode">${MODES.map((m) => `<option value="${m.id}">${m.name}</option>`).join('')}</select></label>
+          <label>Sparring clock <select id="clock">${clockOptions()}</select></label>
           <label>Coach personality
             <select id="plain">
               <option value="on">On</option>
@@ -678,13 +693,13 @@ export class App {
       <main class="layout">
         <div id="board-area" class="board-area">
           <div class="board-stack">
-            <div id="cap-top" class="captured" role="img"></div>
+            <div class="player-row"><div id="cap-top" class="captured" role="img"></div><span id="clock-top" class="clock" hidden></span></div>
             <div class="board-frame">
               <div id="board" class="cg-wrap"></div>
               <div id="promotion" class="promotion" hidden></div>
               <div id="board-note" class="board-note" aria-live="assertive" hidden></div>
             </div>
-            <div id="cap-bottom" class="captured" role="img"></div>
+            <div class="player-row"><div id="cap-bottom" class="captured" role="img"></div><span id="clock-bottom" class="clock" hidden></span></div>
           </div>
           <div class="nav" role="group" aria-label="Move navigation">
             <button id="nav-start" aria-label="First position">«</button>
@@ -778,9 +793,10 @@ export class App {
         </aside>
       </main>`;
 
-    for (const id of ['board', 'promotion', 'bubble', 'bubble-box', 'mood', 'portrait', 'react-props', 'choices', 'status', 'moves', 'level', 'mode', 'color', 'takeback', 'hint', 'board-area', 'viewbar', 'viewtext', 'nav-start', 'nav-back', 'nav-forward', 'nav-live', 'back-to-game', 'cap-top', 'cap-bottom', 'board-note', 'ask', 'ask-menu', 'sideline', 'sideline-bar', 'chart', 'chart-wrap', 'sideline-arrows', 'sideline-undo', 'sideline-hint', 'focus-back', 'history', 'history-open', 'history-close', 'history-note', 'history-list', 'rail-play', 'rail-settings', 'newgame', 'ng-level', 'ng-mode', 'plain', 'sound', 'ng-color', 'ng-cancel', 'ng-start', 'settings-screen', 'settings-close', 'review-bar', 'review-text', 'review-strip', 'review-dots', 'review-timeline', 'review-next', 'review-prev', 'review-here', 'review-here-label', 'review-moments', 'review-play', 'review-head', 'review-count', 'import-open', 'data-note', 'sync-note', 'sync-off', 'sync-on', 'sync-token', 'sync-connect', 'sync-now', 'sync-disconnect', 'backup', 'restore', 'restore-file', 'rail-train', 'train-screen', 'train-close', 'train-list', 'puzzles-screen', 'puzzles-close', 'puzzles-note', 'puzzles-list', 'puzzle-bar', 'puzzle-text', 'puzzle-skip', 'puzzle-exit', 'openings-screen', 'openings-close', 'openings-note', 'openings-list', 'openings-title', 'lesson-bar', 'lesson-text', 'lesson-exit', 'endgames-screen', 'endgames-title', 'endgames-close', 'endgames-list', 'endgames-note', 'endgame-bar', 'endgame-text', 'endgame-next', 'endgame-restart', 'endgame-exit']) {
+    for (const id of ['board', 'promotion', 'bubble', 'bubble-box', 'mood', 'portrait', 'react-props', 'choices', 'status', 'moves', 'level', 'mode', 'color', 'takeback', 'hint', 'board-area', 'viewbar', 'viewtext', 'nav-start', 'nav-back', 'nav-forward', 'nav-live', 'back-to-game', 'cap-top', 'cap-bottom', 'clock-top', 'clock-bottom', 'clock', 'ng-clock', 'ng-clock-row', 'ng-clock-note', 'board-note', 'ask', 'ask-menu', 'sideline', 'sideline-bar', 'chart', 'chart-wrap', 'sideline-arrows', 'sideline-undo', 'sideline-hint', 'focus-back', 'history', 'history-open', 'history-close', 'history-note', 'history-list', 'rail-play', 'rail-settings', 'newgame', 'ng-level', 'ng-mode', 'plain', 'sound', 'ng-color', 'ng-cancel', 'ng-start', 'settings-screen', 'settings-close', 'review-bar', 'review-text', 'review-strip', 'review-dots', 'review-timeline', 'review-next', 'review-prev', 'review-here', 'review-here-label', 'review-moments', 'review-play', 'review-head', 'review-count', 'import-open', 'data-note', 'sync-note', 'sync-off', 'sync-on', 'sync-token', 'sync-connect', 'sync-now', 'sync-disconnect', 'backup', 'restore', 'restore-file', 'rail-train', 'train-screen', 'train-close', 'train-list', 'puzzles-screen', 'puzzles-close', 'puzzles-note', 'puzzles-list', 'puzzle-bar', 'puzzle-text', 'puzzle-skip', 'puzzle-exit', 'openings-screen', 'openings-close', 'openings-note', 'openings-list', 'openings-title', 'lesson-bar', 'lesson-text', 'lesson-exit', 'endgames-screen', 'endgames-title', 'endgames-close', 'endgames-list', 'endgames-note', 'endgame-bar', 'endgame-text', 'endgame-next', 'endgame-restart', 'endgame-exit']) {
       this.el[id] = this.root.querySelector(`#${id}`)!;
     }
+    this.clockView = new ClockView(this.el['clock-top'], this.el['clock-bottom']);
     const level = this.el.level as HTMLSelectElement;
     const mode = this.el.mode as HTMLSelectElement;
     const color = this.el.color as HTMLSelectElement;
@@ -796,6 +812,10 @@ export class App {
     this.el.newgame.addEventListener('close', () => this.screenCoach());
     mode.addEventListener('change', () => this.updateSettings({ mode: modeInfo(mode.value).id }));
     color.addEventListener('change', () => this.updateSettings({ color: color.value as ColorChoice }));
+    const clock = this.el.clock as HTMLSelectElement;
+    clock.value = this.settings.clock ?? DEFAULT_CLOCK;
+    clock.addEventListener('change', () => this.updateSettings({ clock: clock.value }, true));
+    this.el['ng-mode'].addEventListener('change', () => this.sheetClock());
     const plain = this.el.plain as HTMLSelectElement;
     plain.value = this.settings.plain ? 'plain' : 'on';
     plain.addEventListener('change', () => {
@@ -821,6 +841,7 @@ export class App {
     });
     this.el['ng-start'].addEventListener('click', () => {
       const pending = this.pendingCourse;
+      this.updateSettings({ clock: (this.el['ng-clock'] as HTMLSelectElement).value }, true);
       if (pending) {
         // A course game keeps the course's coach and side; the mode is this game's only (settings unchanged).
         (this.el.newgame as HTMLDialogElement).close();
@@ -924,6 +945,8 @@ export class App {
     // and every two minutes while open if something changed.
     void this.syncNow();
     document.addEventListener('visibilitychange', () => void this.syncNow(document.visibilityState === 'visible'));
+    // Against the coach, the clocks stop while the app is in the background (a call, another app).
+    document.addEventListener('visibilitychange', () => this.pauseClockWhileAway(document.visibilityState === 'hidden'));
     setInterval(() => void this.syncNow(), 2 * 60_000);
     this.el.sideline.addEventListener('click', () => this.startSideline());
     this.el['sideline-undo'].addEventListener('click', () => this.sidelineUndo());
@@ -1010,9 +1033,18 @@ export class App {
     (this.el['ng-level'] as HTMLSelectElement).value = String(this.settings.level);
     (this.el['ng-mode'] as HTMLSelectElement).value = this.settings.mode;
     (this.el['ng-color'] as HTMLSelectElement).value = this.settings.color;
+    this.sheetClock();
     this.showScreen('play');
     (this.el.newgame as HTMLDialogElement).showModal();
     this.screenCoach();
+  }
+
+  /** The sheet's clock choice: only in Sparring (Lesson is untimed), starting from the saved one. */
+  private sheetClock(): void {
+    const sparring = (this.el['ng-mode'] as HTMLSelectElement).value === 'sparring';
+    this.el['ng-clock-row'].hidden = this.el['ng-clock-note'].hidden = !sparring;
+    (this.el['ng-clock'] as HTMLSelectElement).value = this.settings.clock ?? DEFAULT_CLOCK;
+    (this.el.clock as HTMLSelectElement).value = this.settings.clock ?? DEFAULT_CLOCK;
   }
 
   /** Switches screen: Play is the game itself; Game review and Settings are full screens over it (not modal, so the rail stays usable). */
@@ -1121,6 +1153,7 @@ export class App {
       game = new Game(color); // invalid FEN: normal start
     }
     if (resume) for (const uci of resume.moves) game.play(uci); // throws on a damaged record: the caller starts fresh
+    if (resume?.result && !game.result.over) game.end(resume.result.winner, resume.result.reason); // on time, resigned
     if (playOn) for (const uci of playOn.moves) game.play(uci);
     this.game = game;
     this.store.setCurrent(undefined); // until this game has a move, a reload starts fresh
@@ -1140,6 +1173,7 @@ export class App {
       hintsUsed: 0,
     };
     const hintsUsed = this.record.hintsUsed;
+    this.startClock(resume, mode);
     this.coach = Promise.all([this.analyst, this.book]).then(([a, book]) => {
       const c = new Coach(a, level, color === 'white' ? 'w' : 'b', mode, book);
       c.hintsUsed = hintsUsed;
@@ -1187,6 +1221,98 @@ export class App {
     }
   }
 
+  // --- Sparring's clock (task 9.1) -------------------------------------------
+  // The coach spends its own clock like a person (thinktime.ts), so the player can
+  // think on the coach's time. The first move is free (the clock starts after it).
+
+  /** A new game's clock: Sparring with a clock chosen, or a saved game's clock resumed (the time away doesn't count). */
+  private startClock(resume: SavedGame | undefined, mode: Mode): void {
+    const snap = resume?.clock;
+    const preset = !resume && mode.id === 'sparring' ? presetById(this.settings.clock ?? DEFAULT_CLOCK) : undefined;
+    this.clock = snap ? ChessClock.restore({ ...snap, since: Date.now() }) : preset ? new ChessClock(preset.tc) : undefined;
+    if (this.clock && resume?.result) this.clock.stop(Date.now());
+    if (this.clock && this.record) this.record.clock = this.clock.snapshot();
+    if (!this.clock) return this.clockView.hide();
+    this.clockView.show((now) => this.clockFace(now), () => this.board.state.orientation, (now) => this.checkFlag(now));
+  }
+
+  /** The live game with a clock is on screen (not Review, a puzzle, a lesson or an endgame over it). */
+  private clockLive(): boolean {
+    return !!this.clock && !this.reviewing && !this.puzzling && !this.lesson && !this.endgame;
+  }
+
+  private clockFace(now: number) {
+    const c = this.clock;
+    if (!c || !this.clockLive()) return undefined;
+    return { white: c.timeLeft('white', now), black: c.timeLeft('black', now), running: c.running, paused: c.paused };
+  }
+
+  /** A move was just played: the mover's time stops (with the increment) and the other side's starts. */
+  private pressClock(): void {
+    const c = this.clock;
+    const r = this.record;
+    const mover = this.game.lastMove?.color;
+    if (!c || !r || !mover || this.game.result.over && this.game.result.reason === 'time') return;
+    const now = Date.now();
+    const away = c.paused;
+    if (away) c.resume(now);
+    let left: number;
+    if (!c.running) {
+      // The game's first move is free: the clock starts after it.
+      c.start(mover === 'white' ? 'black' : 'white', now);
+      left = c.timeLeft(mover, now);
+    } else {
+      left = c.press(now);
+    }
+    if (this.game.result.over) c.stop(now);
+    else if (away) c.pause(now);
+    (r.clocks ??= [])[this.game.moves.length - 1] = left;
+    r.clocks.length = this.game.moves.length;
+    r.clock = c.snapshot();
+    this.clockView.tick();
+  }
+
+  /** Called ten times a second: a side out of time loses (a draw if the other side can't mate). */
+  private checkFlag(now: number): void {
+    const c = this.clock;
+    if (!c || !this.clockLive() || this.game.result.over) return;
+    const side = c.flagged(now);
+    if (!side) return;
+    c.stop(now);
+    const winner: Color = side === 'white' ? 'black' : 'white';
+    const canMate = hasMatingMaterial(this.game.fen, winner);
+    this.game.end(canMate ? winner : null, canMate ? 'time' : 'time, but no mating material');
+    ++this.gameId; // the coach's pending move is dropped
+    this.thinking = false;
+    this.waitingReply = false;
+    this.board.cancelPremove();
+    if (this.record) this.record.clock = c.snapshot();
+    this.checkGameOver();
+  }
+
+  private pauseClockWhileAway(hidden: boolean): void {
+    const c = this.clock;
+    if (!c || !this.clockLive() || this.game.result.over) return;
+    if (hidden && c.running) {
+      c.pause(Date.now());
+      if (this.record) this.record.clock = c.snapshot();
+      this.save();
+    } else if (!hidden && c.paused) {
+      c.resume(Date.now());
+      this.status('The clocks stopped while you were away. They run again now.');
+    }
+  }
+
+  /** Waits `ms` of time with the app on screen (the coach doesn't think while the clocks are paused). */
+  private async visibleSleep(ms: number, id: number): Promise<void> {
+    let rest = ms;
+    while (rest > 0 && id === this.gameId) {
+      const step = Math.min(rest, 100);
+      await sleep(step);
+      if (document.visibilityState === 'visible') rest -= step;
+    }
+  }
+
   /** Writes the game in progress to this device (nothing is saved before the first move). */
   private save(): void {
     const r = this.record;
@@ -1203,6 +1329,7 @@ export class App {
     }
     r.opening = openingBookIfLoaded()?.openingOf(r.startFen, r.moves) ?? r.opening;
     r.remarks = this.log.all.map((e) => ({ ply: e.ply, remark: e.remark }));
+    if (this.clock) r.clock = this.clock.snapshot();
     const res = this.game.result;
     r.result = res.over ? { winner: res.winner, reason: res.reason } : undefined;
     if (this.store.save(r)) this.store.setCurrent(res.over ? undefined : r.id);
@@ -1342,7 +1469,9 @@ export class App {
     const c = new Chess(fen);
     // A position alone can't show a repetition (or the fifty-move count from its history): the live game's own result can.
     const res = final ? this.game.result : resultOf(c);
-    const mate = c.isCheckmate();
+    // A game won off the board (on time, by resignation) shows its card like a checkmate.
+    const decided = final && res.over && !!res.winner && !c.isCheckmate();
+    const mate = c.isCheckmate() || decided;
     const draw = res.over && !mate;
     const check = c.inCheck() && !mate;
     const kind = mate ? 'mate' : draw && final ? 'draw' : check ? 'check' : '';
@@ -1376,11 +1505,11 @@ export class App {
     const sub = document.createElement('span');
     if (mate) {
       const winner = res.over && res.winner ? res.winner : undefined;
-      title.textContent = 'Checkmate';
-      sub.textContent = !winner ? '' : this.reviewing || (this.sideline && !this.puzzling) ? `${winner === 'white' ? 'White' : 'Black'} wins` : winner === this.game.playerColor ? 'You win' : 'The coach wins';
+      title.textContent = !decided ? 'Checkmate' : res.over && res.reason === 'time' ? 'Out of time' : res.over && res.reason === 'resignation' ? 'Resigned' : 'Game over';
+      sub.textContent = !winner ? '' : this.reviewing || (this.sideline && !this.puzzling) ? `${winner === 'white' ? 'White' : 'Black'} wins` : this.winnerText(winner);
     } else {
       title.textContent = 'Draw';
-      sub.textContent = res.over ? `by ${res.reason}` : '';
+      sub.textContent = res.over ? (res.reason === 'agreement' ? 'by agreement' : `by ${res.reason}`) : '';
     }
     card.append(title, sub);
     if (final) {
@@ -1400,6 +1529,11 @@ export class App {
       card.append(buttons);
     }
     note.append(card);
+  }
+
+  /** The end card's line for the live game's winner. */
+  private winnerText(winner: Color): string {
+    return winner === this.game.playerColor ? 'You win' : 'The coach wins';
   }
 
   /** A button that opens a small menu under it; any tap outside, Esc or choosing an item closes it. */
@@ -1886,6 +2020,7 @@ export class App {
     this.stopDemo();
     const fenBefore = this.game.fen;
     const move = this.played(this.game.play(from + to + promotion));
+    this.pressClock();
     const ply = this.game.moves.length;
     const courseNote = this.courseGameMove(move.uci);
     this.board.setAutoShapes([]);
@@ -1967,6 +2102,7 @@ export class App {
     (this.el['ng-level'] as HTMLSelectElement).value = String(tier);
     (this.el['ng-color'] as HTMLSelectElement).value = tree.side === 'w' ? 'white' : 'black';
     (this.el['ng-mode'] as HTMLSelectElement).value = 'lesson';
+    this.sheetClock();
     (this.el.newgame as HTMLDialogElement).showModal();
   }
 
@@ -2031,11 +2167,28 @@ export class App {
     const fromCourse = this.courseReply();
     const [uci] = await Promise.all([fromCourse ?? reply ?? opponent.chooseMove(this.game), sleep(MIN_THINK_MS)]);
     if (id !== this.gameId) return; // a new game started meanwhile
+    // With a clock, the coach takes a person's time over its move (it already took MIN_THINK_MS).
+    const c = this.clock;
+    if (c && c.running) {
+      const side = this.game.turn;
+      const prev = this.game.lastMove;
+      const think = coachThinkMs({
+        left: c.timeLeft(side, Date.now()),
+        inc: c.tc.inc,
+        ply: this.game.moves.length,
+        legalMoves: new Chess(this.game.fen).moves().length,
+        recapture: !!prev && prev.san.includes('x') && uci.slice(2, 4) === prev.to,
+        random: Math.random,
+      });
+      await this.visibleSleep(think - MIN_THINK_MS, id);
+      if (id !== this.gameId) return;
+    }
 
     const fenBefore = this.game.fen;
     const prev = this.game.lastMove;
     const lastMove = prev && prev.color === this.game.playerColor ? { san: prev.san, to: prev.to } : undefined;
     const move = this.played(this.game.play(uci));
+    this.pressClock();
     this.thinking = false;
     const premoved = !!this.board.state.premovable.current;
     this.board.setAutoShapes([]);
@@ -2057,7 +2210,13 @@ export class App {
   private checkGameOver(): boolean {
     const r = this.game.result;
     if (!r.over) return false;
-    if (r.winner === this.game.playerColor) this.say({ kind: 'praise', text: 'Well played! Checkmate, you win.', mood: 'pleased', cue: 'win' });
+    this.clock?.stop(Date.now());
+    if (r.reason.startsWith('time')) {
+      const mine = this.clock?.timeLeft(this.game.playerColor, Date.now()) === 0;
+      if (r.winner === this.game.playerColor) this.say({ kind: 'praise', text: 'My clock ran out, so you win on time!', mood: 'pleased', cue: 'win' });
+      else if (r.winner) this.say({ kind: 'phase', text: 'Your time ran out, so I win this one. Keep an eye on the clock, and think while I think.', mood: 'concerned', cue: 'loss' });
+      else this.say({ kind: 'phase', text: mine ? "Your time ran out, but I can't checkmate with what I have left, so it's a draw." : "My time ran out, but you can't checkmate with what you have left, so it's a draw.", mood: 'neutral', cue: 'draw' });
+    } else if (r.winner === this.game.playerColor) this.say({ kind: 'praise', text: 'Well played! Checkmate, you win.', mood: 'pleased', cue: 'win' });
     else if (r.winner) {
       const next = this.mode.takebacks ? 'Take back to see what happened, or start a new game.' : 'Start a new game when you’re ready.';
       this.say({ kind: 'phase', text: `Checkmate, I win this one. ${next}`, mood: 'concerned', cue: 'loss' });

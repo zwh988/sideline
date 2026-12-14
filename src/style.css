@@ -3624,3 +3624,82 @@ cg-board square.v-wrong {
   color: var(--good);
   font-weight: 800;
 }
+
+/* Clocks (task 9.1): beside the captured pieces, above and below the board */
+.player-row {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-2);
+}
+
+.player-row .captured {
+  flex: 1;
+  min-width: 0;
+}
+
+.clock {
+  flex: none;
+  min-width: 4.6em;
+  padding: 2px 10px;
+  border-radius: var(--r-sm);
+  border: 1px solid var(--border);
+  background: var(--panel);
+  color: var(--muted);
+  font-size: var(--fs-md);
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+  text-align: center;
+  line-height: 1.5;
+}
+
+.clock.running {
+  background: var(--text);
+  color: var(--bg);
+  border-color: var(--text);
+}
+
+.clock.running.low {
+  background: var(--danger);
+  border-color: var(--danger);
+  color: #fff;
+}
+
+.clock.out {
+  background: var(--danger);
+  border-color: var(--danger);
+  color: #fff;
+}
+
+.clock.paused {
+  opacity: 0.6;
+}
+
+.clock-name {
+  font-size: var(--fs-sm);
+  font-weight: 700;
+  color: var(--text);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  max-width: 40%;
+}
+
+.clock-name .presence {
+  display: inline-block;
+  width: 8px;
+  height: 8px;
+  margin-right: 4px;
+  border-radius: 50%;
+  background: var(--muted);
+  vertical-align: middle;
+}
+
+.clock-name .presence.on {
+  background: var(--good);
+}
+
+.sheet-note {
+  margin: calc(-1 * var(--sp-1)) 0 0;
+  font-size: var(--fs-sm);
+  color: var(--muted);
+}

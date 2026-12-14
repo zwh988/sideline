@@ -3,6 +3,7 @@
 // in Chess.com, Lichess or any PGN reader. Pure functions over chess.js.
 import { Chess } from 'chess.js';
 import type { SavedGame, SavedSideline } from './store';
+import { pgnTimeControl } from './clock';
 
 const START_FEN = 'rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1';
 
@@ -13,6 +14,15 @@ const comment = (text: string) => `{${text.replace(/[{}]/g, '').replace(/\s+/g, 
 function resultTag(g: SavedGame): string {
   if (!g.result) return '*';
   return g.result.winner === 'white' ? '1-0' : g.result.winner === 'black' ? '0-1' : '1/2-1/2';
+}
+
+/** PGN clock comment time: H:MM:SS.s */
+function clkText(ms: number): string {
+  const t = Math.max(0, ms) / 1000;
+  const h = Math.floor(t / 3600);
+  const m = Math.floor((t % 3600) / 60);
+  const s = (t % 60).toFixed(1).padStart(4, '0');
+  return `${h}:${String(m).padStart(2, '0')}:${s}`;
 }
 
 function pgnDate(ms: number): string {
@@ -56,6 +66,8 @@ function variation(s: SavedSideline): string {
 
 export function gameToPgn(g: SavedGame): string {
   const coach = `Coach (level ${g.level})`;
+  const me = g.friend?.myName || 'You';
+  const them = g.friend ? g.friend.name : coach;
   const im = g.imported;
   // An imported game keeps the names and details it came with.
   const headers = im
@@ -72,14 +84,16 @@ export function gameToPgn(g: SavedGame): string {
         ...(im.timeControl ? [tag('TimeControl', im.timeControl)] : []),
       ]
     : [
-        tag('Event', 'Sideline coached game'),
+        tag('Event', g.friend ? 'Sideline friend game' : 'Sideline coached game'),
         tag('Site', 'Sideline'),
         tag('Date', pgnDate(g.startedAt)),
         tag('Round', '-'),
-        tag('White', g.playerColor === 'white' ? 'You' : coach),
-        tag('Black', g.playerColor === 'black' ? 'You' : coach),
+        tag('White', g.playerColor === 'white' ? me : them),
+        tag('Black', g.playerColor === 'black' ? me : them),
         tag('Result', resultTag(g)),
       ];
+  if (!im && g.clock) headers.push(tag('TimeControl', pgnTimeControl(g.clock.tc)));
+  if (g.result?.reason === 'time') headers.push(tag('Termination', 'Time forfeit'));
   if (g.startFen !== START_FEN) headers.push(tag('SetUp', '1'), tag('FEN', g.startFen));
 
   const sans = sansFrom(g.startFen, g.moves);
@@ -111,6 +125,11 @@ export function gameToPgn(g: SavedGame): string {
     const ply = i + 1;
     out.push(white ? `${number}. ${san}` : afterBreak || i === 0 ? `${number}... ${san}` : san);
     afterBreak = false;
+    const clk = g.clocks?.[i];
+    if (clk !== undefined) {
+      out.push(`{[%clk ${clkText(clk)}]}`);
+      afterBreak = true;
+    }
     for (const s of sidelinesAfter(ply)) {
       const v = variation(s);
       if (v) {

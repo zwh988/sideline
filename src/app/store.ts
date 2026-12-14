@@ -6,6 +6,7 @@ import type { Moment, Remark } from '../coach/coach';
 import type { MoveLabel } from '../coach/movelabels';
 import type { ModeId } from './modes';
 import type { Takeback } from './summary';
+import type { ClockSnapshot } from './clock';
 
 export interface SavedMoment extends Moment {
   /** Moves played when the coach said it. */
@@ -73,6 +74,12 @@ export interface SavedGame {
   /** Set on games imported for review (not played here); the coach's words are then about the past. */
   imported?: ImportedInfo;
   result?: { winner: 'white' | 'black' | null; reason: string };
+  /** A timed game (Sparring's clock, task 9.1): the clock as last saved, to resume it after a reload. */
+  clock?: ClockSnapshot;
+  /** The mover's time left after each move (ms), by ply - 1; PGN `[%clk]`. */
+  clocks?: number[];
+  /** A game against a friend (task 9.3): the friend's name and the room, for History and PGN. */
+  friend?: { name: string; code: string; gid: string; myName?: string };
 }
 
 export interface BackupFile {
