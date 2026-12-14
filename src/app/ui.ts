@@ -23,12 +23,12 @@ import { LANE_NAME, LANES, LineTree, badgeOf, isCommon, verdictOf, type LineNode
 import { gameToPgn } from './pgn';
 import { ImportDialog } from './import-dialog';
 import { GistSync, TOKEN_URL } from './sync';
-import { GameStore, newGameId, type SavedGame, type SavedMoment } from './store';
+import { GameStore, newGameId, type SavedGame, type SavedMoment, type StorageLike } from './store';
 import { studyNames, gameStats, kindLabel, momentDot, momentUniverses, needsAnalysis, reviewableGames, type SideStats, type Universe, reviewBarText, reviewIntro, sortedMoments, quizMoments, quizPrompt, quizTarget, quizVerdict, quizWords, quizHint, quizAnswerWords, quizEndWords, quizLine, quizStep, quizStepText, lineAt, sanOf as reviewSan, mergeAnalysis, moveLabels, performanceLine, pinRows } from './review';
 import { REVIEW_VERSION, reviewCoachLevel, reviewGame } from '../coach/review';
 import { Game, hasMatingMaterial, resultOf, type Color } from './game';
 import { LEVELS, levelInfo, levelLabel, type Level } from './levels';
-import { ENDGAME, MODES, OPENING, PUZZLE, REVIEW, modeInfo, type Mode, type ModeId } from './modes';
+import { ENDGAME, FRIEND, MODES, OPENING, PUZZLE, REVIEW, modeInfo, type Mode, type ModeId } from './modes';
 import { EndgameSolved, loadEndgames, studyTitle, type EndgameChapter, type EndgameStudy } from './endgames';
 import { ENDGAME_DEPTH, HOLD_MOVES, OPEN_TOPICS, TIER_STUDIES, endWords, endgameCardId, fastestMate, freshFen, goalWords, slipWords, slipped, solvedWords as endgameSolvedWords, startVerdict, verdictOf as endgameVerdict, wonByMaterial, type Verdict as EndgameVerdict } from './endgame-run';
 import { CATALOG, courseShown, courseTitle, loadCourse, loadIndex } from './openingcatalog';
@@ -54,6 +54,13 @@ import { defends } from '../coach/opening-ideas';
 import { CLOCK_PRESETS, ChessClock, presetById } from './clock';
 import { ClockView } from './clock-view';
 import { coachThinkMs } from './thinktime';
+import { FriendScreen, timeText, type FriendListItem, type NewFriendGame } from './friend-screen';
+import { FriendError, FriendGame, refreshFriendGames, type FriendView } from '../friend/friendgame';
+import { FriendStore } from '../friend/friendstore';
+import { Identity } from '../friend/identity';
+import { NostrTransport } from '../friend/transport';
+import { formatCode, joinLink, normalizeCode } from '../friend/room';
+import type { FriendResult, FriendTC } from '../friend/protocol';
 
 type ColorChoice = Color | 'random';
 
@@ -72,6 +79,48 @@ interface Settings {
 }
 
 const DEFAULT_CLOCK = '10+5';
+/**
+ * In dev, `?as=2` gives a tab its own friend identity and game list (two players in one browser, for testing).
+ * Undefined means the normal storage.
+ */
+function friendStorage(): StorageLike | undefined {
+  const as = import.meta.env.DEV ? new URLSearchParams(location.search).get('as') : null;
+  if (!as) return undefined;
+  return {
+    getItem: (k) => localStorage.getItem(`${as}:${k}`),
+    setItem: (k, v) => localStorage.setItem(`${as}:${k}`, v),
+    removeItem: (k) => localStorage.removeItem(`${as}:${k}`),
+  };
+}
+
+/** The friend game on the board, to reopen after a reload (this tab only). */
+const FRIEND_OPEN_KEY = 'sideline.friend.open';
+
+/** "you won on time", "Alex resigned", "a draw by agreement" (`me` is "you" or "You"). */
+function friendResultText(r: FriendResult, myColor: Color, me: string, them: string): string {
+  const mine = r.winner === myColor;
+  const byMe = r.by === myColor;
+  switch (r.reason) {
+    case 'checkmate':
+      return mine ? `${me} won by checkmate` : `${them} won by checkmate`;
+    case 'resign':
+      return byMe ? `${me} resigned` : `${them} resigned`;
+    case 'timeout':
+      return !r.winner ? 'a draw: time ran out, but no mate was possible' : mine ? `${me} won on time` : `${them} won on time`;
+    case 'abort':
+      return 'the game was aborted';
+    case 'agreement':
+      return 'a draw by agreement';
+    case 'stalemate':
+      return 'a draw by stalemate';
+    case 'insufficient':
+      return 'a draw: not enough pieces to mate';
+    case 'repetition':
+      return 'a draw by repetition';
+    case 'fifty':
+      return 'a draw by the fifty-move rule';
+  }
+}
 const clockOptions = (): string =>
   `<option value="off">Off</option>${CLOCK_PRESETS.map((p) => `<option value="${p.id}">${p.label}</option>`).join('')}`;
 
@@ -441,6 +490,12 @@ export class App {
   /** Sparring's clock in this game (task 9.1), and its two faces by the board. */
   private clock?: ChessClock;
   private clockView!: ClockView;
+  /** Friend play (task 9.3): this phone's identity, its games, the relays (opened on first use), the game on the board. */
+  private identity = Identity.load(friendStorage());
+  private friendStore = new FriendStore(friendStorage());
+  private transport?: NostrTransport;
+  private friendScreen?: FriendScreen;
+  private friend?: { fg: FriendGame; off: () => void; gid: string; said: Set<string>; ply?: number };
   private nav = new Navigation();
   private log = new RemarkLog();
   private voice = new Voice();
@@ -579,6 +634,31 @@ export class App {
 
   /** Resumes the game left unfinished, or starts a new one (`?fen=` always starts a new one). */
   private async start(): Promise<void> {
+    await this.startCoachGame();
+    // A friend's join link (?join=CODE), or the friend game this tab had on the board before a reload.
+    const join = new URLSearchParams(location.search).get('join');
+    let open: { code: string; gid: string } | undefined;
+    try {
+      open = JSON.parse(sessionStorage.getItem(FRIEND_OPEN_KEY) ?? 'null') ?? undefined;
+    } catch {
+      open = undefined;
+    }
+    if (join) {
+      const as = new URLSearchParams(location.search).get('as');
+      history.replaceState(null, '', location.pathname + (import.meta.env.DEV && as ? `?as=${as}` : ''));
+      this.showScreen('friends');
+      void this.joinFriendGame(join);
+    } else if (open && this.friendStore.get(open.gid)) {
+      void this.openFriendEntry(open.gid);
+    }
+    if (this.friendStore.list().some((e) => !e.finished)) {
+      void this.refreshFriends();
+      // Daily games: look again now and then while the app is open.
+      window.setInterval(() => document.visibilityState === 'visible' && void this.refreshFriends(), 120_000);
+    }
+  }
+
+  private async startCoachGame(): Promise<void> {
     const saved = new URLSearchParams(location.search).has('fen') ? undefined : this.store.current();
     if (saved && saved.moves.length) {
       try {
@@ -1113,6 +1193,7 @@ export class App {
    * position, the player keeping their side), or resumes a saved one exactly where it stopped.
    */
   private async newGame(resume?: SavedGame, fromFen?: string, playOn?: { startFen: string; moves: string[]; color: Color }, course?: { tree: CourseTree; tier: number; mode: ModeId }): Promise<void> {
+    this.leaveFriend();
     this.parkPuzzle();
     this.courseGame = course && { tree: course.tree, tier: course.tier, offSaid: false, endSaid: false };
     this.endLesson();
@@ -1223,6 +1304,497 @@ export class App {
     } else {
       this.say({ kind: 'phase', text: `${start}, so I'll ${playOn ? 'move' : 'start'}.`, mood: 'neutral', cue: 'start' });
       await this.opponentMove(id);
+    }
+  }
+
+  // --- Friends (task 9.3) ------------------------------------------------------
+  // A friend game is played on the game screen with the coach silent. The game itself is a
+  // FriendGame (src/friend/): moves go to it, and its views come back here and are laid on the
+  // board (the friend's moves, a takeback both agreed to, the result, a rematch). Each phone saves
+  // the game to its own History, where the coach reviews it like any other.
+
+  private net(): NostrTransport {
+    return (this.transport ??= new NostrTransport());
+  }
+
+  private ensureFriendScreen(): FriendScreen {
+    if (this.friendScreen) return this.friendScreen;
+    const s = new FriendScreen(this.root, {
+      name: () => this.identity.name,
+      setName: (n) => {
+        this.identity.name = n;
+        if (this.friend && !this.friend.fg.view.result) this.friend.fg.rename(this.identity.name);
+        s.say(this.identity.name ? `Your friends will see you as ${this.identity.name}.` : '');
+      },
+      create: (g) => void this.createFriendGame(g),
+      join: (code) => void this.joinFriendGame(code),
+      open: (gid) => void this.openFriendEntry(gid),
+      forget: (gid) => this.forgetFriendGame(gid),
+      share: (code) => void this.shareCode(code),
+      cancelWaiting: () => this.cancelWaiting(),
+      back: () => this.showScreen('play'),
+    });
+    s.dialog.addEventListener('close', () => this.railCurrent());
+    return (this.friendScreen = s);
+  }
+
+  private openFriends(): void {
+    const s = this.ensureFriendScreen();
+    s.open(this.friendItems());
+    if (this.friendStore.list().some((e) => !e.finished)) void this.refreshFriends();
+  }
+
+  /** Asks the relays for the state of every open game (one query): "your move" in the list and on the rail. */
+  private async refreshFriends(): Promise<void> {
+    try {
+      await refreshFriendGames(this.net(), this.identity, this.friendStore, 4000);
+    } catch {
+      /* offline: the list shows what this phone knew */
+    }
+    this.renderRailDot();
+    if (this.friendScreen?.isOpen) this.friendScreen.render(this.friendItems());
+  }
+
+  private renderRailDot(): void {
+    const n = this.friendStore.list().filter((e) => !e.finished && e.myTurn && e.opponent && e.gid !== this.friend?.fg.view.gid).length;
+    this.el['rail-dot'].hidden = !n;
+    this.el['rail-friends'].setAttribute('aria-label', n ? `Friends, your move in ${n} game${n === 1 ? '' : 's'}` : 'Friends');
+  }
+
+  private friendItems(): FriendListItem[] {
+    const now = Date.now();
+    return this.friendStore.list().map((e) => {
+      const joined = !!e.opponent || e.plies > 0;
+      const state: FriendListItem['state'] = e.finished ? 'over' : !joined ? 'waiting' : e.myTurn ? 'your-move' : 'their-move';
+      let detail: string | undefined;
+      if (e.finished && e.result) detail = friendResultText(e.result, e.myColor, 'You', e.opponent || 'Your friend');
+      else if (e.deadline && joined) {
+        const h = Math.max(0, Math.round((e.deadline - now) / 3_600_000));
+        detail = h >= 48 ? `${Math.round(h / 24)} days left` : h >= 1 ? `${h} h left` : 'Under an hour left';
+      }
+      return { key: e.gid, code: formatCode(e.code), opponent: e.opponent || undefined, timeText: timeText(e.tc), state, detail, updatedAt: e.updated };
+    });
+  }
+
+  private friendError(e: unknown): string {
+    return e instanceof FriendError ? e.message : 'Could not reach the relays. Check your connection and try again.';
+  }
+
+  private needName(): boolean {
+    if (this.identity.name) return false;
+    const s = this.ensureFriendScreen();
+    s.say('Put in your name first, so your friend knows it is you.');
+    (s.dialog.querySelector('.friend-name input') as HTMLInputElement | null)?.focus();
+    return true;
+  }
+
+  private async createFriendGame(g: NewFriendGame): Promise<void> {
+    const s = this.ensureFriendScreen();
+    if (this.needName()) return;
+    s.say('Making the game…');
+    const tc: FriendTC = g.kind === 'live' ? { kind: 'live', ...(presetById(g.preset) ?? CLOCK_PRESETS[3]).tc } : { kind: 'daily', days: g.days };
+    try {
+      const fg = await FriendGame.create(this.net(), this.identity, { tc, color: g.color }, { store: this.friendStore });
+      s.waiting = { code: formatCode(fg.code), timeText: timeText(tc) };
+      s.say('');
+      this.playFriend(fg, true);
+      s.render(this.friendItems());
+    } catch (e) {
+      s.say(this.friendError(e));
+    }
+  }
+
+  private async joinFriendGame(code: string): Promise<void> {
+    const s = this.ensureFriendScreen();
+    if (!normalizeCode(code)) return s.say('That is not a game code. It has six letters and digits, like K7M-Q2P.');
+    if (this.needName()) {
+      s.joinCode = formatCode(normalizeCode(code)!);
+      s.render(this.friendItems());
+      return;
+    }
+    s.say('Joining…');
+    try {
+      const fg = await FriendGame.join(this.net(), this.identity, code, { store: this.friendStore });
+      s.say('');
+      s.joinCode = undefined;
+      this.playFriend(fg);
+      this.showScreen('play');
+    } catch (e) {
+      s.say(this.friendError(e));
+    }
+  }
+
+  private async openFriendEntry(gid: string): Promise<void> {
+    if (this.friend?.fg.view.gid === gid) return this.showScreen('play');
+    const e = this.friendStore.get(gid);
+    if (!e) return;
+    const s = this.ensureFriendScreen();
+    s.say('Opening…');
+    try {
+      const fg = await FriendGame.rejoin(this.net(), this.identity, e.code, gid, { store: this.friendStore });
+      s.say('');
+      this.playFriend(fg);
+      if (fg.view.opponent.joined || e.finished) this.showScreen('play');
+      else {
+        s.waiting = { code: formatCode(e.code), timeText: timeText(e.tc) };
+        s.render(this.friendItems());
+      }
+    } catch (err) {
+      s.say(this.friendError(err));
+    }
+  }
+
+  private forgetFriendGame(gid: string): void {
+    if (this.friend?.fg.view.gid === gid) {
+      const fg = this.friend.fg;
+      if (fg.view.canAbort && !fg.view.result) {
+        try {
+          fg.abort();
+        } catch {
+          /* already over */
+        }
+      }
+      this.leaveFriend();
+    }
+    this.friendStore.remove(gid);
+    if (this.friendScreen?.waiting && !this.friend) this.friendScreen.waiting = undefined;
+    this.friendScreen?.render(this.friendItems());
+  }
+
+  private cancelWaiting(): void {
+    const gid = this.friend?.fg.view.gid;
+    if (this.friendScreen) this.friendScreen.waiting = undefined;
+    if (gid) this.forgetFriendGame(gid);
+    else this.friendScreen?.render(this.friendItems());
+  }
+
+  private async shareCode(code: string): Promise<void> {
+    const link = joinLink(code, location.origin + location.pathname);
+    const text = `Play me on Sideline! Game code ${code}`;
+    try {
+      const nav: Partial<Navigator> = navigator;
+      if (nav.share) await nav.share({ title: 'Sideline', text, url: link });
+      else {
+        await navigator.clipboard.writeText(`${text}: ${link}`);
+        this.friendScreen?.say('Link copied. Send it to your friend.');
+      }
+    } catch {
+      /* the share sheet was closed */
+    }
+  }
+
+  /** Leaves the friend game on the board (it goes on on the relays and stays in the list). */
+  private leaveFriend(): void {
+    const f = this.friend;
+    if (!f) return;
+    f.off();
+    f.fg.close();
+    this.friend = undefined;
+    this.el['friend-bar'].hidden = true;
+    this.el['name-top'].hidden = this.el['name-bottom'].hidden = true;
+    this.clockView.hide();
+    try {
+      sessionStorage.removeItem(FRIEND_OPEN_KEY);
+    } catch {
+      /* not critical */
+    }
+    this.renderRailDot();
+  }
+
+  /** Puts a friend game on the board. `stay`: keep the Friends screen open (the code is shown until the friend joins). */
+  private playFriend(fg: FriendGame, stay = false): void {
+    this.save(); // the coach game in progress is kept as it is, to come back to
+    this.parkPuzzle();
+    this.endLesson();
+    this.endEndgame();
+    this.leaveFriend();
+    ++this.gameId;
+    this.waitingReply = false;
+    this.reviewing?.abort?.abort();
+    this.reviewing = undefined;
+    this.puzzling = undefined;
+    this.thinking = false;
+    this.sideline = undefined;
+    this.sidelineToken++;
+    this.sidelineBusy = false;
+    this.onSidelineClosed?.();
+    this.onSidelineClosed = undefined;
+    this.clock = undefined;
+    this.mode = FRIEND;
+    this.friend = { fg, off: () => {}, gid: '', said: new Set() };
+    this.friend.off = fg.on((v) => this.onFriendView(v));
+    try {
+      sessionStorage.setItem(FRIEND_OPEN_KEY, JSON.stringify({ code: fg.code, gid: fg.view.gid }));
+    } catch {
+      /* not critical */
+    }
+    this.loadFriendGame(fg.view);
+    if (!stay) this.showScreen('play');
+    this.railCurrent();
+  }
+
+  /** Builds the board, the record and the clocks from a view (a new game, or a rematch). */
+  private loadFriendGame(v: FriendView): void {
+    const f = this.friend!;
+    f.gid = v.gid;
+    f.said = new Set();
+    const game = new Game(v.myColor);
+    for (const m of v.moves) game.play(m.uci);
+    this.game = game;
+    this.applyFriendResult(v);
+    const id = `friend-${v.gid}`;
+    this.record = this.store.get(id) ?? {
+      version: 1,
+      id,
+      startedAt: Date.now(),
+      updatedAt: Date.now(),
+      startFen: game.startFen,
+      playerColor: v.myColor,
+      level: this.settings.level,
+      mode: 'friend',
+      moves: [],
+      remarks: [],
+      sidelines: [],
+      moments: [],
+      hintsUsed: 0,
+    };
+    this.record.playerColor = v.myColor;
+    this.record.friend = { name: v.opponent.name, code: formatCode(v.code), gid: v.gid, myName: this.identity.name || undefined };
+    if (v.tc.kind === 'live') this.record.clock = { tc: { base: v.tc.base, inc: v.tc.inc }, white: v.tc.base, black: v.tc.base, running: null, since: 0 };
+    const level = levelInfo(this.settings.level);
+    void this.showCoach(level);
+    this.coach = Promise.all([this.analyst, this.book]).then(([a, book]) => new Coach(a, level, v.myColor === 'white' ? 'w' : 'b', FRIEND, book));
+    this.nav.reset(game.moves.length);
+    this.log.clear();
+    this.viewShapes = false;
+    this.board.set({ orientation: v.myColor, lastMove: undefined });
+    this.board.setAutoShapes([]);
+    this.el.choices.hidden = true;
+    this.stopDemo();
+    if (v.tc.kind === 'live') this.clockView.show((now) => this.friendFace(now), () => this.board.state.orientation, (now) => this.friendTick(now));
+    else this.clockView.hide();
+    const name = v.opponent.name || 'your friend';
+    const side = v.myColor === 'white' ? 'White' : 'Black';
+    if (v.result) this.say({ kind: 'phase', text: `This game with ${name} is over: ${friendResultText(v.result, v.myColor, 'you', name)}.`, mood: 'neutral' });
+    else if (!v.opponent.joined) this.say({ kind: 'phase', text: `Waiting for your friend to join with code ${formatCode(v.code)}. You're ${side}. I'll just watch this one, and we can look at it together afterwards.`, mood: 'neutral' });
+    else
+      this.say({
+        kind: 'phase',
+        text: `You're playing ${name}, and you're ${side}${v.moves.length ? '' : v.myColor === 'white' ? ', so you go first' : `, so ${name} goes first`}. I'll stay quiet and watch; we can go through it together afterwards.`,
+        mood: 'neutral',
+        cue: 'start',
+      });
+    if (v.opponent.joined) f.said.add('joined');
+    f.ply = game.moves.length;
+    this.waitingReply = !v.myTurn && !v.result;
+    this.sync();
+    this.friendStatus(v);
+    this.renderFriendBar(v);
+  }
+
+  /** A view came in: the friend's moves, a takeback, offers, the end, a rematch. */
+  private onFriendView(v: FriendView): void {
+    const f = this.friend;
+    if (!f) return;
+    if (v.gid !== f.gid) {
+      // A rematch: the next game in the room, colours swapped.
+      this.loadFriendGame(v);
+      this.say({ kind: 'phase', text: `Rematch! You're ${v.myColor === 'white' ? 'White' : 'Black'} this time.`, mood: 'pleased', cue: 'start' });
+      return this.friendScreen?.render(this.friendItems());
+    }
+    if (this.reviewing || this.puzzling || this.lesson || this.endgame) return; // something else is on the board
+    if (v.opponent.joined && !f.said.has('joined')) {
+      f.said.add('joined');
+      const name = v.opponent.name || 'Your friend';
+      this.say({ kind: 'phase', text: `${name} joined! You're ${v.myColor === 'white' ? 'White, so you go first' : `Black, so ${name} goes first`}.`, mood: 'pleased', cue: 'start' });
+      if (this.record?.friend) this.record.friend.name = v.opponent.name;
+      if (this.friendScreen) this.friendScreen.waiting = undefined;
+      if (this.friendScreen?.isOpen) this.showScreen('play');
+    }
+    const local = this.game.moves.map((m) => m.uci);
+    const remote = v.moves.map((m) => m.uci);
+    const extends_ = local.length <= remote.length && local.every((u, i) => u === remote[i]);
+    let theirMove: string | undefined;
+    const premoved = !!this.board.state.premovable.current;
+    if (extends_ && remote.length > local.length) {
+      for (const u of remote.slice(local.length)) {
+        const m = this.played(this.game.play(u));
+        if (m.color !== v.myColor) theirMove = m.san;
+      }
+    } else if (!extends_) {
+      // A takeback both agreed to (or a correction): the board follows the game.
+      const game = new Game(v.myColor);
+      for (const u of remote) game.play(u);
+      this.game = game;
+      this.log.truncate(game.moves.length);
+      this.board.cancelPremove();
+      this.say({ kind: 'phase', text: 'The move was taken back.', mood: 'neutral' });
+    }
+    const wasOver = this.game.result.over;
+    this.applyFriendResult(v);
+    this.waitingReply = !v.myTurn && !v.result;
+    this.sync();
+    if (!wasOver && this.game.result.over) this.friendEnded(v);
+    else if (theirMove) {
+      this.friendStatus(v, theirMove);
+      if (premoved && v.myTurn && this.board.playPremove()) return;
+    } else this.friendStatus(v);
+    this.renderFriendBar(v);
+    this.renderRailDot();
+  }
+
+  /** The board's result, or the one the phones recorded (resignation, time, agreement, abort). */
+  private applyFriendResult(v: FriendView): void {
+    const r = v.result;
+    if (!r || this.game.result.over) return;
+    const reason = r.reason === 'resign' ? 'resignation' : r.reason === 'timeout' ? 'time' : r.reason === 'abort' ? 'abort' : r.reason === 'agreement' ? 'agreement' : r.reason;
+    this.game.end(r.winner, reason);
+  }
+
+  private friendEnded(v: FriendView): void {
+    const r = v.result;
+    const name = v.opponent.name || 'your friend';
+    if (r) {
+      const won = r.winner === v.myColor;
+      const text = friendResultText(r, v.myColor, 'you', name);
+      this.say({ kind: won ? 'praise' : 'phase', text: `${text[0].toUpperCase()}${text.slice(1)}. ${r.reason === 'abort' ? '' : 'It’s in Game review now, if you want to go through it with me.'}`.trim(), mood: won ? 'pleased' : 'neutral', cue: won ? 'win' : r.winner ? 'loss' : 'draw' });
+    }
+    this.status('Game over.');
+    this.save();
+  }
+
+  private friendStatus(v: FriendView, _theirMove?: string): void {
+    const name = v.opponent.name || 'Your friend';
+    const last = this.game.lastMove;
+    const theirMove = last && last.color !== v.myColor ? last.san : undefined;
+    if (v.result) return this.status('Game over.');
+    if (!v.opponent.joined) return this.status(`Waiting for your friend. Code ${formatCode(v.code)}.`);
+    const net = v.status === 'offline' ? ' (No connection: moves are sent when it comes back.)' : v.sent === 'failed' ? ' (Not sent yet: retrying.)' : '';
+    if (v.myTurn) this.status(`${theirMove ? `${name} played ${theirMove}${this.game.inCheck ? ', check' : ''}. ` : ''}Your move.${net}`);
+    else this.status(`${name}'s move.${v.tc.kind === 'daily' ? ' You can close the app; the game waits in Friends.' : ''}${net}`);
+  }
+
+  /** The bar under the board: Resign / Abort, Offer draw, Ask to take back; the friend's offer to answer; Rematch. */
+  private renderFriendBar(v: FriendView): void {
+    const bar = this.el['friend-bar'];
+    bar.hidden = false;
+    bar.replaceChildren();
+    const name = v.opponent.name || 'Your friend';
+    const button = (text: string, act: () => void, primary = false) => {
+      const b = document.createElement('button');
+      b.textContent = text;
+      if (primary) b.className = 'primary';
+      b.addEventListener('click', () => {
+        try {
+          act();
+        } catch (e) {
+          this.status(this.friendError(e));
+        }
+      });
+      return b;
+    };
+    const fg = this.friend!.fg;
+    // Names by the clocks (the friend's at the top unless the board is flipped).
+    const top = this.board.state.orientation === 'white' ? 'black' : 'white';
+    const label = (el: HTMLElement, side: Color) => {
+      el.hidden = false;
+      el.replaceChildren();
+      if (side !== v.myColor) {
+        const dot = document.createElement('span');
+        dot.className = `presence${v.opponent.online ? ' on' : ''}`;
+        dot.title = v.opponent.online ? 'Online' : 'Not online right now';
+        el.append(dot);
+      }
+      el.append(side === v.myColor ? this.identity.name || 'You' : v.opponent.name || 'Friend');
+    };
+    label(this.el['name-top'], top);
+    label(this.el['name-bottom'], top === 'white' ? 'black' : 'white');
+
+    const o = v.offer;
+    if (o && !o.mine && !v.result !== (o.type === 'rematch')) {
+      const box = document.createElement('div');
+      box.className = 'friend-offer';
+      const t = document.createElement('span');
+      t.textContent = o.type === 'draw' ? `${name} offers a draw.` : o.type === 'takeback' ? `${name} asks to take back their last move.` : `${name} wants a rematch.`;
+      box.append(t, button(o.type === 'rematch' ? 'Play again' : 'Accept', () => fg.answer(true), true), button('No thanks', () => fg.answer(false)));
+      bar.append(box);
+    }
+    if (v.result) {
+      if (!(o && !o.mine && o.type === 'rematch')) bar.append(button(o?.mine && o.type === 'rematch' ? 'Rematch asked…' : 'Rematch', () => fg.rematch(), !o));
+      bar.append(button('Review', () => this.record && void this.openReview(this.store.get(this.record.id) ?? this.record)));
+      bar.append(button('Friends', () => this.showScreen('friends')));
+    } else if (v.opponent.joined) {
+      if (v.canAbort) bar.append(button('Abort', () => confirm('Abort this game? It ends without a result.') && fg.abort()));
+      else bar.append(button('Resign', () => confirm('Resign this game?') && fg.resign()));
+      const mineOffer = o?.mine ? o.type : undefined;
+      const draw = button(mineOffer === 'draw' ? 'Draw offered…' : 'Offer draw', () => fg.offerDraw());
+      (draw as HTMLButtonElement).disabled = !!mineOffer || v.canAbort;
+      const tb = button(mineOffer === 'takeback' ? 'Asked…' : 'Ask to take back', () => fg.askTakeback());
+      (tb as HTMLButtonElement).disabled = !!mineOffer || !v.canTakeback;
+      bar.append(draw, tb);
+    } else {
+      bar.append(button('Share the code', () => void this.shareCode(formatCode(v.code)), true), button('Friends', () => this.showScreen('friends')));
+    }
+    const notes: string[] = [];
+    if (v.declined && !o && !v.result) notes.push(`${name} said no to your ${v.declined.type === 'draw' ? 'draw offer' : v.declined.type === 'takeback' ? 'takeback' : 'rematch'}.`);
+    if (v.tc.kind === 'daily' && v.deadline && !v.result) {
+      const h = Math.max(0, (v.deadline - Date.now()) / 3_600_000);
+      const left = h >= 48 ? `${Math.round(h / 24)} days` : h >= 1 ? `${Math.round(h)} hours` : 'under an hour';
+      notes.push(`${v.myTurn ? 'You have' : `${name} has`} ${left} for this move.`);
+    }
+    if (notes.length) {
+      const p = document.createElement('p');
+      p.className = 'friend-line';
+      p.textContent = notes.join(' ');
+      bar.append(p);
+    }
+  }
+
+  private friendFace(now: number) {
+    const fg = this.friend?.fg;
+    if (!fg || this.reviewing || this.puzzling || this.lesson || this.endgame) return undefined;
+    const v = fg.view;
+    const w = fg.timeLeft('white', now);
+    const b = fg.timeLeft('black', now);
+    if (w === undefined || b === undefined) return undefined;
+    return { white: w, black: b, running: v.result ? null : (v.clock?.running ?? null) };
+  }
+
+  /** Ten times a second in a live game: the friend's flag, claimed when their phone has gone quiet. */
+  private friendTick(now: number): void {
+    const fg = this.friend?.fg;
+    if (!fg || fg.view.result) return;
+    if (fg.flag(now).claimable) {
+      try {
+        fg.claimTimeout();
+      } catch {
+        /* claimed already */
+      }
+    }
+  }
+
+  private async onFriendMove(from: Square, to: Square): Promise<void> {
+    const f = this.friend!;
+    const id = this.gameId;
+    let promotion = '';
+    if (this.game.isPromotion(from, to)) {
+      promotion = await this.askPromotion(this.game.playerColor);
+      if (id !== this.gameId) return;
+    }
+    const before = this.game.moves.length;
+    try {
+      f.fg.move(from + to + promotion);
+    } catch (e) {
+      this.status(this.friendError(e));
+      return this.sync();
+    }
+    // The view may already have played it on the board; if not, play it now.
+    if (this.game.moves.length === before) {
+      this.played(this.game.play(from + to + promotion));
+      this.waitingReply = !this.game.result.over;
+      this.sync();
+      if (this.game.result.over) this.friendEnded(f.fg.view);
+      else this.friendStatus(f.fg.view);
     }
   }
 
@@ -1337,7 +1909,7 @@ export class App {
     if (this.clock) r.clock = this.clock.snapshot();
     const res = this.game.result;
     r.result = res.over ? { winner: res.winner, reason: res.reason } : undefined;
-    if (this.store.save(r)) this.store.setCurrent(res.over ? undefined : r.id);
+    if (this.store.save(r) && !this.friend) this.store.setCurrent(res.over ? undefined : r.id);
   }
 
   /** Pushes the game state to the board and controls. */
@@ -1360,7 +1932,7 @@ export class App {
     const qp = this.reviewing && this.quiz && this.quiz.at > 0 ? lineAt(this.quiz.items[this.quiz.i].fen, this.quiz.line, this.quiz.at) : undefined;
     const last = shown.lastMove;
     // Viewing the past: the board is read-only.
-    const canMove = !this.reviewing && !nav.viewing && g.isPlayerTurn && !g.result.over && !this.thinking && (!this.puzzling || this.puzzling.phase === 'solving') && (!this.lesson || this.lesson.phase === 'quiz') && (!this.endgame || this.endgame.phase === 'play');
+    const canMove = !this.reviewing && !nav.viewing && g.isPlayerTurn && !g.result.over && !this.thinking && (!this.friend || this.friend.fg.view.opponent.joined) && (!this.puzzling || this.puzzling.phase === 'solving') && (!this.lesson || this.lesson.phase === 'quiz') && (!this.endgame || this.endgame.phase === 'play');
     // While the coach picks its reply in a plain game, the player may queue a move (a premove).
     const canPremove = !canMove && this.waitingReply && !this.reviewing && !nav.viewing && !this.puzzling && !this.lesson && !this.endgame && !g.result.over;
     if (!canMove && !canPremove) this.board.cancelPremove();
@@ -1413,7 +1985,10 @@ export class App {
     this.el.takeback.hidden = !this.mode.takebacks;
     (this.el.takeback as HTMLButtonElement).disabled = nav.viewing || this.thinking || !g.moves.some((m) => m.color === g.playerColor);
     (this.el.hint as HTMLButtonElement).disabled = !canMove;
-    this.el.hint.hidden = !!this.reviewing;
+    // No help during a game against a friend: the coach only watches.
+    this.el.hint.hidden = !!this.reviewing || !!this.friend;
+    this.el.ask.hidden = !!this.friend;
+    if (!this.friend) this.el['friend-bar'].hidden = true;
     this.el['review-play'].hidden = !this.reviewing;
     // A sideline can start from any shown position (also an earlier one), unless the coach is busy.
     this.el.sideline.hidden = !this.mode.sidelines;
@@ -1538,7 +2113,8 @@ export class App {
 
   /** The end card's line for the live game's winner. */
   private winnerText(winner: Color): string {
-    return winner === this.game.playerColor ? 'You win' : 'The coach wins';
+    if (winner === this.game.playerColor) return 'You win';
+    return this.friend ? `${this.friend.fg.view.opponent.name || 'Your friend'} wins` : 'The coach wins';
   }
 
   /** A button that opens a small menu under it; any tap outside, Esc or choosing an item closes it. */
@@ -2014,6 +2590,7 @@ export class App {
     if (this.puzzling) return this.onPuzzleMove(from, to);
     if (this.lesson) return this.onLessonMove(from, to);
     if (this.endgame) return this.onEndgameMove(from, to);
+    if (this.friend) return this.onFriendMove(from, to);
     this.clearOpportunity();
     const id = this.gameId;
     let promotion = '';
@@ -2299,6 +2876,7 @@ export class App {
       return;
     }
     this.save(); // the game in progress stays as it is, to come back to
+    this.leaveFriend();
     this.parkPuzzle();
     this.endLesson();
     this.endEndgame();
@@ -2313,7 +2891,7 @@ export class App {
     this.onSidelineClosed = undefined;
     const moments = sortedMoments(saved);
     const im = saved.imported;
-    const opponent = im ? (saved.playerColor === 'white' ? im.black : im.white) : undefined;
+    const opponent = im ? (saved.playerColor === 'white' ? im.black : im.white) : saved.friend?.name;
     this.game = game;
     this.mode = REVIEW;
     this.record = saved;
@@ -2902,12 +3480,12 @@ export class App {
       // An imported game may have no result (a pasted PGN without one): it is listed all the same.
       const winner = g.result?.winner;
       const won = !names && !!winner && winner === g.playerColor;
-      const result = !g.result ? 'no result' : !winner ? 'draw' : names ? `${winner === 'white' ? 'White' : 'Black'} won` : won ? 'you won' : g.imported ? 'you lost' : 'coach won';
+      const result = !g.result ? 'no result' : !winner ? 'draw' : names ? `${winner === 'white' ? 'White' : 'Black'} won` : won ? 'you won' : g.imported || g.friend ? 'you lost' : 'coach won';
       chip.textContent = result;
       chip.classList.toggle('win', won);
       chip.classList.toggle('loss', !names && !!winner && !won);
       title.textContent = names ? `${date} · ${names.w} vs ${names.b} · study` : `${date} · ${side} vs ${this.opponentName(g)}`;
-      meta.textContent = `${g.imported ? '' : `${modeInfo(g.mode).name} · `}${moveCount}${moments}${takebacks}`;
+      meta.textContent = `${g.imported ? '' : g.friend ? 'Friend game · ' : `${modeInfo(g.mode).name} · `}${moveCount}${moments}${takebacks}`;
       const graph = document.createElement('div');
       graph.className = 'h-graph';
       const buttons = document.createElement('div');
@@ -2945,6 +3523,7 @@ export class App {
   /** The other side's name on a card: the imported game's player, or the coach the game was played against. */
   private opponentName(g: SavedGame): string {
     if (g.imported) return (g.playerColor === 'white' ? g.imported.black : g.imported.white) || 'opponent';
+    if (g.friend) return g.friend.name || 'a friend';
     return levelInfo(g.level).coach.name;
   }
 

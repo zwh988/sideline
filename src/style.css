@@ -3904,3 +3904,18 @@ cg-board square.v-wrong {
   font-size: var(--fs-sm);
   color: var(--muted);
 }
+
+/* The friend bar sits under the board on phones (after the context line), and in the action slot on foldables. */
+@media (max-width: 760px), (max-width: 1000px) and (max-aspect-ratio: 1/1) {
+  .friend-bar {
+    order: 4;
+    margin: 0 12px;
+  }
+}
+
+@media (min-width: 700px) and (max-width: 1000px) and (min-aspect-ratio: 4/5) and (max-aspect-ratio: 1/1) {
+  .friend-bar {
+    grid-area: act;
+    margin: 8px 0 0;
+  }
+}

@@ -75,6 +75,8 @@ export class FriendScreen {
   private choice = loadNew();
   /** A game just made, waiting for the friend: its code is shown big. */
   waiting?: { code: string; timeText: string };
+  /** A code to join, kept in the box (from a join link, waiting for the player's name). */
+  joinCode?: string;
 
   constructor(
     root: HTMLElement,
@@ -211,6 +213,7 @@ export class FriendScreen {
     code.autocapitalize = 'characters';
     code.spellcheck = false;
     code.setAttribute('aria-label', 'Game code');
+    if (this.joinCode) code.value = this.joinCode;
     const go = el('button', 'primary', 'Join');
     const doJoin = () => code.value.trim() && this.h.join(code.value);
     go.addEventListener('click', doJoin);
@@ -231,7 +234,9 @@ export class FriendScreen {
       for (const i of [...active, ...over]) list.append(this.item(i));
       games.append(list);
       if (over.length) games.append(el('p', 'history-note', 'Finished games are also in Game review, where the coach can go through them with you.'));
-      b.append(games);
+      // When a friend waits for you, your games come first.
+      if (active.some((i) => i.state === 'your-move')) b.insertBefore(games, nameCard);
+      else b.append(games);
     }
 
     b.append(
