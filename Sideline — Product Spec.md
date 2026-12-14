@@ -23,7 +23,7 @@ A chess app where you play against an AI coach who thinks aloud, hints at the ri
 
 - Deep engine analysis tools, evaluation graphs, multi-line analysis boards.
 - Large opening databases or memorizing long lines.
-- Online play against other people.
+- Matchmaking with strangers. (Playing friends by room code, live with a clock or daily, is in: STATE decision 80.)
 - Players above about 1600–1800 (later, with expert help).
 
 ## Coaching principles

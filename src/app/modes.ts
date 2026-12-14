@@ -5,7 +5,7 @@
 //   Sparring: serious moments only, hints only on request, no takebacks,
 //             no plans revealed.
 
-export type ModeId = 'lesson' | 'sparring' | 'review' | 'puzzle' | 'opening' | 'endgame';
+export type ModeId = 'lesson' | 'sparring' | 'review' | 'puzzle' | 'opening' | 'endgame' | 'friend';
 
 export interface Mode {
   id: ModeId;
@@ -63,3 +63,9 @@ export const OPENING: Mode = { id: 'opening', name: 'Openings', prompts: false, 
  * The endgame mode words its own moments (a lost win, stalemate); no prompts, small talk or the game's takebacks.
  */
 export const ENDGAME: Mode = { id: 'endgame', name: 'Endgames', prompts: false, smallTalk: false, minorMistakes: false, takebacks: false, revealsPlans: false, sidelines: false };
+
+/**
+ * A game against a friend (task 9.3): the coach is silent and plays no moves; the friend's moves come over the
+ * network. Takebacks are a request the friend answers, not this switch. Not a Mode select choice.
+ */
+export const FRIEND: Mode = { id: 'friend', name: 'Friend', prompts: false, smallTalk: false, minorMistakes: false, takebacks: false, revealsPlans: false, sidelines: false };

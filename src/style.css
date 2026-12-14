@@ -3703,3 +3703,204 @@ cg-board square.v-wrong {
   font-size: var(--fs-sm);
   color: var(--muted);
 }
+
+/* Friends screen (task 9.3) */
+.friends-body {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-3);
+  max-width: 560px;
+}
+
+.friend-card {
+  padding: var(--sp-3) var(--sp-4);
+  border: 1px solid var(--border);
+  border-radius: var(--r-lg);
+  background: var(--panel);
+}
+
+.friend-card h3 {
+  margin: 0 0 var(--sp-2);
+  font-size: var(--fs-md);
+}
+
+.friend-card .settings-list label {
+  margin-bottom: var(--sp-2);
+}
+
+.friend-name {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  color: var(--muted);
+  font-size: var(--fs-sm);
+}
+
+.friend-name input,
+.friend-code-input {
+  min-height: var(--h-sm);
+  padding-inline: var(--sp-3);
+  font: inherit;
+  font-size: 16px; /* no zoom on phones */
+}
+
+.friend-code-input {
+  flex: 1 1 160px;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+}
+
+.seg {
+  display: inline-flex;
+  margin-bottom: var(--sp-2);
+  border: 1px solid var(--border);
+  border-radius: var(--r-pill);
+  overflow: hidden;
+}
+
+.seg-item {
+  min-height: var(--h-sm);
+  padding-inline: var(--sp-4);
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  font-weight: 700;
+}
+
+.seg-item[aria-pressed='true'] {
+  background: var(--text);
+  color: var(--bg);
+}
+
+.friend-code {
+  margin: var(--sp-2) 0;
+  font-size: clamp(32px, 10vw, 48px);
+  font-weight: 800;
+  letter-spacing: 0.12em;
+  font-variant-numeric: tabular-nums;
+  text-align: center;
+  user-select: all;
+}
+
+.friend-waiting {
+  border-color: var(--good);
+}
+
+.friend-list {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.friend-item {
+  display: flex;
+  align-items: stretch;
+  gap: var(--sp-1);
+}
+
+.friend-open {
+  position: relative;
+  flex: 1;
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 2px var(--sp-2);
+  min-height: 52px;
+  padding: var(--sp-2) var(--sp-3) var(--sp-2) 26px;
+  text-align: left;
+}
+
+.friend-who {
+  font-weight: 800;
+}
+
+.friend-state {
+  font-weight: 700;
+  color: var(--muted);
+  text-align: right;
+}
+
+.friend-item.your-move .friend-state {
+  color: var(--good);
+}
+
+.friend-meta {
+  grid-column: 1 / -1;
+  font-size: var(--fs-sm);
+  color: var(--muted);
+}
+
+.friend-dot,
+.rail-dot {
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: var(--good);
+}
+
+.friend-dot {
+  position: absolute;
+  left: 10px;
+  top: 50%;
+  translate: 0 -50%;
+}
+
+.friend-item.over .friend-open {
+  opacity: 0.75;
+}
+
+.friend-forget {
+  min-width: 44px;
+}
+
+.rail-item {
+  position: relative;
+}
+
+.rail-dot {
+  position: absolute;
+  top: 8px;
+  right: calc(50% - 18px);
+}
+
+/* The bar under the board in a friend game: resign, draw, takeback, and the friend's offers */
+.friend-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--sp-2);
+  margin-top: var(--sp-2);
+}
+
+.friend-bar[hidden] {
+  display: none;
+}
+
+.friend-bar .friend-offer {
+  flex: 1 0 100%;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--sp-2);
+  padding: var(--sp-2) var(--sp-3);
+  border: 2px solid var(--good);
+  border-radius: var(--r-md);
+  background: var(--panel);
+  font-weight: 700;
+}
+
+.friend-bar .friend-offer span {
+  flex: 1 1 160px;
+}
+
+.friend-bar button {
+  min-height: var(--h-sm);
+}
+
+.friend-line {
+  flex: 1 0 100%;
+  font-size: var(--fs-sm);
+  color: var(--muted);
+}

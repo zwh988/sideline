@@ -270,6 +270,7 @@ const RAIL_ICONS = {
   openings: '<svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true"><path d="M12 7c-2-1.6-4.6-2-8-2v13c3.4 0 6 .4 8 2 2-1.6 4.6-2 8-2V5c-3.4 0-6 .4-8 2zM12 7v13" stroke="currentColor" stroke-width="2" stroke-linejoin="round" fill="none"/></svg>',
   train: '<svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true"><circle cx="12" cy="12" r="8.5" stroke="currentColor" stroke-width="2" fill="none"/><circle cx="12" cy="12" r="4.5" stroke="currentColor" stroke-width="2" fill="none"/><circle cx="12" cy="12" r="1.3" fill="currentColor"/></svg>',
   endgames: '<svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true"><path d="M9 4h6M12 4v4M8.5 8h7l-1 5h-5zM9.5 13 8 19h8l-1.5-6M6.5 20h11" stroke="currentColor" stroke-width="2" stroke-linejoin="round" stroke-linecap="round" fill="none"/></svg>',
+  friends: '<svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true"><circle cx="8.5" cy="8" r="3.2" stroke="currentColor" stroke-width="2" fill="none"/><circle cx="16.5" cy="9.5" r="2.6" stroke="currentColor" stroke-width="2" fill="none"/><path d="M3 19c.6-3.4 2.8-5.2 5.5-5.2S13.4 15.6 14 19M14.5 14.6c.6-.3 1.3-.4 2-.4 2.3 0 4 1.5 4.5 4.8" stroke="currentColor" stroke-width="2" stroke-linecap="round" fill="none"/></svg>',
   vision: '<svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true"><path d="M4 4h16v16H4zM4 12h16M12 4v16" stroke="currentColor" stroke-width="2" stroke-linejoin="round" fill="none"/><path d="M12 4h8v8h-8zM4 12h8v8H4z" fill="currentColor" opacity=".35"/></svg>',
 };
 
@@ -311,7 +312,7 @@ function miniBoard(fen: string, side: 'w' | 'b', pieceUrl: (code: string) => str
   return d;
 }
 
-type Screen = 'play' | 'review' | 'settings' | 'puzzles' | 'openings' | 'train' | 'vision' | 'endgames';
+type Screen = 'play' | 'review' | 'settings' | 'puzzles' | 'openings' | 'train' | 'vision' | 'endgames' | 'friends';
 
 /** A puzzle session (task 3.2): the coach's set, the puzzle on the board and how this try is going. */
 /** "3. " or "3… " for the `ply`th move (1-based) from a start FEN. */
@@ -594,6 +595,7 @@ export class App {
     this.root.innerHTML = `
       <nav class="rail" aria-label="Main">
         <button id="rail-play" class="rail-item" aria-current="page">${RAIL_ICONS.play}<span>Play</span></button>
+        <button id="rail-friends" class="rail-item">${RAIL_ICONS.friends}<span>Friends</span><span id="rail-dot" class="rail-dot" hidden></span></button>
         <button id="rail-train" class="rail-item">${RAIL_ICONS.train}<span>Train</span></button>
         <button id="history-open" class="rail-item">${RAIL_ICONS.review}<span>Game review</span></button>
         <button id="rail-settings" class="rail-item">${RAIL_ICONS.settings}<span>Settings</span></button>
@@ -693,13 +695,13 @@ export class App {
       <main class="layout">
         <div id="board-area" class="board-area">
           <div class="board-stack">
-            <div class="player-row"><div id="cap-top" class="captured" role="img"></div><span id="clock-top" class="clock" hidden></span></div>
+            <div class="player-row"><div id="cap-top" class="captured" role="img"></div><span id="name-top" class="clock-name" hidden></span><span id="clock-top" class="clock" hidden></span></div>
             <div class="board-frame">
               <div id="board" class="cg-wrap"></div>
               <div id="promotion" class="promotion" hidden></div>
               <div id="board-note" class="board-note" aria-live="assertive" hidden></div>
             </div>
-            <div class="player-row"><div id="cap-bottom" class="captured" role="img"></div><span id="clock-bottom" class="clock" hidden></span></div>
+            <div class="player-row"><div id="cap-bottom" class="captured" role="img"></div><span id="name-bottom" class="clock-name" hidden></span><span id="clock-bottom" class="clock" hidden></span></div>
           </div>
           <div class="nav" role="group" aria-label="Move navigation">
             <button id="nav-start" aria-label="First position">«</button>
@@ -715,6 +717,7 @@ export class App {
               <button id="review-next" class="primary" aria-label="Next moment">›</button>
             </div>
           </div>
+          <div id="friend-bar" class="friend-bar" hidden></div>
           <div id="viewbar" class="viewbar" hidden>
             <span id="viewtext"></span>
             <button id="back-to-game" class="primary">Back to game</button>
@@ -793,7 +796,7 @@ export class App {
         </aside>
       </main>`;
 
-    for (const id of ['board', 'promotion', 'bubble', 'bubble-box', 'mood', 'portrait', 'react-props', 'choices', 'status', 'moves', 'level', 'mode', 'color', 'takeback', 'hint', 'board-area', 'viewbar', 'viewtext', 'nav-start', 'nav-back', 'nav-forward', 'nav-live', 'back-to-game', 'cap-top', 'cap-bottom', 'clock-top', 'clock-bottom', 'clock', 'ng-clock', 'ng-clock-row', 'ng-clock-note', 'board-note', 'ask', 'ask-menu', 'sideline', 'sideline-bar', 'chart', 'chart-wrap', 'sideline-arrows', 'sideline-undo', 'sideline-hint', 'focus-back', 'history', 'history-open', 'history-close', 'history-note', 'history-list', 'rail-play', 'rail-settings', 'newgame', 'ng-level', 'ng-mode', 'plain', 'sound', 'ng-color', 'ng-cancel', 'ng-start', 'settings-screen', 'settings-close', 'review-bar', 'review-text', 'review-strip', 'review-dots', 'review-timeline', 'review-next', 'review-prev', 'review-here', 'review-here-label', 'review-moments', 'review-play', 'review-head', 'review-count', 'import-open', 'data-note', 'sync-note', 'sync-off', 'sync-on', 'sync-token', 'sync-connect', 'sync-now', 'sync-disconnect', 'backup', 'restore', 'restore-file', 'rail-train', 'train-screen', 'train-close', 'train-list', 'puzzles-screen', 'puzzles-close', 'puzzles-note', 'puzzles-list', 'puzzle-bar', 'puzzle-text', 'puzzle-skip', 'puzzle-exit', 'openings-screen', 'openings-close', 'openings-note', 'openings-list', 'openings-title', 'lesson-bar', 'lesson-text', 'lesson-exit', 'endgames-screen', 'endgames-title', 'endgames-close', 'endgames-list', 'endgames-note', 'endgame-bar', 'endgame-text', 'endgame-next', 'endgame-restart', 'endgame-exit']) {
+    for (const id of ['board', 'promotion', 'bubble', 'bubble-box', 'mood', 'portrait', 'react-props', 'choices', 'status', 'moves', 'level', 'mode', 'color', 'takeback', 'hint', 'board-area', 'viewbar', 'viewtext', 'nav-start', 'nav-back', 'nav-forward', 'nav-live', 'back-to-game', 'cap-top', 'cap-bottom', 'clock-top', 'clock-bottom', 'name-top', 'name-bottom', 'friend-bar', 'rail-friends', 'rail-dot', 'clock', 'ng-clock', 'ng-clock-row', 'ng-clock-note', 'board-note', 'ask', 'ask-menu', 'sideline', 'sideline-bar', 'chart', 'chart-wrap', 'sideline-arrows', 'sideline-undo', 'sideline-hint', 'focus-back', 'history', 'history-open', 'history-close', 'history-note', 'history-list', 'rail-play', 'rail-settings', 'newgame', 'ng-level', 'ng-mode', 'plain', 'sound', 'ng-color', 'ng-cancel', 'ng-start', 'settings-screen', 'settings-close', 'review-bar', 'review-text', 'review-strip', 'review-dots', 'review-timeline', 'review-next', 'review-prev', 'review-here', 'review-here-label', 'review-moments', 'review-play', 'review-head', 'review-count', 'import-open', 'data-note', 'sync-note', 'sync-off', 'sync-on', 'sync-token', 'sync-connect', 'sync-now', 'sync-disconnect', 'backup', 'restore', 'restore-file', 'rail-train', 'train-screen', 'train-close', 'train-list', 'puzzles-screen', 'puzzles-close', 'puzzles-note', 'puzzles-list', 'puzzle-bar', 'puzzle-text', 'puzzle-skip', 'puzzle-exit', 'openings-screen', 'openings-close', 'openings-note', 'openings-list', 'openings-title', 'lesson-bar', 'lesson-text', 'lesson-exit', 'endgames-screen', 'endgames-title', 'endgames-close', 'endgames-list', 'endgames-note', 'endgame-bar', 'endgame-text', 'endgame-next', 'endgame-restart', 'endgame-exit']) {
       this.el[id] = this.root.querySelector(`#${id}`)!;
     }
     this.clockView = new ClockView(this.el['clock-top'], this.el['clock-bottom']);
@@ -860,7 +863,7 @@ export class App {
       void this.newGame();
     });
     // The rail (a column on desktop, the tab bar on phones) switches screens; Game review and Settings sit over the game.
-    for (const [id, screen] of [['rail-play', 'play'], ['rail-train', 'train'], ['history-open', 'review'], ['rail-settings', 'settings']] as const) {
+    for (const [id, screen] of [['rail-play', 'play'], ['rail-friends', 'friends'], ['rail-train', 'train'], ['history-open', 'review'], ['rail-settings', 'settings']] as const) {
       this.el[id].addEventListener('click', () => {
         if (screen === 'play' && (this.puzzling || this.lesson || this.endgame)) return void this.backToGame();
         if (screen === 'train') this.openingView = undefined; // Train always opens on its hub
@@ -1055,6 +1058,8 @@ export class App {
     const openings = this.el['openings-screen'] as HTMLDialogElement;
     const train = this.el['train-screen'] as HTMLDialogElement;
     if (screen !== 'train' && train.open) train.close();
+    if (screen !== 'friends') this.friendScreen?.close();
+    if (screen === 'friends') this.openFriends();
     if (screen !== 'vision') this.vision?.close();
     const endgames = this.el['endgames-screen'] as HTMLDialogElement;
     if (screen !== 'endgames' && endgames.open) endgames.close();
@@ -1095,8 +1100,8 @@ export class App {
   private railCurrent(): void {
     const open = (id: string) => (this.el[id] as HTMLDialogElement).open;
     const training = !!this.vision?.isOpen || open('endgames-screen') || !!this.endgame || open('train-screen') || open('openings-screen') || open('puzzles-screen') || !!this.puzzling || !!this.lesson;
-    const screen = open('history') ? 'history-open' : open('settings-screen') ? 'rail-settings' : training ? 'rail-train' : 'rail-play';
-    for (const id of ['rail-play', 'rail-train', 'history-open', 'rail-settings']) {
+    const screen = open('history') ? 'history-open' : open('settings-screen') ? 'rail-settings' : training ? 'rail-train' : this.friendScreen?.isOpen ? 'rail-friends' : 'rail-play';
+    for (const id of ['rail-play', 'rail-friends', 'rail-train', 'history-open', 'rail-settings']) {
       if (id === screen) this.el[id].setAttribute('aria-current', 'page');
       else this.el[id].removeAttribute('aria-current');
     }
