@@ -1340,7 +1340,8 @@ export class App {
     const area = this.el['board-area'];
     const note = this.el['board-note'];
     const c = new Chess(fen);
-    const res = resultOf(c);
+    // A position alone can't show a repetition (or the fifty-move count from its history): the live game's own result can.
+    const res = final ? this.game.result : resultOf(c);
     const mate = c.isCheckmate();
     const draw = res.over && !mate;
     const check = c.inCheck() && !mate;
