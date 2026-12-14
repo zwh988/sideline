@@ -486,5 +486,37 @@ Done the same day: drill runs vary, the line's name said at its end (Learn) and 
 - ⬜ **R.7** Maybe: quiz moments you miss become Train practice cards (1, 3, 7 days). Discuss first.
 - ⬜ **R.3** New art from the user: "celebrating" and "aghast" portraits per coach (12 pictures, same size and framing as the others); then point `reactions.ts` at them and preload them.
 
+## Phase 9: Clocks, and playing friends (Dec 15; the user asked for it overnight, "think it through from the player's side")
+
+Why (the user, Dec 15): against the coaches "I'm not thinking and playing very loosely because it's not against real people and I can take back whenever". Two answers: Sparring gets a clock (more apart from Lesson), and real games against friends.
+
+### ⬜ 9.1 Clock in Sparring
+- `src/app/clock.ts` (done): `ChessClock`, presets (1, 3|2, 5|3, 10|5, 15|10, 30), `formatClock`.
+- New game sheet: Sparring shows a Clock select (Off and the presets; default 10 | 5, remembered). Lesson has no clock.
+- **The coach uses its own clock like a person** (the user's worry: a timed player against an instant coach is unfair, and in a real game you think on the opponent's time). Its think time comes from its clock: about half a human's even share (time left / moves still to play + most of the increment), quicker for recaptures, a single legal move, book moves and the first moves, longer in sharp positions, some randomness, never more than a slice of what's left; in time trouble it moves fast. Its clock really runs, so the player thinks on the coach's time (premoves stay). The coach never loses on time by design.
+- A flag ends the game: the player out of time loses (a draw if the coach can't mate: insufficient material); saved with the result and reason.
+- The clocks pause while the app is in the background (a phone call) and say so on return; against a friend they don't.
+- Clock times are saved per move (reload resumes the clocks; PGN gets `[TimeControl]` and `{[%clk]}`).
+
+### ⬜ 9.2 Friend play: transport and game protocol (no UI)
+- **Transport: Nostr relays** (decided Dec 15, overnight; the Nov 30 recommendation was Firebase but it needs an account and a server-side project, which bends rule 4). Public relays are free, need no account or key, keep events (so daily games work while both phones are off) and deliver live over WebSocket (so live games work on mobile data). Several relays at once for reliability. The transport sits behind an interface so Firebase can replace it if relays let us down.
+- Each device has a key pair made on first use (localStorage), its identity; a display name set on the device.
+- A room code (6 characters, no look-alikes) plus a join link (`?join=CODE`). The code derives the room's tag and an AES-GCM key: what goes to the relays is encrypted, so the moves and names aren't readable by others.
+- Each seat publishes one replaceable event (its whole view: setup, moves, clocks, offers, result); the game is merged from both, each side's moves trusted only from that side. Moves checked with chess.js.
+- Live games: clock presets; each side's clock is measured on its own phone; a flag is claimed by the side out of time, or by the opponent after a grace when the other phone is gone.
+- Daily games (like Chess.com): 1, 2, 3 or 7 days per move; the time runs out at a deadline; many at once.
+- Resign, draw offer, takeback request (only if both agree), abort before both have moved, rematch (colours swapped).
+- Rejoin: the same phone rejoins a room by its code (or from its list); the game is rebuilt from the relays.
+
+### ⬜ 9.3 Friend play: screens
+- A **Friends** screen in the rail: your name, New game (live with a clock / daily; your colour), Join with a code, your games (your move first, with a dot), finished games go to History.
+- The game on the game screen: names and clocks above and below the board, coach silent, buttons Resign, Offer draw, Ask to take back; offers shown as a card the other side answers. Sound and a vibration on the friend's move; a "your move" dot on the rail.
+- Share the code (Web Share on phones, copy on desktop) with the link.
+- When the game ends: saved to History with the friend's name (PGN headers), reviewable like any game; Rematch.
+
+### ⬜ 9.4 Later (not now)
+- Notifications for daily games when the app is closed (needs a push service; not possible on a static site without one).
+- Coach comments during friend games; chat (fixed quick messages only, if at all).
+
 ## Phase 7: Higher levels
 - ⬜ 7.1 Levels 4–6 content and patterns, with input from stronger players.
