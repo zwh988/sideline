@@ -1207,6 +1207,31 @@ button.primary {
   font-weight: 400;
 }
 
+/* How long each move took: a bar under the move, against the game's longest think */
+.moves .mv:has(.mv-bar) {
+  position: relative;
+  padding-bottom: 9px;
+}
+
+.moves .mv-bar {
+  position: absolute;
+  left: 4px;
+  bottom: 3px;
+  height: 4px;
+  width: calc((100% - 8px) * var(--w));
+  border-radius: 2px;
+  background: color-mix(in srgb, var(--muted) 55%, transparent);
+}
+
+.moves .mv-bar.long {
+  background: var(--warn, #e0a340);
+}
+
+.moves .mv.cur .mv-bar {
+  background: currentColor;
+  opacity: 0.6;
+}
+
 .moves .mv.cur .mv-time {
   color: inherit;
   opacity: 0.8;
@@ -1221,9 +1246,41 @@ button.primary {
   .moves li.moves-tc {
     display: flex;
     align-items: center;
+    gap: 6px;
     padding: 0 10px 0 2px;
     white-space: nowrap;
   }
+
+  .moves .time-chart {
+    width: 120px;
+    height: 32px;
+    margin-top: 0;
+  }
+}
+
+.moves .time-chart {
+  display: block;
+  width: 100%;
+  height: 40px;
+  margin-top: 4px;
+}
+
+.time-chart line {
+  stroke: var(--border);
+  stroke-width: 1;
+  vector-effect: non-scaling-stroke;
+}
+
+.time-chart rect.w {
+  fill: #eef0ec;
+}
+
+.time-chart rect.b {
+  fill: color-mix(in srgb, var(--muted) 70%, #3a3f3c);
+}
+
+.time-chart rect.long {
+  fill: var(--warn);
 }
 
 .moves li.moves-tc {

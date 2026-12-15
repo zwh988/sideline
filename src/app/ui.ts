@@ -136,6 +136,31 @@ function spentText(ms: number): string {
   return `${Math.floor(r / 60)}:${String(r % 60).padStart(2, '0')}`;
 }
 
+/**
+ * The game's think times as a small chart: a bar per move, White's up and Black's down from the middle line,
+ * the height by the square root of the time against the longest; long thinks in the warning colour.
+ */
+function timeChart(times: (number | undefined)[], avg: number[]): string {
+  if (!times.some((t) => t !== undefined)) return '';
+  const longest = Math.max(1, ...times.map((t) => t ?? 0));
+  const n = Math.max(times.length, 20);
+  const W = 200;
+  const H = 40;
+  const mid = H / 2;
+  const step = W / n;
+  const bars = times
+    .map((t, i) => {
+      if (t === undefined) return '';
+      const h = Math.max(1, Math.sqrt(t / longest) * (mid - 1));
+      const long = t > 2 * avg[i % 2] && t > 10_000;
+      const x = (i * step + step * 0.15).toFixed(1);
+      const y = (i % 2 === 0 ? mid - h : mid).toFixed(1);
+      return `<rect x="${x}" y="${y}" width="${(step * 0.7).toFixed(1)}" height="${h.toFixed(1)}" class="${i % 2 === 0 ? 'w' : 'b'}${long ? ' long' : ''}"><title>${i % 2 === 0 ? 'White' : 'Black'}: ${spentText(t)}</title></rect>`;
+    })
+    .join('');
+  return `<svg class="time-chart" viewBox="0 0 ${W} ${H}" preserveAspectRatio="none" role="img" aria-label="Time taken per move"><line x1="0" y1="${mid}" x2="${W}" y2="${mid}"/>${bars}</svg>`;
+}
+
 /** The clock's two selects: base time (or Off) and the increment. */
 const baseOptions = (): string => `<option value="off">Off</option>${BASE_MINUTES.map((b) => `<option value="${b}">${b} min</option>`).join('')}`;
 const incOptions = (): string => INC_SECONDS.map((i) => `<option value="${i}">${i ? `+${i} s` : 'No increment'}</option>`).join('');
@@ -2483,17 +2508,32 @@ export class App {
     // A timed game: the time control on top and each move's time taken (from the clock left after it).
     const tc = this.record?.clock?.tc;
     const left = tc ? this.record?.clocks : undefined;
-    const spent = (ply: number): string => {
+    const spentMs = (ply: number): number | undefined => {
       const now = left?.[ply - 1];
-      if (now === undefined || ply === 1) return ''; // the first move is free: its clock hadn't started
+      if (now === undefined || ply === 1) return undefined; // the first move is free: its clock hadn't started
       const before = ply > 2 ? left![ply - 3] : tc!.base;
-      if (before === undefined) return '';
-      return `<small class="mv-time">${spentText(before - now + tc!.inc)}</small>`;
+      return before === undefined ? undefined : Math.max(0, before - now + tc!.inc);
+    };
+    // A bar under each move, as long as its think against the game's longest (square root, so short thinks still
+    // show); a long think (over twice the side's average and 10 s) stands out in colour.
+    const times = this.game.moves.map((_, i) => spentMs(i + 1));
+    const longest = Math.max(1, ...times.map((t) => t ?? 0));
+    const average = (side: number): number => {
+      const own = times.filter((t, i) => t !== undefined && i % 2 === side) as number[];
+      return own.length ? own.reduce((x, y) => x + y, 0) / own.length : 0;
+    };
+    const avg = [average(0), average(1)];
+    const spent = (ply: number): string => {
+      const ms = times[ply - 1];
+      if (ms === undefined) return '';
+      const long = ms > 2 * avg[(ply - 1) % 2] && ms > 10_000;
+      const w = Math.max(0.04, Math.sqrt(ms / longest));
+      return `<small class="mv-time">${spentText(ms)}</small><i class="mv-bar${long ? ' long' : ''}" style="--w:${w.toFixed(3)}" aria-hidden="true"></i>`;
     };
     const cell = (c?: { san: string; ply: number }) =>
       !c ? '<span></span>' : c.ply === 0 ? `<span>${c.san}</span>` : `<button data-ply="${c.ply}" class="mv">${c.san}${mark(c.ply)}${spent(c.ply)}</button>`;
     const first = Number(full) || 1;
-    const rows: string[] = tc ? [`<li class="moves-tc">${clockLabel(tc.base / 60_000, tc.inc / 1000)}</li>`] : [];
+    const rows: string[] = tc ? [`<li class="moves-tc"><span>${clockLabel(tc.base / 60_000, tc.inc / 1000)}</span>${timeChart(times, avg)}</li>`] : [];
     for (let i = 0; i < cells.length; i += 2) {
       rows.push(`<li><span class="num">${first + i / 2}.</span>${cell(cells[i])}${cell(cells[i + 1])}</li>`);
     }
