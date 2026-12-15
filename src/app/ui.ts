@@ -53,7 +53,7 @@ import { applyLoaded, fetchTheme, portraitUrl, type LoadedTheme } from './theme'
 import { listAnd } from '../coach/templates';
 import { PIECE_NAME } from '../coach/facts';
 import { defends } from '../coach/opening-ideas';
-import { BASE_MINUTES, ChessClock, DEFAULT_CLOCK_ID, INC_SECONDS, presetById } from './clock';
+import { BASE_MINUTES, ChessClock, DEFAULT_CLOCK_ID, INC_SECONDS, clockLabel, presetById } from './clock';
 import { ClockView } from './clock-view';
 import { coachThinkMs } from './thinktime';
 import { SparringRecord, outcomeFor, tallyText } from './sparring';
@@ -127,6 +127,15 @@ function friendResultText(r: FriendResult, myColor: Color, me: string, them: str
       return 'a draw by the fifty-move rule';
   }
 }
+/** A move's time taken: "0.8s" under 10 s, "12s", "1:05". */
+function spentText(ms: number): string {
+  const s = Math.max(0, ms) / 1000;
+  if (s < 10) return `${s.toFixed(1)}s`;
+  if (s < 60) return `${Math.round(s)}s`;
+  const r = Math.round(s);
+  return `${Math.floor(r / 60)}:${String(r % 60).padStart(2, '0')}`;
+}
+
 /** The clock's two selects: base time (or Off) and the increment. */
 const baseOptions = (): string => `<option value="off">Off</option>${BASE_MINUTES.map((b) => `<option value="${b}">${b} min</option>`).join('')}`;
 const incOptions = (): string => INC_SECONDS.map((i) => `<option value="${i}">${i ? `+${i} s` : 'No increment'}</option>`).join('');
@@ -2471,10 +2480,20 @@ export class App {
       const label = this.reviewLabel(ply);
       return label ? `<i class="mv-badge" style="--c:${LABEL_INFO[label].colour}" title="${LABEL_INFO[label].name}" aria-label="${LABEL_INFO[label].name}">${LABEL_INFO[label].glyph}</i>` : '';
     };
+    // A timed game: the time control on top and each move's time taken (from the clock left after it).
+    const tc = this.record?.clock?.tc;
+    const left = tc ? this.record?.clocks : undefined;
+    const spent = (ply: number): string => {
+      const now = left?.[ply - 1];
+      if (now === undefined || ply === 1) return ''; // the first move is free: its clock hadn't started
+      const before = ply > 2 ? left![ply - 3] : tc!.base;
+      if (before === undefined) return '';
+      return `<small class="mv-time">${spentText(before - now + tc!.inc)}</small>`;
+    };
     const cell = (c?: { san: string; ply: number }) =>
-      !c ? '<span></span>' : c.ply === 0 ? `<span>${c.san}</span>` : `<button data-ply="${c.ply}" class="mv">${c.san}${mark(c.ply)}</button>`;
+      !c ? '<span></span>' : c.ply === 0 ? `<span>${c.san}</span>` : `<button data-ply="${c.ply}" class="mv">${c.san}${mark(c.ply)}${spent(c.ply)}</button>`;
     const first = Number(full) || 1;
-    const rows: string[] = [];
+    const rows: string[] = tc ? [`<li class="moves-tc">${clockLabel(tc.base / 60_000, tc.inc / 1000)}</li>`] : [];
     for (let i = 0; i < cells.length; i += 2) {
       rows.push(`<li><span class="num">${first + i / 2}.</span>${cell(cells[i])}${cell(cells[i + 1])}</li>`);
     }

@@ -1200,6 +1200,38 @@ button.primary {
   border-radius: var(--r-sm);
 }
 
+.moves .mv-time {
+  margin-left: 4px;
+  font-size: var(--fs-xs);
+  color: var(--muted);
+  font-weight: 400;
+}
+
+.moves .mv.cur .mv-time {
+  color: inherit;
+  opacity: 0.8;
+}
+
+.moves li.moves-tc {
+  display: block;
+  padding: 2px 0 4px;
+}
+
+@media (max-width: 760px), (max-width: 1000px) and (max-aspect-ratio: 1/1) {
+  .moves li.moves-tc {
+    display: flex;
+    align-items: center;
+    padding: 0 10px 0 2px;
+    white-space: nowrap;
+  }
+}
+
+.moves li.moves-tc {
+  color: var(--muted);
+  font-size: var(--fs-xs);
+  font-weight: 700;
+}
+
 .moves .mv.cur {
   background: var(--coach-accent);
   color: var(--on-accent);
