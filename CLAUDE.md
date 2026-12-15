@@ -39,7 +39,8 @@ npx tsc              # type-check only
 | `src/app/openingcatalog.ts`, `src/app/openingstore.ts` | Openings tab layout (courses by side, then what you face) and course file loading; learned opening moves on the device (in the backup). The tab, course page and lesson mode (`OPENING`) are in `ui.ts` |
 | `src/friend/` | Friend play (9.2, no screens yet): `friendgame.ts` (`FriendGame` the UI drives), `protocol.ts` (seat states, `merge`, clocks), `transport.ts` (Nostr relays, `DEFAULT_RELAYS`; memory relay for tests), `room.ts` (codes, encryption), `identity.ts`, `friendstore.ts`; `npm run friend-smoke` checks the real relays |
 | `src/app/practice.ts` | The practice scheduler: cards, due dates, results (1, 3, 7, 14, 30 days; a miss resets), on the device and in the backup. Opening drill uses it; puzzles (3.3) will |
-| `src/app/clock.ts`, `clock-view.ts`, `thinktime.ts` | Chess clock (presets, format), its two faces by the board, and the coach's think time in a timed Sparring game |
+| `src/app/clock.ts`, `clock-view.ts`, `thinktime.ts` | Chess clock (presets, format), its two faces by the board, and the coach's think time in a timed Sparring game (book, Maia's confidence, surprise) |
+| `src/app/sparring.ts` | The Sparring record: every finished Sparring game's result on the device, in the backup and sync |
 | `src/app/friend-screen.ts` | The Friends screen (name, new live/daily game, join, your games); the friend game on the board is in `ui.ts` |
 | `src/coach/friendtalk.ts` | The coach's words in a friend game: neutral remarks during it (only what both see), the summary after |
 | `src/app/opponent.ts` | Coach's move choice: Maia (human-like), weakened Stockfish fallback |

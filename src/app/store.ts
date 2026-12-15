@@ -99,6 +99,8 @@ export interface BackupFile {
   vision?: unknown[];
   /** Endgame positions solved (task 8.4; `EndgameSolved` in endgames.ts). */
   endgames?: unknown[];
+  /** Finished Sparring games (`SparringResult` in sparring.ts). */
+  sparring?: unknown[];
   /** Games deleted on purpose: id → when (for sync, so a deleted game doesn't come back from another device). */
   deleted?: Record<string, number>;
 }

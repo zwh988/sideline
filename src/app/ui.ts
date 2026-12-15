@@ -56,6 +56,7 @@ import { defends } from '../coach/opening-ideas';
 import { CLOCK_PRESETS, ChessClock, presetById } from './clock';
 import { ClockView } from './clock-view';
 import { coachThinkMs } from './thinktime';
+import { SparringRecord, outcomeFor, tallyText } from './sparring';
 import { FriendScreen, timeText, type FriendListItem, type NewFriendGame } from './friend-screen';
 import { FriendError, FriendGame, refreshFriendGames, type FriendView } from '../friend/friendgame';
 import { FriendStore } from '../friend/friendstore';
@@ -608,6 +609,7 @@ export class App {
   private vision?: VisionScreen;
   /** Endgames (task 8.4): positions solved, the study open on the Endgames screen, the position on the board. */
   private endgameSolved = new EndgameSolved();
+  private sparring = new SparringRecord();
   private endgameView?: string;
   private endgame?: EndgameSession;
   /** The last drill run's path per course, so the next run takes other replies when it can. */
@@ -711,6 +713,7 @@ export class App {
         <label>Mode <select id="ng-mode">${MODES.map((m) => `<option value="${m.id}">${m.name}</option>`).join('')}</select></label>
         <label id="ng-clock-row">Clock <select id="ng-clock">${clockOptions()}</select></label>
         <p id="ng-clock-note" class="sheet-note">The coach uses its own clock too, like a person: you can think while it thinks.</p>
+        <p id="ng-record" class="sheet-note sparring-record"></p>
         <label>Play as
           <select id="ng-color">
             <option value="white">White</option>
@@ -831,6 +834,7 @@ export class App {
           <div class="history-head"><h2>Game review</h2><button id="history-close" class="ghost">Back to play</button></div>
           <div class="history-top"><button id="import-open" class="primary">Import games</button></div>
           <p id="history-note" class="history-note" aria-live="polite">Saved on this device only.</p>
+          <div id="sparring-record" class="sparring-table" hidden></div>
           <ol id="history-list" class="history-list"></ol>
         </dialog>
         <aside class="side">
@@ -902,7 +906,7 @@ export class App {
         </aside>
       </main>`;
 
-    for (const id of ['board', 'promotion', 'bubble', 'bubble-box', 'mood', 'portrait', 'react-props', 'choices', 'status', 'moves', 'level', 'mode', 'color', 'takeback', 'hint', 'board-area', 'viewbar', 'viewtext', 'nav-start', 'nav-back', 'nav-forward', 'nav-live', 'back-to-game', 'cap-top', 'cap-bottom', 'clock-top', 'clock-bottom', 'name-top', 'name-bottom', 'friend-bar', 'rail-friends', 'rail-dot', 'clock', 'ng-clock', 'ng-clock-row', 'ng-clock-note', 'board-note', 'ask', 'ask-menu', 'sideline', 'sideline-bar', 'chart', 'chart-wrap', 'sideline-arrows', 'sideline-undo', 'sideline-hint', 'focus-back', 'history', 'history-open', 'history-close', 'history-note', 'history-list', 'rail-play', 'rail-settings', 'newgame', 'ng-level', 'ng-mode', 'plain', 'sound', 'ng-color', 'ng-cancel', 'ng-start', 'settings-screen', 'settings-close', 'review-bar', 'review-text', 'review-strip', 'review-dots', 'review-timeline', 'review-next', 'review-prev', 'review-here', 'review-here-label', 'review-moments', 'review-play', 'review-head', 'review-count', 'import-open', 'data-note', 'sync-note', 'sync-off', 'sync-on', 'sync-token', 'sync-connect', 'sync-now', 'sync-disconnect', 'backup', 'restore', 'restore-file', 'rail-train', 'train-screen', 'train-close', 'train-list', 'puzzles-screen', 'puzzles-close', 'puzzles-note', 'puzzles-list', 'puzzle-bar', 'puzzle-text', 'puzzle-skip', 'puzzle-exit', 'openings-screen', 'openings-close', 'openings-note', 'openings-list', 'openings-title', 'lesson-bar', 'lesson-text', 'lesson-exit', 'endgames-screen', 'endgames-title', 'endgames-close', 'endgames-list', 'endgames-note', 'endgame-bar', 'endgame-text', 'endgame-back', 'endgame-next', 'endgame-watch', 'endgame-restart', 'endgame-exit', 'king-squares']) {
+    for (const id of ['board', 'promotion', 'bubble', 'bubble-box', 'mood', 'portrait', 'react-props', 'choices', 'status', 'moves', 'level', 'mode', 'color', 'takeback', 'hint', 'board-area', 'viewbar', 'viewtext', 'nav-start', 'nav-back', 'nav-forward', 'nav-live', 'back-to-game', 'cap-top', 'cap-bottom', 'clock-top', 'clock-bottom', 'name-top', 'name-bottom', 'friend-bar', 'rail-friends', 'rail-dot', 'clock', 'ng-clock', 'ng-clock-row', 'ng-clock-note', 'board-note', 'ask', 'ask-menu', 'sideline', 'sideline-bar', 'chart', 'chart-wrap', 'sideline-arrows', 'sideline-undo', 'sideline-hint', 'focus-back', 'history', 'history-open', 'history-close', 'history-note', 'history-list', 'rail-play', 'rail-settings', 'newgame', 'ng-level', 'ng-mode', 'plain', 'sound', 'ng-color', 'ng-cancel', 'ng-start', 'settings-screen', 'settings-close', 'review-bar', 'review-text', 'review-strip', 'review-dots', 'review-timeline', 'review-next', 'review-prev', 'review-here', 'review-here-label', 'review-moments', 'review-play', 'review-head', 'review-count', 'import-open', 'data-note', 'sync-note', 'sync-off', 'sync-on', 'sync-token', 'sync-connect', 'sync-now', 'sync-disconnect', 'backup', 'restore', 'restore-file', 'rail-train', 'train-screen', 'train-close', 'train-list', 'puzzles-screen', 'puzzles-close', 'puzzles-note', 'puzzles-list', 'puzzle-bar', 'puzzle-text', 'puzzle-skip', 'puzzle-exit', 'openings-screen', 'openings-close', 'openings-note', 'openings-list', 'openings-title', 'lesson-bar', 'lesson-text', 'lesson-exit', 'endgames-screen', 'endgames-title', 'endgames-close', 'endgames-list', 'endgames-note', 'endgame-bar', 'endgame-text', 'endgame-back', 'endgame-next', 'endgame-watch', 'endgame-restart', 'endgame-exit', 'king-squares', 'ng-record', 'sparring-record']) {
       this.el[id] = this.root.querySelector(`#${id}`)!;
     }
     this.clockView = new ClockView(this.el['clock-top'], this.el['clock-bottom']);
@@ -917,7 +921,10 @@ export class App {
       this.updateSettings({ level: Number(level.value) });
       this.screenCoach();
     });
-    this.el['ng-level'].addEventListener('change', () => this.screenCoach());
+    this.el['ng-level'].addEventListener('change', () => {
+      this.screenCoach();
+      this.sheetRecord();
+    });
     this.el.newgame.addEventListener('close', () => this.screenCoach());
     mode.addEventListener('change', () => this.updateSettings({ mode: modeInfo(mode.value).id }));
     color.addEventListener('change', () => this.updateSettings({ color: color.value as ColorChoice }));
@@ -1153,10 +1160,18 @@ export class App {
     this.screenCoach();
   }
 
+  /** The sheet's line on your Sparring record against the coach picked. */
+  private sheetRecord(): void {
+    const lv = levelInfo(Number((this.el['ng-level'] as HTMLSelectElement).value));
+    const t = this.sparring.tally(lv.level);
+    this.el['ng-record'].textContent = t.win + t.draw + t.loss ? `Your record against ${lv.coach.name}: ${tallyText(t)}.` : `Your first Sparring game against ${lv.coach.name}.`;
+  }
+
   /** The sheet's clock choice: only in Sparring (Lesson is untimed), starting from the saved one. */
   private sheetClock(): void {
     const sparring = (this.el['ng-mode'] as HTMLSelectElement).value === 'sparring';
-    this.el['ng-clock-row'].hidden = this.el['ng-clock-note'].hidden = !sparring;
+    this.el['ng-clock-row'].hidden = this.el['ng-clock-note'].hidden = this.el['ng-record'].hidden = !sparring;
+    this.sheetRecord();
     (this.el['ng-clock'] as HTMLSelectElement).value = this.settings.clock ?? DEFAULT_CLOCK;
     (this.el.clock as HTMLSelectElement).value = this.settings.clock ?? DEFAULT_CLOCK;
   }
@@ -2084,6 +2099,25 @@ export class App {
     const res = this.game.result;
     r.result = res.over ? { winner: res.winner, reason: res.reason } : undefined;
     if (this.store.save(r) && !this.friend) this.store.setCurrent(res.over ? undefined : r.id);
+    if (res.over) this.logSparring(r);
+  }
+
+  /** A finished Sparring game against the coach from the normal start goes into the record (once). */
+  private logSparring(r: SavedGame): void {
+    const res = this.game.result;
+    if (r.mode !== 'sparring' || r.friend || r.imported || this.sparring.has(r.id) || !res.over) return;
+    if (r.startFen.split(' ')[0] !== new Chess().fen().split(' ')[0]) return; // a set-up position is practice, not a game
+    const tc = r.clock?.tc;
+    this.sparring.add({
+      id: r.id,
+      at: Date.now(),
+      level: r.level,
+      outcome: outcomeFor(res.winner, r.playerColor),
+      color: r.playerColor,
+      reason: res.reason ?? '',
+      clock: tc ? `${tc.base / 60_000}|${tc.inc / 1000}` : undefined,
+      hints: r.hintsUsed,
+    });
   }
 
   /** Pushes the game state to the board and controls. */
@@ -2928,6 +2962,21 @@ export class App {
     return `That leaves the ${cg.tree.opening} course: it plays ${nodeLabel(cg.tree, mine)} here.${learned ? ' It comes back sooner in your drill.' : ''} Fine, we play on from here.`;
   }
 
+  /**
+   * Where the coach's move `uci` stands in opening theory: 'in' while the game keeps reaching named positions
+   * (one within the last 3 plies, by move 15), 'first-out' on its first move past that.
+   */
+  private coachBook(uci: string): 'in' | 'first-out' | undefined {
+    const book = this.bookNow;
+    if (!book) return undefined;
+    const moves = [...this.game.moves.map((m) => m.uci), uci];
+    const named = book.openingOf(this.game.startFen, moves)?.ply;
+    if (named === undefined) return undefined;
+    const after = moves.length;
+    if (after - named <= 3 && after <= 30) return 'in';
+    return after - 2 - named <= 3 ? 'first-out' : undefined;
+  }
+
   private async opponentMove(id: number, reply?: Promise<string>): Promise<void> {
     this.thinking = true;
     this.sync();
@@ -2937,6 +2986,16 @@ export class App {
     this.sync();
     const opponent = await this.opponent;
     const fromCourse = this.courseReply();
+    // With a clock: how likely Maia thought the player's move was (a surprise takes a fresh look).
+    // Asked after the move is chosen: one Maia question at a time.
+    const timed = !!this.clock?.running;
+    const prevMove = this.game.lastMove;
+    const playerP = () =>
+      timed && prevMove
+        ? opponent
+            .moveProbability(this.game.positionAt(this.game.moves.length - 1).fen, prevMove.uci, this.game.moves.slice(0, -1).map((m) => m.uci), this.game.startFen)
+            .catch(() => undefined)
+        : undefined;
     const [uci] = await Promise.all([fromCourse ?? reply ?? opponent.chooseMove(this.game), sleep(MIN_THINK_MS)]);
     if (id !== this.gameId) return; // a new game started meanwhile
     // With a clock, the coach takes a person's time over its move (it already took MIN_THINK_MS).
@@ -2944,12 +3003,17 @@ export class App {
     if (c && c.running) {
       const side = this.game.turn;
       const prev = this.game.lastMove;
+      const here = new Chess(this.game.fen);
       const think = coachThinkMs({
         left: c.timeLeft(side, Date.now()),
         inc: c.tc.inc,
         ply: this.game.moves.length,
-        legalMoves: new Chess(this.game.fen).moves().length,
+        legalMoves: here.moves().length,
         recapture: !!prev && prev.san.includes('x') && uci.slice(2, 4) === prev.to,
+        inCheck: here.inCheck(),
+        book: fromCourse ? 'in' : this.coachBook(uci),
+        topP: opponent.topProbability(this.game.fen),
+        playerP: await playerP(),
         random: Math.random,
       });
       await this.visibleSleep(think - MIN_THINK_MS, id);
@@ -3649,7 +3713,26 @@ export class App {
     }
   }
 
+  /** Game review's Sparring record: wins, draws and losses per coach played, then in all. */
+  private renderSparringRecord(): void {
+    const box = this.el['sparring-record'];
+    const played = LEVELS.filter((lv) => {
+      const t = this.sparring.tally(lv.level);
+      return t.win + t.draw + t.loss > 0;
+    });
+    box.hidden = !played.length;
+    if (!played.length) return box.replaceChildren();
+    const row = (name: string, t: { win: number; draw: number; loss: number }, total = false) =>
+      `<tr${total ? ' class="total"' : ''}><th scope="row">${name}</th><td>${t.win}</td><td>${t.draw}</td><td>${t.loss}</td></tr>`;
+    box.innerHTML =
+      `<h3>Sparring record</h3><table><thead><tr><th></th><th scope="col">Won</th><th scope="col">Drawn</th><th scope="col">Lost</th></tr></thead><tbody>` +
+      played.map((lv) => row(`${lv.coach.name} <span class="muted">${lv.shownRating}</span>`, this.sparring.tally(lv.level))).join('') +
+      (played.length > 1 ? row('All', this.sparring.tally(), true) : '') +
+      '</tbody></table>';
+  }
+
   private renderHistory(): void {
+    this.renderSparringRecord();
     const all = this.store.list();
     const games = reviewableGames(all);
     const list = this.el['history-list'];
@@ -3845,7 +3928,7 @@ export class App {
 
   /** Everything kept on this device, as the backup file and the sync gist hold it. */
   private allData() {
-    return { ...this.store.exportAll(), puzzles: this.puzzleResults.all(), puzzleLevels: this.puzzleResults.allLevels(), openings: this.openingProgress.all(), practice: this.deck.all(), vision: this.visionResults.all(), endgames: this.endgameSolved.all() };
+    return { ...this.store.exportAll(), puzzles: this.puzzleResults.all(), puzzleLevels: this.puzzleResults.allLevels(), openings: this.openingProgress.all(), practice: this.deck.all(), vision: this.visionResults.all(), endgames: this.endgameSolved.all(), sparring: this.sparring.all() };
   }
 
   /** Merges everything but the games (each store's own rule). Returns how many puzzle results were taken. */
@@ -3856,6 +3939,7 @@ export class App {
     this.deck.importAll(data.practice);
     this.visionResults.importAll(data.vision);
     this.endgameSolved.importAll(data.endgames);
+    this.sparring.importAll(data.sparring);
     return puzzles;
   }
 

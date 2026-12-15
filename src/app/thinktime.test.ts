@@ -52,4 +52,26 @@ describe('coachThinkMs', () => {
       }
     }
   });
+
+  it('plays known theory from memory, then takes a long look where it ends', () => {
+    const inBook = coachThinkMs({ ...base, left: 600_000, ply: 9, book: 'in' });
+    expect(inBook).toBeGreaterThanOrEqual(500);
+    expect(inBook).toBeLessThanOrEqual(1_500);
+    const after = coachThinkMs({ ...base, left: 600_000, ply: 11, book: 'first-out' });
+    expect(after).toBeGreaterThan(coachThinkMs({ ...base, left: 600_000, ply: 11 }));
+  });
+
+  it("goes by Maia's confidence: an obvious move is quick, close choices take long, whatever the move count", () => {
+    const obvious = coachThinkMs({ ...base, left: 300_000, ply: 30, legalMoves: 40, topP: 0.85 });
+    const hard = coachThinkMs({ ...base, left: 300_000, ply: 30, legalMoves: 8, topP: 0.2 });
+    expect(hard).toBeGreaterThan(obvious * 2);
+  });
+
+  it("answers an expected move faster than a surprise, and gets out of check quickly", () => {
+    const expected = coachThinkMs({ ...base, left: 300_000, ply: 30, playerP: 0.6 });
+    const surprise = coachThinkMs({ ...base, left: 300_000, ply: 30, playerP: 0.01 });
+    expect(surprise).toBeGreaterThan(expected * 2);
+    const normal = coachThinkMs({ ...base, left: 300_000, ply: 30, legalMoves: 3 });
+    expect(coachThinkMs({ ...base, left: 300_000, ply: 30, legalMoves: 3, inCheck: true })).toBeLessThan(normal / 2);
+  });
 });

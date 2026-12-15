@@ -11,6 +11,10 @@ export interface Opponent {
   chooseMove(game: Game): Promise<string>;
   /** The moves players at `elo` most often choose at `fen`, most likely first (empty without Maia). */
   likelyMoves(fen: string, priorMoves?: string[], baseFen?: string): Promise<{ uci: string; p: number }[]>;
+  /** The probability of its most likely move at `fen`, if its last `chooseMove` was there (Maia only). */
+  topProbability(fen: string): number | undefined;
+  /** How likely players at `elo` are to play `uci` at `fen` (undefined without Maia). */
+  moveProbability(fen: string, uci: string, priorMoves?: string[], baseFen?: string): Promise<number | undefined>;
 }
 
 /** Moves below this probability are dropped, so Maia never plays truly random moves. */
@@ -18,6 +22,7 @@ const MIN_PROBABILITY = 0.02;
 
 class MaiaOpponent implements Opponent {
   readonly kind = 'maia';
+  private last?: { fen: string; top: number };
   constructor(
     private maia: Maia3,
     public elo: number,
@@ -32,6 +37,7 @@ class MaiaOpponent implements Opponent {
       game.moves.map((m) => m.uci),
       game.startFen,
     );
+    this.last = { fen: game.fen, top: Math.max(0, ...policy.values()) };
     const likely = new Map([...policy].filter(([, p]) => p >= MIN_PROBABILITY));
     return sampleMove(likely.size ? likely : policy);
   }
@@ -40,6 +46,15 @@ class MaiaOpponent implements Opponent {
     // The moves so far (from `baseFen`) give Maia the history a human would have.
     const [policy] = await movePolicies(this.maia, fen, [this.elo], priorMoves, baseFen);
     return [...policy].map(([uci, p]) => ({ uci, p })).sort((a, b) => b.p - a.p).slice(0, 3);
+  }
+
+  topProbability(fen: string): number | undefined {
+    return this.last?.fen === fen ? this.last.top : undefined;
+  }
+
+  async moveProbability(fen: string, uci: string, priorMoves: string[] = [], baseFen?: string): Promise<number | undefined> {
+    const [policy] = await movePolicies(this.maia, fen, [this.elo], priorMoves, baseFen);
+    return policy.get(uci) ?? 0;
   }
 }
 
@@ -57,6 +72,14 @@ class StockfishOpponent implements Opponent {
 
   async likelyMoves(): Promise<{ uci: string; p: number }[]> {
     return [];
+  }
+
+  topProbability(): number | undefined {
+    return undefined;
+  }
+
+  async moveProbability(): Promise<number | undefined> {
+    return undefined;
   }
 }
 
