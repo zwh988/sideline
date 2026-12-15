@@ -60,6 +60,7 @@ import { FriendError, FriendGame, refreshFriendGames, type FriendView } from '..
 import { FriendStore } from '../friend/friendstore';
 import { Identity } from '../friend/identity';
 import { NostrTransport } from '../friend/transport';
+import { BackNav } from './backnav';
 import { formatCode, joinLink, normalizeCode } from '../friend/room';
 import type { FriendResult, FriendTC } from '../friend/protocol';
 
@@ -613,13 +614,22 @@ export class App {
   private lessonToken = 0;
   /** The game ply a sideline started from (a sideline can start from an earlier viewed position). */
   private sidelinePly = 0;
+  /** The phone's back button: one level up per press (`backDepth`, `backStep`). */
+  private back!: BackNav;
+  /** The live friend game whose first back press was already caught (back again leaves the app). */
+  private backGuardSpent?: string;
 
   constructor(
     private root: HTMLElement,
     /** The theme pack in use: the coach of the game on the board (task 1.14). */
     private loaded: LoadedTheme,
   ) {
+    this.back = new BackNav(() => this.backDepth(), () => this.backStep());
     this.render();
+    // Any tap or key may open or close a level; dialogs closing (Escape included) report it too.
+    this.root.addEventListener('click', () => this.back.changed());
+    document.addEventListener('keydown', () => this.back.changed());
+    this.root.addEventListener('close', () => this.back.changed(), { capture: true });
     this.analyst = Analyst.create();
     this.book = loadOpeningBook();
     void this.book.then((b) => (this.bookNow = b)).catch(() => {});
@@ -648,7 +658,7 @@ export class App {
     }
     if (join) {
       const as = new URLSearchParams(location.search).get('as');
-      history.replaceState(null, '', location.pathname + (import.meta.env.DEV && as ? `?as=${as}` : ''));
+      history.replaceState(history.state, '', location.pathname + (import.meta.env.DEV && as ? `?as=${as}` : ''));
       this.showScreen('friends');
       void this.joinFriendGame(join);
     } else if (open && this.friendStore.get(open.gid)) {
@@ -1135,6 +1145,7 @@ export class App {
 
   /** Switches screen: Play is the game itself; Game review and Settings are full screens over it (not modal, so the rail stays usable). */
   private showScreen(screen: Screen): void {
+    if (screen !== 'play') this.backGuardSpent = undefined; // back on Play catches the first press again
     const history = this.el.history as HTMLDialogElement;
     const settings = this.el['settings-screen'] as HTMLDialogElement;
     const puzzles = this.el['puzzles-screen'] as HTMLDialogElement;
@@ -1189,13 +1200,80 @@ export class App {
       else this.el[id].removeAttribute('aria-current');
     }
     this.screenCoach();
+    this.back.changed();
+  }
+
+  // --- The back button -------------------------------------------------------------------------------------
+  // Levels, from the Play screen with nothing open (0): a rail screen (Settings, Game review's list, Friends,
+  // Train) is 1; a Train screen (Puzzles, Openings, Endgames, Board vision) 2; a course page, a study or a
+  // vision round 3; a puzzle, lesson or endgame on the board is one more than the screen it goes back to.
+  // A game in review is 1, its quiz 2; a sideline is one more than what it was opened over; the New game
+  // sheet one more than the board under it. `backStep` must take exactly one of these steps.
+
+  /** How many back presses lead to the Play screen with nothing open. */
+  private backDepth(): number {
+    const open = (id: string) => (this.el[id] as HTMLDialogElement).open;
+    if ((this.root.querySelector('dialog.import') as HTMLDialogElement | null)?.open) return 2;
+    if (open('newgame')) return this.boardDepth() + 1;
+    if (this.vision?.isOpen) return this.vision.inRound ? 3 : 2;
+    if (open('endgames-screen')) return this.endgameView ? 3 : 2;
+    if (open('openings-screen')) return this.openingView ? 3 : 2;
+    if (open('puzzles-screen')) return 2;
+    if (open('train-screen') || open('settings-screen') || open('history') || this.friendScreen?.isOpen) return 1;
+    const board = this.boardDepth();
+    // A live friend game: the first back press on Play is caught, so the game isn't left by accident.
+    const f = this.friend;
+    const v = f && !board ? f.fg.view : undefined;
+    if (v && !v.result && !v.error && v.tc.kind === 'live' && this.backGuardSpent !== f!.gid) return 1;
+    return board;
+  }
+
+  /** The level of what is on the board (no screen over it). */
+  private boardDepth(): number {
+    if (this.sideline && this.lesson?.course) return this.lessonDepth();
+    const under = this.lesson ? this.lessonDepth() : this.quiz ? 2 : this.reviewing ? 1 : this.puzzling ? 3 : this.endgame ? 4 : 0;
+    return under + (this.sideline ? 1 : 0);
+  }
+
+  private lessonDepth(): number {
+    return this.lesson?.drill?.from === 'tab' ? 3 : 4;
+  }
+
+  /** One back press: closes the top level (the app's own Back, Close and Cancel do the same). */
+  private async backStep(): Promise<void> {
+    const open = (id: string) => (this.el[id] as HTMLDialogElement).open;
+    const importer = this.root.querySelector('dialog.import') as HTMLDialogElement | null;
+    if (importer?.open) return importer.close();
+    if (open('newgame')) {
+      (this.el.newgame as HTMLDialogElement).close();
+      return this.screenCoach();
+    }
+    if (this.vision?.isOpen) return this.vision.inRound ? this.vision.toSetup() : this.showScreen('train');
+    if (open('endgames-screen')) return this.endgameView ? ((this.endgameView = undefined), void (await this.renderEndgamesScreen())) : this.showScreen('train');
+    if (open('openings-screen')) return this.openingView ? ((this.openingView = undefined), void (await this.renderOpeningsScreen())) : this.showScreen('train');
+    if (open('puzzles-screen')) return this.showScreen('train');
+    if (open('train-screen') || open('settings-screen') || open('history') || this.friendScreen?.isOpen) return this.showScreen('play');
+    if (this.sideline) return this.lesson?.course ? this.exitLesson() : this.exitSideline();
+    if (this.lesson) return this.exitLesson();
+    if (this.quiz) return this.stopQuiz();
+    if (this.reviewing) return this.exitReview();
+    if (this.puzzling) return this.exitPuzzles();
+    if (this.endgame) return this.exitEndgame();
+    if (this.friend) {
+      this.backGuardSpent = this.friend.gid;
+      this.status('The game goes on, and so does your clock. Press back again to leave Sideline.');
+    }
   }
 
   /**
    * Starts a game (from `fromFen` when given: a pasted FEN; from `playOn`: a reviewed game's moves up to a
    * position, the player keeping their side), or resumes a saved one exactly where it stopped.
    */
-  private async newGame(resume?: SavedGame, fromFen?: string, playOn?: { startFen: string; moves: string[]; color: Color }, course?: { tree: CourseTree; tier: number; mode: ModeId }): Promise<void> {
+  private newGame(resume?: SavedGame, fromFen?: string, playOn?: { startFen: string; moves: string[]; color: Color }, course?: { tree: CourseTree; tier: number; mode: ModeId }): Promise<void> {
+    return this.back.hold(() => this.loadGame(resume, fromFen, playOn, course));
+  }
+
+  private async loadGame(resume?: SavedGame, fromFen?: string, playOn?: { startFen: string; moves: string[]; color: Color }, course?: { tree: CourseTree; tier: number; mode: ModeId }): Promise<void> {
     this.leaveFriend();
     this.parkPuzzle();
     this.courseGame = course && { tree: course.tree, tier: course.tier, offSaid: false, endSaid: false };
@@ -1991,6 +2069,7 @@ export class App {
 
   /** Pushes the game state to the board and controls. */
   private sync(): void {
+    this.back.changed();
     const g = this.game;
     const nav = this.nav;
     nav.setLive(g.moves.length);

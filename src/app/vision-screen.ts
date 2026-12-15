@@ -71,6 +71,17 @@ export class VisionScreen {
     if (this.dialog.open) this.dialog.close();
   }
 
+  /** A round is under way (back goes to the choice first). */
+  get inRound(): boolean {
+    return !!this.round && !this.round.done;
+  }
+
+  /** Stops the round and shows the choice again (what Back does during a round). */
+  toSetup(): void {
+    this.stop();
+    this.renderSetup();
+  }
+
   private stop(): void {
     this.token++;
     window.clearTimeout(this.timer);
