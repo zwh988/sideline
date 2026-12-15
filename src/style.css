@@ -1584,6 +1584,10 @@ button.primary {
   margin-top: var(--sp-2);
 }
 
+.history-top[hidden] {
+  display: none;
+}
+
 .history-list .h-graph {
   margin: var(--sp-2) 0 4px;
 }
