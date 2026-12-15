@@ -3955,35 +3955,27 @@ export class App {
     });
     box.hidden = !played.length;
     if (!played.length) return box.replaceChildren();
-    // One row a coach: face, name and rating, the score as W–D–L (wins green, draws grey, losses red) and a bar of
-    // the same split; then all coaches together.
-    const score = (t: { win: number; draw: number; loss: number }) => {
-      const n = t.win + t.draw + t.loss;
-      const part = (k: 'win' | 'draw' | 'loss') => (t[k] ? `<i class="sr-${k}" style="flex-grow:${t[k]}"></i>` : '');
-      return `<span class="sr-score" aria-label="${t.win} won, ${t.draw} drawn, ${t.loss} lost"><b class="sr-win">${t.win}</b>–<b class="sr-draw">${t.draw}</b>–<b class="sr-loss">${t.loss}</b></span>` +
-        `<span class="sr-bar" aria-hidden="true">${part('win')}${part('draw')}${part('loss')}</span><span class="sr-games">${n} game${n === 1 ? '' : 's'}</span>`;
-    };
-    const list = document.createElement('ul');
-    list.className = 'sr-list';
-    for (const lv of played) {
-      const li = document.createElement('li');
-      const who = document.createElement('span');
-      who.className = 'sr-who';
-      who.innerHTML = `<strong>${lv.coach.name}</strong><span class="muted">about ${lv.shownRating}</span>`;
-      const right = document.createElement('span');
-      right.className = 'sr-right';
-      right.innerHTML = score(this.sparring.tally(lv.level));
-      li.append(coachFace(lv, 'sm'), who, right);
-      list.append(li);
+    // The coaches in a row, as on Train: face, name, and the score under it as W–D–L (won green, drawn grey,
+    // lost red); a coach not played yet is faded. The total goes in the heading.
+    const score = (t: { win: number; draw: number; loss: number }) =>
+      `<span class="sr-score" aria-label="${t.win} won, ${t.draw} drawn, ${t.loss} lost"><b class="sr-win">${t.win}</b>–<b class="sr-draw">${t.draw}</b>–<b class="sr-loss">${t.loss}</b></span>`;
+    const row = document.createElement('div');
+    row.className = 'p-picker sr-row';
+    for (const lv of LEVELS) {
+      const t = this.sparring.tally(lv.level);
+      const none = !(t.win + t.draw + t.loss);
+      const cell = document.createElement('div');
+      cell.className = `p-pick sr-cell${none ? ' sr-none' : ''}`;
+      const name = document.createElement('span');
+      name.className = 'p-pick-name';
+      setCoachName(name, lv);
+      const sc = document.createElement('span');
+      sc.innerHTML = none ? '<span class="sr-score sr-empty">–</span>' : score(t);
+      cell.append(coachFace(lv, 'sm'), name, sc);
+      row.append(cell);
     }
-    if (played.length > 1) {
-      const li = document.createElement('li');
-      li.className = 'sr-total';
-      li.innerHTML = `<span class="sr-who"><strong>All coaches</strong></span><span class="sr-right">${score(this.sparring.tally())}</span>`;
-      list.append(li);
-    }
-    box.innerHTML = '<h3>Sparring record</h3><p class="sr-key"><b class="sr-win">W</b>–<b class="sr-draw">D</b>–<b class="sr-loss">L</b>: won, drawn, lost</p>';
-    box.append(list);
+    box.innerHTML = `<h3>Sparring record${played.length > 1 ? ` <span class="sr-all">${score(this.sparring.tally())}</span>` : ''}</h3>`;
+    box.append(row);
   }
 
   /** Game review's tab: games against the coach (with the Sparring record), against friends, or imported. */
