@@ -74,4 +74,12 @@ describe('coachThinkMs', () => {
     const normal = coachThinkMs({ ...base, left: 300_000, ply: 30, legalMoves: 3 });
     expect(coachThinkMs({ ...base, left: 300_000, ply: 30, legalMoves: 3, inCheck: true })).toBeLessThan(normal / 2);
   });
+
+  it('never thinks longer than one fair share, even with every reason to think long', () => {
+    // 10+0, move 6, first move out of book, Maia unsure, a surprising player move: about 25 s before the cap
+    const worst = coachThinkMs({ left: 590_000, inc: 0, ply: 10, legalMoves: 35, recapture: false, book: 'first-out', topP: 0.1, playerP: 0.01, random: () => 0.999 });
+    const share = 590_000 / (38 - 6 * 0.6);
+    expect(worst).toBeLessThanOrEqual(Math.round(share));
+    expect(worst).toBeGreaterThan(10_000); // still the long think of the game
+  });
 });

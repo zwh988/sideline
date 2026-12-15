@@ -60,7 +60,8 @@ export function coachThinkMs(t: ThinkInput): number {
   // The player's move: expected ones were thought about on their time; a surprise takes a fresh look.
   if (t.playerP !== undefined) ms *= t.playerP >= 0.4 ? 0.6 : t.playerP < 0.05 ? 1.3 : 1;
   ms *= Math.exp(0.45 * gauss(t.random)); // some moves quick, some long
-  // Never more than a slice of what is left; in time trouble, fast.
-  const cap = t.left < 20_000 ? t.left / 15 : t.left / 8;
+  // Never more than one fair share (the reasons above multiply: a first move out of book, close choices and
+  // a surprise together once took 31 s at 10+0), nor a slice of what is left; in time trouble, fast.
+  const cap = Math.min(share, t.left < 20_000 ? t.left / 15 : t.left / 8);
   return Math.round(Math.max(Math.min(ms, cap), Math.min(800, t.left / 30)));
 }
