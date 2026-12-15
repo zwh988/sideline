@@ -68,6 +68,12 @@ import type { FriendResult, FriendTC } from '../friend/protocol';
 
 type ColorChoice = Color | 'random';
 
+interface FriendAnalysis {
+  id: string;
+  progress: { done: number; total: number };
+  done: Promise<void>;
+}
+
 interface Settings {
   level: number;
   color: ColorChoice;
@@ -1899,11 +1905,26 @@ export class App {
     const id = this.record?.id;
     if (!id) return;
     const them = v.opponent.name || 'Your friend';
+    // Review opened meanwhile waits for this analysis instead of running a second one (two at once on a phone's
+    // single engine took twice as long and looked stuck).
+    let finish: () => void = () => {};
+    const job: FriendAnalysis = { id, progress: { done: 0, total: 0 }, done: new Promise<void>((res) => (finish = res)) };
+    this.friendAnalysis = job;
     try {
       const [analyst, book] = await Promise.all([this.analyst, this.book]);
       const saved = this.store.get(id);
       if (!saved) return;
-      const result = await reviewGame(analyst, { startFen: saved.startFen, moves: saved.moves, playerColor: saved.playerColor, opponent: them }, { book });
+      const result = await reviewGame(analyst, { startFen: saved.startFen, moves: saved.moves, playerColor: saved.playerColor, opponent: them }, {
+        book,
+        onProgress: (done, total) => {
+          job.progress = { done, total };
+          const r = this.reviewing;
+          if (r?.analysing && this.record?.id === id) {
+            r.analysing = { done, total };
+            this.renderReviewBar();
+          }
+        },
+      });
       const fresh = this.store.get(id);
       if (!result || !fresh) return;
       mergeAnalysis(fresh, result);
@@ -1917,6 +1938,9 @@ export class App {
       this.say({ kind: 'phase', text: friendSummary(fresh.moments, perf, them), mood: 'neutral' });
     } catch (e) {
       console.error(e);
+    } finally {
+      if (this.friendAnalysis === job) this.friendAnalysis = undefined;
+      finish();
     }
   }
 
@@ -3275,7 +3299,27 @@ export class App {
     this.status('Reviewing a saved game.');
     this.sync();
     // Review looks at the whole game once, both sides, every pattern (task 1.7e); older records get it now.
-    if (!saved.curve || saved.reviewVersion !== REVIEW_VERSION) void this.analyseForReview(saved);
+    if (!saved.curve || saved.reviewVersion !== REVIEW_VERSION) {
+      const pending = this.friendAnalysis;
+      if (pending?.id === saved.id) void this.waitForFriendAnalysis(pending);
+      else void this.analyseForReview(saved);
+    }
+  }
+
+  /** Review of a friend game whose end-of-game analysis is still running: show its progress, then the result. */
+  private async waitForFriendAnalysis(job: FriendAnalysis): Promise<void> {
+    const r = this.reviewing;
+    if (!r) return;
+    r.analysing = job.progress.total ? job.progress : { done: 0, total: this.game.moves.length };
+    r.say = { ply: 0, text: 'Let me look through the whole game first, both sides. This takes a few seconds.', offerAnswer: false };
+    this.status('Looking at the game…');
+    this.sync();
+    await job.done;
+    if (this.reviewing !== r) return;
+    const fresh = this.store.get(job.id);
+    if (fresh?.curve && fresh.reviewVersion === REVIEW_VERSION) return void this.openReview(fresh);
+    r.analysing = undefined;
+    if (fresh) void this.analyseForReview(fresh); // it failed: Review's own analysis
   }
 
   /** The coach's first words in Review: the opponent, one line per side on how they played, the moments. */
@@ -3855,6 +3899,8 @@ export class App {
 
   /** Game review's tab: games against the coach (with the Sparring record), against friends, or imported. */
   private historyTab: 'played' | 'friends' | 'imported' = 'played';
+  /** A finished friend game's analysis in progress (the summary after it), for Review opened meanwhile. */
+  private friendAnalysis?: FriendAnalysis;
   /** What Game review says next time it opens, instead of its usual line (after an import). */
   private historyNote?: string;
 
