@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { FriendTalk, clockRemark, friendSummary } from './friendtalk';
+import { FriendTalk, GAP, clockRemark, friendSummary, longThink } from './friendtalk';
 import { OpeningBook } from './openings';
 import data from './openings-data.json';
 
@@ -30,7 +30,7 @@ describe('FriendTalk', () => {
   it('keeps a gap between remarks', () => {
     const out = play(['e2e4', 'e7e5', 'd2d4', 'e5d4', 'd1d4', 'd8f6', 'd4f6', 'g8f6', 'b1c3', 'f8b4', 'c1d2', 'e8g8', 'e1c1', 'f8e8', 'a2a3', 'b4f8', 'g1f3', 'd7d6']);
     const at = out.flatMap((s, i) => (s ? [i] : []));
-    for (let i = 1; i < at.length; i++) expect(at[i] - at[i - 1]).toBeGreaterThanOrEqual(4);
+    for (let i = 1; i < at.length; i++) expect(at[i] - at[i - 1]).toBeGreaterThanOrEqual(GAP);
   });
 
   it('never judges a move or the position', () => {
@@ -46,10 +46,41 @@ describe('FriendTalk', () => {
     expect(t.after('f1e2')).toBeUndefined(); // queens off and level material were true already
   });
 
+  it('says what just happened: trades, checks, castling, a piece off an attack, a capture', () => {
+    // 1.e4 e5 2.Nf3 Nc6 3.Bc4 Nd4 4.Nxd4 exd4: knights traded
+    expect(play(['e2e4', 'e7e5', 'g1f3', 'b8c6', 'f1c4', 'c6d4', 'f3d4', 'e5d4'])[7]).toBe('Knights traded.');
+    // 1.e4 e5 2.Nf3 Nc6 3.Bb5 a6 4.Bxc6 dxc6: bishop for knight
+    expect(play(['e2e4', 'e7e5', 'g1f3', 'b8c6', 'f1b5', 'a7a6', 'b5c6', 'd7c6'])[7]).toBe('A knight and a bishop traded.');
+    // 1.e4 e5 2.Bc4 Nc6 3.Bxf7+: the first check
+    expect(play(['e2e4', 'e7e5', 'f1c4', 'b8c6', 'c4f7'])[4]).toBe('The first check of the game.');
+    // 1.e4 e5 2.Nf3 Nc6 3.Bc4 Bc5 4.O-O, from both sides
+    const castle = ['e2e4', 'e7e5', 'g1f3', 'b8c6', 'f1c4', 'f8c5', 'e1g1'];
+    expect(play(castle, 'w')[6]).toBe('You castle kingside.');
+    expect(play(castle, 'b')[6]).toBe('Ben castles kingside.');
+    // 1.e4 Nf6 2.e5 Nd5: the knight steps off the pawn's attack
+    expect(play(['e2e4', 'g8f6', 'e4e5', 'f6d5'], 'w')[3]).toBe('Ben moves the knight off the attack.');
+    expect(play(['e2e4', 'g8f6', 'e4e5', 'f6d5'], 'b')[3]).toBe('You move your knight off the attack.');
+    // 1.e4 Nf6 2.Nc3 Ng4 3.Qxg4 d6: a piece taken, then material once it settles
+    expect(play(['e2e4', 'g8f6', 'b1c3', 'f6g4', 'd1g4', 'd7d6'])[5]).toBe('You took Ben\'s knight. You’re 3 points up on material.');
+    // Queens on (not an endgame), White's knight against Black's knight and h-pawn; Nxe5 h6 leaves a knight against a pawn: 2 points, not "two pawns"
+    const n = new FriendTalk(book, 'w', 'Ben', '3qk3/7p/8/4n3/2N5/8/8/3QK3 w - - 0 1');
+    expect(n.after('c4e5')).toBeUndefined();
+    expect(n.after('h7h6')).toBe('You took Ben\'s knight. You’re 2 points up on material.');
+  });
+
+  it('says a promotion and a long think, after the move', () => {
+    const t = new FriendTalk(book, 'w', 'Ben', '4k3/P7/8/8/8/8/8/4K3 w - - 0 1');
+    expect(t.after('a7a8q')).toBe('A new queen for you.');
+    const c = new FriendTalk(book, 'b', 'Ben', undefined, longThink(600_000));
+    expect(c.after('e2e4', false, 70_000)).toBe('Ben spent 1:10 on that move.');
+    expect(c.after('e7e5', false, 30_000)).toBeUndefined();
+    expect(longThink(180_000)).toBe(20_000);
+  });
+
   it('names the kind of endgame', () => {
     // White K+R+P v K+R: a rook endgame after a quiet move
     const t = new FriendTalk(book, 'w', 'Ben', '4k3/7r/8/8/8/8/4P3/R3K3 w - - 0 1');
-    expect(t.after('a1a8')).toBe('A rook endgame now.');
+    expect(t.after('a1a2')).toBe('A rook endgame now.');
     const p = new FriendTalk(book, 'w', 'Ben', '4k3/8/8/8/8/8/4P3/4K3 w - - 0 1');
     expect(p.after('e2e4')).toBe('Just kings and pawns left now.');
   });

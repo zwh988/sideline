@@ -10,7 +10,7 @@ import type { Key } from '@lichess-org/chessground/types';
 import { Chess, type Square } from 'chess.js';
 import { Analyst } from '../coach/analyst';
 import { loadOpeningBook, openingBookIfLoaded, type OpeningBook } from '../coach/openings';
-import { FriendTalk, clockRemark, friendSummary } from '../coach/friendtalk';
+import { FriendTalk, clockRemark, friendSummary, longThink } from '../coach/friendtalk';
 import { boxShapes, boxStep, boxWords } from '../coach/kingbox';
 import { moveLoss, type LineMove as LineMoveLike } from '../coach/linecheck';
 import { Coach, joinRemarks, type Mark, type Mood, type Remark, type Shape } from '../coach/coach';
@@ -1878,7 +1878,8 @@ export class App {
 
   /** The coach's neutral remarks during a friend game (`friendtalk.ts`), caught up quietly with the moves already played. */
   private newFriendTalk(v: FriendView, game: Game): FriendTalk {
-    const t = new FriendTalk(openingBookIfLoaded(), v.myColor === 'white' ? 'w' : 'b', v.opponent.name || 'Your friend', game.startFen);
+    const think = v.tc.kind === 'live' ? longThink(v.tc.base) : undefined;
+    const t = new FriendTalk(openingBookIfLoaded(), v.myColor === 'white' ? 'w' : 'b', v.opponent.name || 'Your friend', game.startFen, think);
     for (const m of game.moves) t.after(m.uci, true);
     return t;
   }
@@ -1893,7 +1894,14 @@ export class App {
       return;
     }
     let text: string | undefined;
-    for (const m of moves.slice(f.talk.plies)) text = f.talk.after(m.uci) ?? text;
+    const v = f.fg.view;
+    f.talk.them = v.opponent.name || 'Your friend'; // the name arrives when they join
+    const left = friendClocks(v);
+    const inc = v.tc.kind === 'live' ? v.tc.inc : 0;
+    for (let i = f.talk.plies; i < moves.length; i++) {
+      const spent = left && i >= 2 && Number.isFinite(left[i - 2]) && Number.isFinite(left[i]) ? left[i - 2] - left[i] + inc : undefined;
+      text = f.talk.after(moves[i].uci, false, spent) ?? text;
+    }
     if (text && !this.game.result.over && f.fg.view.opponent.joined) this.say({ kind: 'phase', text, mood: 'neutral' });
   }
 
