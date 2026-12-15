@@ -64,5 +64,8 @@ describe('formatClock', () => {
   it('presets and PGN tags', () => {
     expect(pgnTimeControl(presetById('10+5')!.tc)).toBe('600+5');
     expect(presetById('nope')).toBeUndefined();
+    expect(presetById('10+0')).toMatchObject({ label: '10 min', tc: { base: 600_000, inc: 0 } });
+    expect(presetById('3+2')?.label).toBe('3 | 2');
+    expect(presetById('7+0')).toBeUndefined(); // only the offered base times
   });
 });

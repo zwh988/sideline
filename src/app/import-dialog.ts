@@ -26,6 +26,8 @@ export interface ImportDeps {
   createAnalyst: () => Promise<Analyst>;
   /** Games were saved (the Game review list is out of date). */
   onChange: () => void;
+  /** Games were analysed and saved, all that were picked: the dialog closes and Game review's Imported tab shows them. */
+  onAnalysed?: (message: string) => void;
   /** Start a game with the coach from this position (a pasted FEN), the player on the side to move. */
   playFrom: (fen: string) => void;
   fetcher?: Fetch;
@@ -82,23 +84,23 @@ export class ImportDialog {
       <div class="history-head"><h2>Import games</h2><button data-id="close" class="ghost">Close</button></div>
       <p data-id="note" class="history-note" aria-live="polite">Games are saved on this device only.</p>
       <section data-id="inputs">
-        <h3>Paste a PGN or a FEN, or open a file</h3>
-        <textarea data-id="paste" rows="5" placeholder="Paste one or more games (PGN), or a position (FEN) to play from" spellcheck="false"></textarea>
-        <div class="import-row">
-          <button data-id="read" class="primary">Read</button>
-          <button data-id="choose">Open a .pgn file</button>
-          <input data-id="file" type="file" accept=".pgn,.txt,text/plain,application/x-chess-pgn" hidden>
-        </div>
-        <h3>Or get your latest games</h3>
+        <h3>Get your latest games</h3>
         <div class="import-row">
           <select data-id="service" aria-label="Service">
             <option value="chess.com">Chess.com</option>
             <option value="lichess">Lichess</option>
           </select>
           <input data-id="user" type="text" placeholder="Your username" autocomplete="off" autocapitalize="none" spellcheck="false" aria-label="Your username">
-          <button data-id="fetch">Get my games</button>
+          <button data-id="fetch" class="primary">Get my games</button>
         </div>
         <p class="import-fine">Only when you press the button: your username is sent to that service to get your public games, and nowhere else.</p>
+        <h3>Or paste a PGN or a FEN, or open a file</h3>
+        <textarea data-id="paste" rows="4" placeholder="Paste one or more games (PGN), or a position (FEN) to play from" spellcheck="false"></textarea>
+        <div class="import-row">
+          <button data-id="read">Import PGN</button>
+          <button data-id="choose">Open a .pgn file</button>
+          <input data-id="file" type="file" accept=".pgn,.txt,text/plain,application/x-chess-pgn" hidden>
+        </div>
       </section>
       <section data-id="position" hidden>
         <h3>A position</h3>
@@ -403,6 +405,13 @@ export class ImportDialog {
     }
     if (games) this.deps.onChange();
     const saved = `${games} game${games === 1 ? '' : 's'} saved with ${moments} moment${moments === 1 ? '' : 's'}`;
+    if (games && !failed && !full && !abort.signal.aborted && this.deps.onAnalysed) {
+      this.showInputs();
+      this.note('Games are saved on this device only.');
+      this.deps.onAnalysed(`${saved}. Tap one to go through it with the coach.`);
+      this.dialog.close();
+      return;
+    }
     this.showInputs();
     this.note(
       failed

@@ -18,19 +18,26 @@ export interface ClockPreset {
 const min = 60_000;
 const sec = 1000;
 
-/** The time controls offered for live games (Sparring and friends). */
-export const CLOCK_PRESETS: ClockPreset[] = [
-  { id: '1+0', label: '1 min', tc: { base: 1 * min, inc: 0 } },
-  { id: '3+2', label: '3 | 2', tc: { base: 3 * min, inc: 2 * sec } },
-  { id: '5+3', label: '5 | 3', tc: { base: 5 * min, inc: 3 * sec } },
-  { id: '10+5', label: '10 | 5', tc: { base: 10 * min, inc: 5 * sec } },
-  { id: '15+10', label: '15 | 10', tc: { base: 15 * min, inc: 10 * sec } },
-  { id: '30+0', label: '30 min', tc: { base: 30 * min, inc: 0 } },
-];
+/** The base times offered (minutes) and the increments (seconds added per move), chosen apart. */
+export const BASE_MINUTES = [1, 3, 5, 10, 15, 30, 60];
+export const INC_SECONDS = [0, 1, 2, 3, 5, 10, 20];
+/** The usual online game (Chess.com's default): 10 minutes, nothing added. */
+export const DEFAULT_CLOCK_ID = '10+0';
 
+/** "10 min", or "3 | 2" with an increment. */
+export const clockLabel = (minutes: number, seconds: number): string => (seconds ? `${minutes} | ${seconds}` : `${minutes} min`);
+
+/** A time control from its id, "minutes+seconds" ("10+0", "3+2"); only the offered values. */
 export function presetById(id: string | undefined): ClockPreset | undefined {
-  return CLOCK_PRESETS.find((p) => p.id === id);
+  const m = /^(\d+)\+(\d+)$/.exec(id ?? '');
+  if (!m) return undefined;
+  const [b, i] = [Number(m[1]), Number(m[2])];
+  if (!BASE_MINUTES.includes(b) || !INC_SECONDS.includes(i)) return undefined;
+  return { id: `${b}+${i}`, label: clockLabel(b, i), tc: { base: b * min, inc: i * sec } };
 }
+
+/** Every offered time control (base × increment). */
+export const CLOCK_PRESETS: ClockPreset[] = BASE_MINUTES.flatMap((b) => INC_SECONDS.map((i) => presetById(`${b}+${i}`)!));
 
 /** PGN TimeControl tag: "600+5" (seconds). */
 export function pgnTimeControl(tc: TimeControl): string {

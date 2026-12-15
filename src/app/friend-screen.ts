@@ -2,14 +2,14 @@
 // joining with a code, and your games (your move first). Only the screen: the games
 // themselves are FriendGame (src/friend/) driven from ui.ts. This builds the DOM from
 // plain data and calls back; it keeps no game state.
-import { CLOCK_PRESETS } from './clock';
+import { BASE_MINUTES, DEFAULT_CLOCK_ID, INC_SECONDS, clockLabel, presetById } from './clock';
 
 export type FriendColor = 'white' | 'black' | 'random';
 
 /** What a new game is made with. */
 export interface NewFriendGame {
   kind: 'live' | 'daily';
-  /** Live: a preset id from CLOCK_PRESETS. */
+  /** Live: a time control id, "minutes+seconds" (`presetById`). */
   preset: string;
   /** Daily: days per move. */
   days: 1 | 2 | 3 | 7;
@@ -47,11 +47,11 @@ const NEW_KEY = 'sideline.friend.new';
 function loadNew(): NewFriendGame {
   try {
     const s = JSON.parse(localStorage.getItem(NEW_KEY) ?? 'null');
-    if (s && (s.kind === 'live' || s.kind === 'daily')) return { kind: s.kind, preset: s.preset ?? '10+5', days: s.days ?? 3, color: s.color ?? 'random' };
+    if (s && (s.kind === 'live' || s.kind === 'daily')) return { kind: s.kind, preset: presetById(s.preset) ? s.preset! : DEFAULT_CLOCK_ID, days: s.days ?? 3, color: s.color ?? 'random' };
   } catch {
     /* defaults */
   }
-  return { kind: 'live', preset: '10+5', days: 3, color: 'random' };
+  return { kind: 'live', preset: DEFAULT_CLOCK_ID, days: 3, color: 'random' };
 }
 
 function el<K extends keyof HTMLElementTagNameMap>(tag: K, cls?: string, text?: string): HTMLElementTagNameMap[K] {
@@ -64,8 +64,7 @@ function el<K extends keyof HTMLElementTagNameMap>(tag: K, cls?: string, text?: 
 export function timeText(tc: { kind: 'live'; base: number; inc: number } | { kind: 'daily'; days: number } | undefined): string {
   if (!tc) return 'No clock';
   if (tc.kind === 'daily') return `Daily, ${tc.days} day${tc.days === 1 ? '' : 's'} a move`;
-  const preset = CLOCK_PRESETS.find((p) => p.tc.base === tc.base && p.tc.inc === tc.inc);
-  return `Live ${preset?.label ?? `${Math.round(tc.base / 60000)} | ${Math.round(tc.inc / 1000)}`}`;
+  return `Live ${clockLabel(Math.round(tc.base / 60000), Math.round(tc.inc / 1000))}`;
 }
 
 export class FriendScreen {
@@ -168,12 +167,20 @@ export class FriendScreen {
     );
     const opts = el('div', 'settings-list');
     if (this.choice.kind === 'live') {
-      const l = el('label', '', 'Clock ');
-      const s = el('select');
-      for (const p of CLOCK_PRESETS) s.append(new Option(p.label, p.id, false, p.id === this.choice.preset));
-      s.addEventListener('change', () => (this.choice.preset = s.value));
-      l.append(s);
-      opts.append(l);
+      // Base time and increment apart, like Chess.com.
+      const [b0, i0] = (presetById(this.choice.preset)?.id ?? DEFAULT_CLOCK_ID).split('+');
+      const base = el('select');
+      for (const b of BASE_MINUTES) base.append(new Option(`${b} min`, String(b), false, String(b) === b0));
+      const inc = el('select');
+      for (const i of INC_SECONDS) inc.append(new Option(i ? `+${i} s` : 'No increment', String(i), false, String(i) === i0));
+      const pick = () => (this.choice.preset = `${base.value}+${inc.value}`);
+      base.addEventListener('change', pick);
+      inc.addEventListener('change', pick);
+      const l = el('label', '', 'Time ');
+      l.append(base);
+      const l2 = el('label', '', 'Added per move ');
+      l2.append(inc);
+      opts.append(l, l2);
     } else {
       const l = el('label', '', 'Time per move ');
       const s = el('select');

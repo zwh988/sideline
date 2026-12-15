@@ -53,7 +53,7 @@ import { applyLoaded, fetchTheme, portraitUrl, type LoadedTheme } from './theme'
 import { listAnd } from '../coach/templates';
 import { PIECE_NAME } from '../coach/facts';
 import { defends } from '../coach/opening-ideas';
-import { CLOCK_PRESETS, ChessClock, presetById } from './clock';
+import { BASE_MINUTES, ChessClock, DEFAULT_CLOCK_ID, INC_SECONDS, presetById } from './clock';
 import { ClockView } from './clock-view';
 import { coachThinkMs } from './thinktime';
 import { SparringRecord, outcomeFor, tallyText } from './sparring';
@@ -80,11 +80,11 @@ interface Settings {
   kingSquares?: boolean;
   /** Openings tab groups the player collapsed ("w 1.e4"); all open until then. */
   collapsed?: string[];
-  /** Sparring's clock: a preset id from `CLOCK_PRESETS`, or "off" (task 9.1; 10 | 5 until chosen). */
+  /** Sparring's clock: "minutes+seconds" (`presetById`), or "off" (task 9.1; 10 min until chosen). */
   clock?: string;
 }
 
-const DEFAULT_CLOCK = '10+5';
+const DEFAULT_CLOCK = DEFAULT_CLOCK_ID;
 /**
  * In dev, `?as=2` gives a tab its own friend identity and game list (two players in one browser, for testing).
  * Undefined means the normal storage.
@@ -127,8 +127,23 @@ function friendResultText(r: FriendResult, myColor: Color, me: string, them: str
       return 'a draw by the fifty-move rule';
   }
 }
-const clockOptions = (): string =>
-  `<option value="off">Off</option>${CLOCK_PRESETS.map((p) => `<option value="${p.id}">${p.label}</option>`).join('')}`;
+/** The clock's two selects: base time (or Off) and the increment. */
+const baseOptions = (): string => `<option value="off">Off</option>${BASE_MINUTES.map((b) => `<option value="${b}">${b} min</option>`).join('')}`;
+const incOptions = (): string => INC_SECONDS.map((i) => `<option value="${i}">${i ? `+${i} s` : 'No increment'}</option>`).join('');
+
+/** Shows a clock id ("10+0" or "off") in a base and an increment select. */
+function showClock(base: HTMLSelectElement, inc: HTMLSelectElement, id: string): void {
+  const p = presetById(id);
+  base.value = p ? String(p.tc.base / 60_000) : 'off';
+  inc.value = String(p ? p.tc.inc / 1000 : 0);
+  inc.disabled = !p;
+}
+
+/** The clock id the two selects show. */
+function readClock(base: HTMLSelectElement, inc: HTMLSelectElement): string {
+  inc.disabled = base.value === 'off';
+  return base.value === 'off' ? 'off' : `${base.value}+${inc.value}`;
+}
 
 const SETTINGS_KEY = 'sideline.settings';
 const MIN_THINK_MS = 600; // the coach shouldn't reply instantly
@@ -711,7 +726,7 @@ export class App {
         <h2>New game</h2>
         <label>Coach <select id="ng-level">${LEVELS.map((l) => `<option value="${l.level}">${levelLabel(l)}</option>`).join('')}</select></label>
         <label>Mode <select id="ng-mode">${MODES.map((m) => `<option value="${m.id}">${m.name}</option>`).join('')}</select></label>
-        <label id="ng-clock-row">Clock <select id="ng-clock">${clockOptions()}</select></label>
+        <label id="ng-clock-row">Clock <span class="clock-pick"><select id="ng-clock" aria-label="Time">${baseOptions()}</select><select id="ng-inc" aria-label="Added per move">${incOptions()}</select></span></label>
         <p id="ng-clock-note" class="sheet-note">The coach uses its own clock too, like a person: you can think while it thinks.</p>
         <p id="ng-record" class="sheet-note sparring-record"></p>
         <label>Play as
@@ -732,7 +747,7 @@ export class App {
         <div class="settings-list">
           <label>Coach <select id="level">${LEVELS.map((l) => `<option value="${l.level}">${levelLabel(l)}</option>`).join('')}</select></label>
           <label>Mode <select id="mode">${MODES.map((m) => `<option value="${m.id}">${m.name}</option>`).join('')}</select></label>
-          <label>Sparring clock <select id="clock">${clockOptions()}</select></label>
+          <label>Sparring clock <span class="clock-pick"><select id="clock" aria-label="Time">${baseOptions()}</select><select id="clock-inc" aria-label="Added per move">${incOptions()}</select></span></label>
           <label>Coach personality
             <select id="plain">
               <option value="on">On</option>
@@ -832,7 +847,11 @@ export class App {
         </div>
         <dialog id="history" class="history" aria-label="Game review">
           <div class="history-head"><h2>Game review</h2><button id="history-close" class="ghost">Back to play</button></div>
-          <div class="history-top"><button id="import-open" class="primary">Import games</button></div>
+          <div class="history-tabs seg" role="tablist" aria-label="Which games">
+            <button id="htab-played" class="seg-item" role="tab" aria-selected="true">Coach games</button>
+            <button id="htab-imported" class="seg-item" role="tab" aria-selected="false">Imported</button>
+          </div>
+          <div class="history-top" id="history-top"><button id="import-open" class="primary">Import games</button></div>
           <p id="history-note" class="history-note" aria-live="polite">Saved on this device only.</p>
           <div id="sparring-record" class="sparring-table" hidden></div>
           <ol id="history-list" class="history-list"></ol>
@@ -906,7 +925,7 @@ export class App {
         </aside>
       </main>`;
 
-    for (const id of ['board', 'promotion', 'bubble', 'bubble-box', 'mood', 'portrait', 'react-props', 'choices', 'status', 'moves', 'level', 'mode', 'color', 'takeback', 'hint', 'board-area', 'viewbar', 'viewtext', 'nav-start', 'nav-back', 'nav-forward', 'nav-live', 'back-to-game', 'cap-top', 'cap-bottom', 'clock-top', 'clock-bottom', 'name-top', 'name-bottom', 'friend-bar', 'rail-friends', 'rail-dot', 'clock', 'ng-clock', 'ng-clock-row', 'ng-clock-note', 'board-note', 'ask', 'ask-menu', 'sideline', 'sideline-bar', 'chart', 'chart-wrap', 'sideline-arrows', 'sideline-undo', 'sideline-hint', 'focus-back', 'history', 'history-open', 'history-close', 'history-note', 'history-list', 'rail-play', 'rail-settings', 'newgame', 'ng-level', 'ng-mode', 'plain', 'sound', 'ng-color', 'ng-cancel', 'ng-start', 'settings-screen', 'settings-close', 'review-bar', 'review-text', 'review-strip', 'review-dots', 'review-timeline', 'review-next', 'review-prev', 'review-here', 'review-here-label', 'review-moments', 'review-play', 'review-head', 'review-count', 'import-open', 'data-note', 'sync-note', 'sync-off', 'sync-on', 'sync-token', 'sync-connect', 'sync-now', 'sync-disconnect', 'backup', 'restore', 'restore-file', 'rail-train', 'train-screen', 'train-close', 'train-list', 'puzzles-screen', 'puzzles-close', 'puzzles-note', 'puzzles-list', 'puzzle-bar', 'puzzle-text', 'puzzle-skip', 'puzzle-exit', 'openings-screen', 'openings-close', 'openings-note', 'openings-list', 'openings-title', 'lesson-bar', 'lesson-text', 'lesson-exit', 'endgames-screen', 'endgames-title', 'endgames-close', 'endgames-list', 'endgames-note', 'endgame-bar', 'endgame-text', 'endgame-back', 'endgame-next', 'endgame-watch', 'endgame-restart', 'endgame-exit', 'king-squares', 'ng-record', 'sparring-record']) {
+    for (const id of ['board', 'promotion', 'bubble', 'bubble-box', 'mood', 'portrait', 'react-props', 'choices', 'status', 'moves', 'level', 'mode', 'color', 'takeback', 'hint', 'board-area', 'viewbar', 'viewtext', 'nav-start', 'nav-back', 'nav-forward', 'nav-live', 'back-to-game', 'cap-top', 'cap-bottom', 'clock-top', 'clock-bottom', 'name-top', 'name-bottom', 'friend-bar', 'rail-friends', 'rail-dot', 'clock', 'ng-clock', 'ng-clock-row', 'ng-clock-note', 'board-note', 'ask', 'ask-menu', 'sideline', 'sideline-bar', 'chart', 'chart-wrap', 'sideline-arrows', 'sideline-undo', 'sideline-hint', 'focus-back', 'history', 'history-open', 'history-close', 'history-note', 'history-list', 'rail-play', 'rail-settings', 'newgame', 'ng-level', 'ng-mode', 'plain', 'sound', 'ng-color', 'ng-cancel', 'ng-start', 'settings-screen', 'settings-close', 'review-bar', 'review-text', 'review-strip', 'review-dots', 'review-timeline', 'review-next', 'review-prev', 'review-here', 'review-here-label', 'review-moments', 'review-play', 'review-head', 'review-count', 'import-open', 'data-note', 'sync-note', 'sync-off', 'sync-on', 'sync-token', 'sync-connect', 'sync-now', 'sync-disconnect', 'backup', 'restore', 'restore-file', 'rail-train', 'train-screen', 'train-close', 'train-list', 'puzzles-screen', 'puzzles-close', 'puzzles-note', 'puzzles-list', 'puzzle-bar', 'puzzle-text', 'puzzle-skip', 'puzzle-exit', 'openings-screen', 'openings-close', 'openings-note', 'openings-list', 'openings-title', 'lesson-bar', 'lesson-text', 'lesson-exit', 'endgames-screen', 'endgames-title', 'endgames-close', 'endgames-list', 'endgames-note', 'endgame-bar', 'endgame-text', 'endgame-back', 'endgame-next', 'endgame-watch', 'endgame-restart', 'endgame-exit', 'king-squares', 'ng-record', 'sparring-record', 'ng-inc', 'clock-inc', 'htab-played', 'htab-imported', 'history-top']) {
       this.el[id] = this.root.querySelector(`#${id}`)!;
     }
     this.clockView = new ClockView(this.el['clock-top'], this.el['clock-bottom']);
@@ -929,8 +948,12 @@ export class App {
     mode.addEventListener('change', () => this.updateSettings({ mode: modeInfo(mode.value).id }));
     color.addEventListener('change', () => this.updateSettings({ color: color.value as ColorChoice }));
     const clock = this.el.clock as HTMLSelectElement;
-    clock.value = this.settings.clock ?? DEFAULT_CLOCK;
-    clock.addEventListener('change', () => this.updateSettings({ clock: clock.value }, true));
+    const clockInc = this.el['clock-inc'] as HTMLSelectElement;
+    showClock(clock, clockInc, this.settings.clock ?? DEFAULT_CLOCK);
+    for (const e of [clock, clockInc]) e.addEventListener('change', () => this.updateSettings({ clock: readClock(clock, clockInc) }, true));
+    const ngBase = this.el['ng-clock'] as HTMLSelectElement;
+    const ngInc = this.el['ng-inc'] as HTMLSelectElement;
+    ngBase.addEventListener('change', () => readClock(ngBase, ngInc));
     this.el['ng-mode'].addEventListener('change', () => this.sheetClock());
     const plain = this.el.plain as HTMLSelectElement;
     plain.value = this.settings.plain ? 'plain' : 'on';
@@ -960,7 +983,7 @@ export class App {
     });
     this.el['ng-start'].addEventListener('click', () => {
       const pending = this.pendingCourse;
-      this.updateSettings({ clock: (this.el['ng-clock'] as HTMLSelectElement).value }, true);
+      this.updateSettings({ clock: readClock(this.el['ng-clock'] as HTMLSelectElement, this.el['ng-inc'] as HTMLSelectElement) }, true);
       if (pending) {
         // A course game keeps the course's coach and side; the mode is this game's only (settings unchanged).
         (this.el.newgame as HTMLDialogElement).close();
@@ -1035,6 +1058,8 @@ export class App {
     this.el.hint.addEventListener('click', () => void this.hint());
     this.el['history-close'].addEventListener('click', () => this.showScreen('play'));
     this.el['history-list'].addEventListener('click', (e) => this.onHistoryClick(e));
+    this.el['htab-played'].addEventListener('click', () => this.historyTabTo('played'));
+    this.el['htab-imported'].addEventListener('click', () => this.historyTabTo('imported'));
     this.el['import-open'].addEventListener('click', () => {
       (this.el.history as HTMLDialogElement).close();
       this.importDialog.open();
@@ -1085,6 +1110,13 @@ export class App {
       level: () => this.settings.level,
       createAnalyst: () => Analyst.create(),
       onChange: () => this.renderHistory(),
+      onAnalysed: (message) => {
+        // The dialog's close brings back Game review: on the Imported tab, with what was saved.
+        this.historyTab = 'imported';
+        this.historyNote = message;
+        this.renderHistory();
+        this.el['history-note'].textContent = message;
+      },
       playFrom: (fen) => {
         this.leavingImport = true;
         this.showScreen('play');
@@ -1172,8 +1204,8 @@ export class App {
     const sparring = (this.el['ng-mode'] as HTMLSelectElement).value === 'sparring';
     this.el['ng-clock-row'].hidden = this.el['ng-clock-note'].hidden = this.el['ng-record'].hidden = !sparring;
     this.sheetRecord();
-    (this.el['ng-clock'] as HTMLSelectElement).value = this.settings.clock ?? DEFAULT_CLOCK;
-    (this.el.clock as HTMLSelectElement).value = this.settings.clock ?? DEFAULT_CLOCK;
+    showClock(this.el['ng-clock'] as HTMLSelectElement, this.el['ng-inc'] as HTMLSelectElement, this.settings.clock ?? DEFAULT_CLOCK);
+    showClock(this.el.clock as HTMLSelectElement, this.el['clock-inc'] as HTMLSelectElement, this.settings.clock ?? DEFAULT_CLOCK);
   }
 
   /** Switches screen: Play is the game itself; Game review and Settings are full screens over it (not modal, so the rail stays usable). */
@@ -1507,7 +1539,7 @@ export class App {
     const s = this.ensureFriendScreen();
     if (this.needName()) return;
     s.say('Making the game…');
-    const tc: FriendTC = g.kind === 'live' ? { kind: 'live', ...(presetById(g.preset) ?? CLOCK_PRESETS[3]).tc } : { kind: 'daily', days: g.days };
+    const tc: FriendTC = g.kind === 'live' ? { kind: 'live', ...(presetById(g.preset) ?? presetById(DEFAULT_CLOCK_ID)!).tc } : { kind: 'daily', days: g.days };
     try {
       const fg = await FriendGame.create(this.net(), this.identity, { tc, color: g.color }, { store: this.friendStore });
       s.waiting = { code: formatCode(fg.code), timeText: timeText(tc) };
@@ -3653,7 +3685,8 @@ export class App {
   private openHistory(): void {
     this.save(); // the game in progress shows up with its latest moves
     this.renderHistory();
-    this.el['history-note'].textContent = 'Pick a game to review it with the coach. Saved on this device only; back up in Settings to move them elsewhere.';
+    this.el['history-note'].textContent = this.historyNote ?? 'Pick a game to review it with the coach. Saved on this device only; back up in Settings to move them elsewhere.';
+    this.historyNote = undefined;
     (this.el.history as HTMLDialogElement).show();
     void this.analyseHistory();
   }
@@ -3731,9 +3764,24 @@ export class App {
       '</tbody></table>';
   }
 
+  /** Game review's tab: games played here (the coach, friends; the Sparring record) or imported ones. */
+  private historyTab: 'played' | 'imported' = 'played';
+  /** What Game review says next time it opens, instead of its usual line (after an import). */
+  private historyNote?: string;
+
+  private historyTabTo(tab: 'played' | 'imported'): void {
+    this.historyTab = tab;
+    this.renderHistory();
+  }
+
   private renderHistory(): void {
+    const imported = this.historyTab === 'imported';
+    this.el['htab-played'].setAttribute('aria-selected', String(!imported));
+    this.el['htab-imported'].setAttribute('aria-selected', String(imported));
+    this.el['history-top'].hidden = !imported;
     this.renderSparringRecord();
-    const all = this.store.list();
+    if (imported) this.el['sparring-record'].hidden = true;
+    const all = this.store.list().filter((g) => !!g.imported === imported);
     const games = reviewableGames(all);
     const list = this.el['history-list'];
     // A card's open "more" panel stays open when the list is drawn again (the background analysis redraws it).
@@ -3742,9 +3790,11 @@ export class App {
     if (!games.length) {
       const li = document.createElement('li');
       li.className = 'history-empty';
-      li.textContent = all.length
-        ? 'No finished games yet. Finish a game with the coach, or import your games from Chess.com or Lichess, and they show up here to review.'
-        : 'No games yet. Play a game with the coach, or import your games from Chess.com or Lichess, and they show up here to review.';
+      li.textContent = imported
+        ? 'No imported games yet. Import your games from Chess.com (or Lichess, or a PGN), and the coach goes through them with you here.'
+        : all.length
+          ? 'No finished games yet. Finish a game with the coach, and it shows up here to review.'
+          : 'No games yet. Play a game with the coach, and it shows up here to review.';
       list.append(li);
       return;
     }

@@ -1475,6 +1475,20 @@ button.primary {
 }
 
 /* Game review: import on top, and each card's picture of the game */
+.history-tabs {
+  margin-top: var(--sp-2);
+}
+
+.clock-pick {
+  display: flex;
+  gap: var(--sp-2);
+}
+
+.clock-pick select {
+  flex: 1;
+  min-width: 0;
+}
+
 .history-top {
   display: flex;
   gap: var(--sp-2);
@@ -3807,7 +3821,8 @@ cg-board square.v-wrong {
   font-weight: 700;
 }
 
-.seg-item[aria-pressed='true'] {
+.seg-item[aria-pressed='true'],
+.seg-item[aria-selected='true'] {
   background: var(--text);
   color: var(--bg);
 }
