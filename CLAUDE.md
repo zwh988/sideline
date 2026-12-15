@@ -41,6 +41,7 @@ npx tsc              # type-check only
 | `src/app/practice.ts` | The practice scheduler: cards, due dates, results (1, 3, 7, 14, 30 days; a miss resets), on the device and in the backup. Opening drill uses it; puzzles (3.3) will |
 | `src/app/clock.ts`, `clock-view.ts`, `thinktime.ts` | Chess clock (presets, format), its two faces by the board, and the coach's think time in a timed Sparring game |
 | `src/app/friend-screen.ts` | The Friends screen (name, new live/daily game, join, your games); the friend game on the board is in `ui.ts` |
+| `src/coach/friendtalk.ts` | The coach's words in a friend game: neutral remarks during it (only what both see), the summary after |
 | `src/app/opponent.ts` | Coach's move choice: Maia (human-like), weakened Stockfish fallback |
 | `src/app/sound.ts` | Sounds made with Web Audio: board (move, capture, check) and moments by cue, timbre per coach; off by default (Settings) |
 | `src/app/theme.ts`, `public/themes/<id>/` | Theme packs: `theme.json` + piece images, no code changes to reskin |

@@ -10,6 +10,7 @@ import type { Key } from '@lichess-org/chessground/types';
 import { Chess, type Square } from 'chess.js';
 import { Analyst } from '../coach/analyst';
 import { loadOpeningBook, openingBookIfLoaded, type OpeningBook } from '../coach/openings';
+import { FriendTalk, clockRemark, friendSummary } from '../coach/friendtalk';
 import { moveLoss, type LineMove as LineMoveLike } from '../coach/linecheck';
 import { Coach, joinRemarks, type Mark, type Mood, type Remark, type Shape } from '../coach/coach';
 import { HEADLINE, LABEL_INFO, type MoveLabel } from '../coach/movelabels';
@@ -495,7 +496,7 @@ export class App {
   private friendStore = new FriendStore(friendStorage());
   private transport?: NostrTransport;
   private friendScreen?: FriendScreen;
-  private friend?: { fg: FriendGame; off: () => void; gid: string; said: Set<string>; ply?: number };
+  private friend?: { fg: FriendGame; off: () => void; gid: string; said: Set<string>; ply?: number; talk?: FriendTalk };
   private nav = new Navigation();
   private log = new RemarkLog();
   private voice = new Voice();
@@ -1541,6 +1542,14 @@ export class App {
     const game = new Game(v.myColor);
     for (const m of v.moves) game.play(m.uci);
     this.game = game;
+    f.talk = this.newFriendTalk(v, game);
+    if (v.tc.kind === 'live') {
+      const other = v.myColor === 'white' ? 'black' : 'white';
+      const mine = f.fg.timeLeft(v.myColor);
+      const theirs = f.fg.timeLeft(other);
+      // what is already true of the clocks counts as said (a reopened game)
+      if (mine !== undefined && theirs !== undefined) while (clockRemark(v.tc.base, mine, theirs, '', f.said));
+    }
     this.applyFriendResult(v);
     const id = `friend-${v.gid}`;
     this.record = this.store.get(id) ?? {
@@ -1580,7 +1589,7 @@ export class App {
     else
       this.say({
         kind: 'phase',
-        text: `You're playing ${name}, and you're ${side}${v.moves.length ? '' : v.myColor === 'white' ? ', so you go first' : `, so ${name} goes first`}. I'll stay quiet and watch; we can go through it together afterwards.`,
+        text: `You're playing ${name}, and you're ${side}${v.moves.length ? '' : v.myColor === 'white' ? ', so you go first' : `, so ${name} goes first`}. I'll only mention what you can both see on the board, and look the game over with you afterwards.`,
         mood: 'neutral',
         cue: 'start',
       });
@@ -1634,6 +1643,7 @@ export class App {
     this.applyFriendResult(v);
     this.waitingReply = !v.myTurn && !v.result;
     this.sync();
+    if (!this.game.result.over) this.friendTalk();
     if (!wasOver && this.game.result.over) this.friendEnded(v);
     else if (theirMove) {
       this.friendStatus(v, theirMove);
@@ -1657,10 +1667,65 @@ export class App {
     if (r) {
       const won = r.winner === v.myColor;
       const text = friendResultText(r, v.myColor, 'you', name);
-      this.say({ kind: won ? 'praise' : 'phase', text: `${text[0].toUpperCase()}${text.slice(1)}. ${r.reason === 'abort' ? '' : 'It’s in Game review now, if you want to go through it with me.'}`.trim(), mood: won ? 'pleased' : 'neutral', cue: won ? 'win' : r.winner ? 'loss' : 'draw' });
+      const summary = r.reason !== 'abort' && this.game.moves.length >= 6;
+      this.say({ kind: won ? 'praise' : 'phase', text: `${text[0].toUpperCase()}${text.slice(1)}. ${summary ? 'Let me look over the game, both sides.' : ''}`.trim(), mood: won ? 'pleased' : 'neutral', cue: won ? 'win' : r.winner ? 'loss' : 'draw' });
+      this.status('Game over.');
+      this.save();
+      if (summary) void this.summariseFriendGame(v);
+      return;
     }
     this.status('Game over.');
     this.save();
+  }
+
+  /** The coach's neutral remarks during a friend game (`friendtalk.ts`), caught up quietly with the moves already played. */
+  private newFriendTalk(v: FriendView, game: Game): FriendTalk {
+    const t = new FriendTalk(openingBookIfLoaded(), v.myColor === 'white' ? 'w' : 'b', v.opponent.name || 'Your friend', game.startFen);
+    for (const m of game.moves) t.after(m.uci, true);
+    return t;
+  }
+
+  /** Feeds the remarks the moves they haven't seen, and says the last one, if any, while the game is on. */
+  private friendTalk(): void {
+    const f = this.friend;
+    if (!f?.talk) return;
+    const moves = this.game.moves;
+    if (moves.length < f.talk.plies) {
+      f.talk = this.newFriendTalk(f.fg.view, this.game); // a takeback
+      return;
+    }
+    let text: string | undefined;
+    for (const m of moves.slice(f.talk.plies)) text = f.talk.after(m.uci) ?? text;
+    if (text && !this.game.result.over && f.fg.view.opponent.joined) this.say({ kind: 'phase', text, mood: 'neutral' });
+  }
+
+  /**
+   * Right after a friend game: the coach looks over the whole game (Review's analysis, both sides, saved so
+   * Review opens at once) and names the moments that stood out. Quiet if the board has moved on meanwhile.
+   */
+  private async summariseFriendGame(v: FriendView): Promise<void> {
+    const id = this.record?.id;
+    if (!id) return;
+    const them = v.opponent.name || 'Your friend';
+    try {
+      const [analyst, book] = await Promise.all([this.analyst, this.book]);
+      const saved = this.store.get(id);
+      if (!saved) return;
+      const result = await reviewGame(analyst, { startFen: saved.startFen, moves: saved.moves, playerColor: saved.playerColor, opponent: them }, { book });
+      const fresh = this.store.get(id);
+      if (!result || !fresh) return;
+      mergeAnalysis(fresh, result);
+      this.store.save(fresh);
+      if (this.record?.id === id) this.record = fresh;
+      if (this.friend?.gid !== v.gid || this.reviewing || this.puzzling || this.lesson || this.endgame) return;
+      const stats = gameStats(fresh.curve, fresh.startFen, fresh.labels);
+      const mine = fresh.playerColor;
+      const theirs = mine === 'white' ? 'black' : 'white';
+      const perf = stats ? `${performanceLine('You', stats[mine])} ${performanceLine(them, stats[theirs], false)}` : '';
+      this.say({ kind: 'phase', text: friendSummary(fresh.moments, perf, them), mood: 'neutral' });
+    } catch (e) {
+      console.error(e);
+    }
   }
 
   private friendStatus(v: FriendView, _theirMove?: string): void {
@@ -1764,6 +1829,13 @@ export class App {
   private friendTick(now: number): void {
     const fg = this.friend?.fg;
     if (!fg || fg.view.result) return;
+    const v = fg.view;
+    if (v.tc.kind === 'live' && v.opponent.joined && v.clock?.running) {
+      const mine = fg.timeLeft(v.myColor, now);
+      const theirs = fg.timeLeft(v.myColor === 'white' ? 'black' : 'white', now);
+      const text = mine !== undefined && theirs !== undefined ? clockRemark(v.tc.base, mine, theirs, v.opponent.name || 'Your friend', this.friend!.said) : undefined;
+      if (text) this.say({ kind: 'phase', text, mood: 'neutral' });
+    }
     if (fg.flag(now).claimable) {
       try {
         fg.claimTimeout();
@@ -1794,7 +1866,10 @@ export class App {
       this.waitingReply = !this.game.result.over;
       this.sync();
       if (this.game.result.over) this.friendEnded(f.fg.view);
-      else this.friendStatus(f.fg.view);
+      else {
+        this.friendStatus(f.fg.view);
+        this.friendTalk();
+      }
     }
   }
 
