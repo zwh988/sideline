@@ -31,12 +31,18 @@ const STUDIES = [
 
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
-/** A URL's text, from the cache or fetched once (politely: one request a second). */
+/** A URL's text, from the cache or fetched once (politely: one request every 1.5 s, waiting when told to slow down). */
 async function cached(name, url) {
   const file = `${CACHE}/${name}`;
   if (existsSync(file)) return readFile(file, 'utf8');
-  await sleep(1000);
-  const res = await fetch(url, { headers: { 'User-Agent': UA } });
+  let res;
+  for (let wait = 60_000; ; wait *= 2) {
+    await sleep(1500);
+    res = await fetch(url, { headers: { 'User-Agent': UA } });
+    if (res.status !== 429 || wait > 480_000) break;
+    console.log(`\n429 from ${new URL(url).host}: waiting ${wait / 1000} s`);
+    await sleep(wait); // asked to slow down: wait, then try again
+  }
   if (!res.ok) throw new Error(`${url}: ${res.status}`);
   const text = await res.text();
   await writeFile(file, text);
@@ -103,6 +109,69 @@ async function tablebase(fen, key) {
   return { category: json.category, dtm: json.dtm ?? null, dtz: json.dtz ?? null, best: json.moves?.[0]?.san ?? null };
 }
 
+/** Plies of a held draw shown (the player's side and the attacker's best tries). */
+const DRAW_PLIES = 16;
+
+/**
+ * "Watch it done" (Dec 16, the user's call: the answer from the engine, never written by hand): best play from
+ * the start, from the Lichess tablebase. A win follows its mainline (DTZ-optimal, to mate; a pawn ending stops at
+ * the player's promotion). A held draw has no mainline: each ply takes the tablebase's first move (best for the
+ * side to move) for DRAW_PLIES. UCI moves, checked with chess.js.
+ */
+/** A pawnless win of up to 5 pieces by distance to mate (the tablebase's DTM): the winner takes the
+ * fastest mate, the defender the longest resistance. */
+async function mateLine(fen, me, key) {
+  const chess = new Chess(fen);
+  const out = [];
+  for (let i = 0; i < 80 && !chess.isGameOver(); i++) {
+    const json = JSON.parse(await cached(`tbdtm-${key}-${i}.json`, `https://tablebase.lichess.ovh/standard?fen=${encodeURIComponent(chess.fen())}`));
+    const moves = (json.moves ?? []).filter((m) => m.checkmate || typeof m.dtm === 'number');
+    if (!moves.length) throw new Error(`${key}: no DTM at ply ${i}`);
+    // m.dtm is from the side to move after the move: negative means that side gets mated.
+    const pick = chess.turn() === me
+      ? moves.find((m) => m.checkmate) ?? moves.filter((m) => m.dtm < 0).sort((x, y) => y.dtm - x.dtm)[0]
+      : moves.sort((x, y) => y.dtm - x.dtm)[0];
+    if (!pick) throw new Error(`${key}: no winning move at ply ${i}`);
+    chess.move({ from: pick.uci.slice(0, 2), to: pick.uci.slice(2, 4), promotion: pick.uci[4] });
+    out.push(pick.uci);
+  }
+  if (!chess.isCheckmate()) throw new Error(`${key}: mate line does not end in mate`);
+  return out;
+}
+
+async function demoLine(fen, goal, side, key) {
+  if (pieces(fen) > 7 || !goal) return undefined;
+  const chess = new Chess(fen);
+  const out = [];
+  const play = (uci) => {
+    chess.move({ from: uci.slice(0, 2), to: uci.slice(2, 4), promotion: uci[4] });
+    out.push(uci);
+  };
+  const me = side === 'white' ? 'w' : 'b';
+  if (goal === 'win') {
+    const json = JSON.parse(await cached(`tbline-${key}.json`, `https://tablebase.lichess.ovh/standard/mainline?fen=${encodeURIComponent(fen)}`));
+    const hasPawns = /p/i.test(fen.split(' ')[0]);
+    for (const m of json.mainline ?? []) {
+      const mover = chess.turn();
+      const move = chess.move({ from: m.uci.slice(0, 2), to: m.uci.slice(2, 4), promotion: m.uci[4] });
+      out.push(m.uci);
+      // The tablebase's mainline counts moves to a capture or pawn move (DTZ), so in a pawnless mate
+      // it may give a piece away to "reset" the count: no way to teach the mate. Walk by moves to mate instead.
+      if (!hasPawns && move.captured && move.color !== me && pieces(fen) <= 5) return mateLine(fen, me, key);
+      if (hasPawns && mover === me && m.uci.length === 5) break; // promoted: the ending is won from here
+    }
+  } else {
+    for (let i = 0; i < DRAW_PLIES && !chess.isGameOver(); i++) {
+      const at = chess.fen();
+      const json = JSON.parse(await cached(`tbply-${key}-${i}.json`, `https://tablebase.lichess.ovh/standard?fen=${encodeURIComponent(at)}`));
+      const best = json.moves?.[0]?.uci;
+      if (!best) break;
+      play(best);
+    }
+  }
+  return out.length ? out : undefined;
+}
+
 async function main() {
   await mkdir(CACHE, { recursive: true });
   await mkdir('public/endgames', { recursive: true });
@@ -120,15 +189,18 @@ async function main() {
       new Chess(fen); // throws on an illegal FEN
       const side = tags.Orientation === 'black' ? 'black' : 'white';
       const tb = await tablebase(fen, `${s.id}-${chapterId}`);
+      const goal = goalFor(tb, fen, side);
+      const demo = await demoLine(fen, goal, side, `${s.id}-${chapterId}`);
       chapters.push({
         id: chapterId,
         name: tags.ChapterName,
         fen,
         side,
-        goal: goalFor(tb, fen, side),
+        goal,
         line: mainLine(body, fen),
         shapes: shapes(body),
         tb,
+        ...(demo ? { demo } : {}),
       });
       process.stdout.write('.');
     }

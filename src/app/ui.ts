@@ -11,6 +11,7 @@ import { Chess, type Square } from 'chess.js';
 import { Analyst } from '../coach/analyst';
 import { loadOpeningBook, openingBookIfLoaded, type OpeningBook } from '../coach/openings';
 import { FriendTalk, clockRemark, friendSummary } from '../coach/friendtalk';
+import { boxShapes, boxStep, boxWords } from '../coach/kingbox';
 import { moveLoss, type LineMove as LineMoveLike } from '../coach/linecheck';
 import { Coach, joinRemarks, type Mark, type Mood, type Remark, type Shape } from '../coach/coach';
 import { HEADLINE, LABEL_INFO, type MoveLabel } from '../coach/movelabels';
@@ -74,6 +75,8 @@ interface Settings {
   plain?: boolean;
   /** Sounds on moves and big moments (task 1.12f); off unless the player turns them on. */
   sound?: boolean;
+  /** Endgames: the defending king's squares marked while the player plays a mate (off unless turned on). */
+  kingSquares?: boolean;
   /** Openings tab groups the player collapsed ("w 1.e4"); all open until then. */
   collapsed?: string[];
   /** Sparring's clock: a preset id from `CLOCK_PRESETS`, or "off" (task 9.1; 10 | 5 until chosen). */
@@ -378,9 +381,11 @@ interface EndgameSession {
   study: EndgameStudy;
   chapter: EndgameChapter;
   level: Level;
-  /** The start, counters reset, and Lichess's line in UCI. */
+  /** The start, counters reset, and the line to watch in UCI: Lichess's when it has one, else the tablebase's best. */
   fen: string;
   line: string[];
+  /** The watched line is Lichess Practice's own (else the tablebase's best line). */
+  lichess: boolean;
   phase: 'watch' | 'play' | 'done';
   watched: number;
   /** The engine's last clear verdict for the player's side. */
@@ -737,6 +742,12 @@ export class App {
               <option value="on">On</option>
             </select>
           </label>
+          <label>King's squares in endgame mates
+            <select id="king-squares">
+              <option value="off">Off</option>
+              <option value="on">Show while I play</option>
+            </select>
+          </label>
           <label>Play as
             <select id="color">
               <option value="white">White</option>
@@ -874,7 +885,9 @@ export class App {
           <div id="endgame-bar" class="viewbar reviewbar puzzlebar" hidden>
             <span id="endgame-text"></span>
             <div class="review-buttons">
+              <button id="endgame-back">‹ Back</button>
               <button id="endgame-next" class="primary">Next ›</button>
+              <button id="endgame-watch">Watch it</button>
               <button id="endgame-restart">Restart</button>
               <button id="endgame-exit">Back to endgames</button>
             </div>
@@ -889,7 +902,7 @@ export class App {
         </aside>
       </main>`;
 
-    for (const id of ['board', 'promotion', 'bubble', 'bubble-box', 'mood', 'portrait', 'react-props', 'choices', 'status', 'moves', 'level', 'mode', 'color', 'takeback', 'hint', 'board-area', 'viewbar', 'viewtext', 'nav-start', 'nav-back', 'nav-forward', 'nav-live', 'back-to-game', 'cap-top', 'cap-bottom', 'clock-top', 'clock-bottom', 'name-top', 'name-bottom', 'friend-bar', 'rail-friends', 'rail-dot', 'clock', 'ng-clock', 'ng-clock-row', 'ng-clock-note', 'board-note', 'ask', 'ask-menu', 'sideline', 'sideline-bar', 'chart', 'chart-wrap', 'sideline-arrows', 'sideline-undo', 'sideline-hint', 'focus-back', 'history', 'history-open', 'history-close', 'history-note', 'history-list', 'rail-play', 'rail-settings', 'newgame', 'ng-level', 'ng-mode', 'plain', 'sound', 'ng-color', 'ng-cancel', 'ng-start', 'settings-screen', 'settings-close', 'review-bar', 'review-text', 'review-strip', 'review-dots', 'review-timeline', 'review-next', 'review-prev', 'review-here', 'review-here-label', 'review-moments', 'review-play', 'review-head', 'review-count', 'import-open', 'data-note', 'sync-note', 'sync-off', 'sync-on', 'sync-token', 'sync-connect', 'sync-now', 'sync-disconnect', 'backup', 'restore', 'restore-file', 'rail-train', 'train-screen', 'train-close', 'train-list', 'puzzles-screen', 'puzzles-close', 'puzzles-note', 'puzzles-list', 'puzzle-bar', 'puzzle-text', 'puzzle-skip', 'puzzle-exit', 'openings-screen', 'openings-close', 'openings-note', 'openings-list', 'openings-title', 'lesson-bar', 'lesson-text', 'lesson-exit', 'endgames-screen', 'endgames-title', 'endgames-close', 'endgames-list', 'endgames-note', 'endgame-bar', 'endgame-text', 'endgame-next', 'endgame-restart', 'endgame-exit']) {
+    for (const id of ['board', 'promotion', 'bubble', 'bubble-box', 'mood', 'portrait', 'react-props', 'choices', 'status', 'moves', 'level', 'mode', 'color', 'takeback', 'hint', 'board-area', 'viewbar', 'viewtext', 'nav-start', 'nav-back', 'nav-forward', 'nav-live', 'back-to-game', 'cap-top', 'cap-bottom', 'clock-top', 'clock-bottom', 'name-top', 'name-bottom', 'friend-bar', 'rail-friends', 'rail-dot', 'clock', 'ng-clock', 'ng-clock-row', 'ng-clock-note', 'board-note', 'ask', 'ask-menu', 'sideline', 'sideline-bar', 'chart', 'chart-wrap', 'sideline-arrows', 'sideline-undo', 'sideline-hint', 'focus-back', 'history', 'history-open', 'history-close', 'history-note', 'history-list', 'rail-play', 'rail-settings', 'newgame', 'ng-level', 'ng-mode', 'plain', 'sound', 'ng-color', 'ng-cancel', 'ng-start', 'settings-screen', 'settings-close', 'review-bar', 'review-text', 'review-strip', 'review-dots', 'review-timeline', 'review-next', 'review-prev', 'review-here', 'review-here-label', 'review-moments', 'review-play', 'review-head', 'review-count', 'import-open', 'data-note', 'sync-note', 'sync-off', 'sync-on', 'sync-token', 'sync-connect', 'sync-now', 'sync-disconnect', 'backup', 'restore', 'restore-file', 'rail-train', 'train-screen', 'train-close', 'train-list', 'puzzles-screen', 'puzzles-close', 'puzzles-note', 'puzzles-list', 'puzzle-bar', 'puzzle-text', 'puzzle-skip', 'puzzle-exit', 'openings-screen', 'openings-close', 'openings-note', 'openings-list', 'openings-title', 'lesson-bar', 'lesson-text', 'lesson-exit', 'endgames-screen', 'endgames-title', 'endgames-close', 'endgames-list', 'endgames-note', 'endgame-bar', 'endgame-text', 'endgame-back', 'endgame-next', 'endgame-watch', 'endgame-restart', 'endgame-exit', 'king-squares']) {
       this.el[id] = this.root.querySelector(`#${id}`)!;
     }
     this.clockView = new ClockView(this.el['clock-top'], this.el['clock-bottom']);
@@ -918,6 +931,9 @@ export class App {
       this.updateSettings({ plain: plain.value === 'plain' }, true);
       this.renderBubble(); // applies at once, to what is already said too
     });
+    const kingSquares = this.el['king-squares'] as HTMLSelectElement;
+    kingSquares.value = this.settings.kingSquares ? 'on' : 'off';
+    kingSquares.addEventListener('change', () => this.updateSettings({ kingSquares: kingSquares.value === 'on' }, true));
     const sound = this.el.sound as HTMLSelectElement;
     sound.value = this.settings.sound ? 'on' : 'off';
     this.sound.enabled = !!this.settings.sound;
@@ -973,6 +989,8 @@ export class App {
     this.el['endgames-close'].addEventListener('click', () => (this.endgameView ? (this.endgameView = undefined, void this.renderEndgamesScreen()) : this.showScreen('train')));
     this.el['endgames-list'].addEventListener('click', (e) => this.onEndgamesClick(e));
     this.el['endgame-next'].addEventListener('click', () => this.endgameNext());
+    this.el['endgame-back'].addEventListener('click', () => this.endgameBack());
+    this.el['endgame-watch'].addEventListener('click', () => this.endgame && void this.startEndgame(this.endgame.study, this.endgame.chapter, this.endgame.level, true));
     this.el['endgame-restart'].addEventListener('click', () => this.endgame && void this.startEndgame(this.endgame.study, this.endgame.chapter, this.endgame.level, false));
     this.el['endgame-exit'].addEventListener('click', () => void this.exitEndgame());
     this.el['openings-screen'].addEventListener('close', () => this.railCurrent());
@@ -1185,6 +1203,7 @@ export class App {
       (this.el.color as HTMLSelectElement).value = this.settings.color;
       (this.el.plain as HTMLSelectElement).value = this.settings.plain ? 'plain' : 'on';
       (this.el.sound as HTMLSelectElement).value = this.settings.sound ? 'on' : 'off';
+      (this.el['king-squares'] as HTMLSelectElement).value = this.settings.kingSquares ? 'on' : 'off';
       settings.show();
     }
     this.railCurrent();
@@ -4500,7 +4519,7 @@ export class App {
       focus.className = 'p-focus';
       const intro = document.createElement('p');
       intro.className = 'p-say';
-      intro.textContent = `From Lichess Practice, in its order. ${study.chapters.some((c) => c.line.length) ? 'A position marked “watch” shows Lichess’s line first, then you play it. ' : ''}Stockfish defends; the goal comes from the tablebase.`;
+      intro.textContent = `From Lichess Practice, in its order. ${study.chapters.some((c) => c.line.length || c.demo?.length) ? 'A position marked “watch first” shows its line first (Lichess’s, or the tablebase’s best play), then you play it. ' : ''}Stockfish defends; the goal comes from the tablebase.`;
       const list = document.createElement('div');
       list.className = 'e-list';
       for (const c of study.chapters) {
@@ -4511,7 +4530,7 @@ export class App {
         const done = this.endgameSolved.has(c.id);
         b.innerHTML = '<span class="e-name"></span><span class="p-meta"></span>';
         b.querySelector('.e-name')!.textContent = `${done ? '✓ ' : ''}${c.name}`;
-        b.querySelector('.p-meta')!.textContent = [c.goal === 'draw' ? 'Hold the draw' : c.goal === 'win' ? 'Win' : 'Play it out', `as ${c.side === 'white' ? 'White' : 'Black'}`, c.line.length ? 'watch first' : ''].filter(Boolean).join(' · ');
+        b.querySelector('.p-meta')!.textContent = [c.goal === 'draw' ? 'Hold the draw' : c.goal === 'win' ? 'Win' : 'Play it out', `as ${c.side === 'white' ? 'White' : 'Black'}`, c.line.length || c.demo?.length ? 'watch first' : ''].filter(Boolean).join(' · ');
         list.append(b);
       }
       focus.append(intro, list);
@@ -4611,7 +4630,9 @@ export class App {
       const m = walk.move(san);
       line.push(m.from + m.to + (m.promotion ?? ''));
     }
-    const eg: EndgameSession = { study, chapter, level, fen, line, phase: line.length && watch ? 'watch' : 'play', watched: 0, verdict: startVerdict(chapter.goal), hints: 0, hintStep: 0, takebacks: 0, failed: false, moves: 0 };
+    const lichess = line.length > 0;
+    if (!lichess) line.push(...(chapter.demo ?? []));
+    const eg: EndgameSession = { study, chapter, level, fen, line, lichess, phase: line.length && watch ? 'watch' : 'play', watched: 0, verdict: startVerdict(chapter.goal), hints: 0, hintStep: 0, takebacks: 0, failed: false, moves: 0 };
     this.endgame = eg;
     this.game = new Game(chapter.side, fen);
     this.record = undefined;
@@ -4628,8 +4649,8 @@ export class App {
     this.railCurrent();
     if (id !== this.gameId) return;
     if (eg.phase === 'watch') {
-      this.say({ kind: 'phase', text: `${chapter.name}. First, watch Lichess Practice's line for this position: tap Next to step through it. Then it's your turn from the start.`, mood: 'neutral', shapes: this.lichessShapes(chapter) });
-      this.status('Watching Lichess’s line.');
+      this.sayWatchStart(eg);
+      this.status(eg.lichess ? 'Watching Lichess’s line.' : 'Watching the best line.');
     } else this.sayGoal();
     this.sync();
   }
@@ -4651,15 +4672,66 @@ export class App {
     if (!this.game.isPlayerTurn) void this.endgameReply(this.gameId);
   }
 
-  /** Next while watching: Lichess's next move; after the last one, back to the start for your turn. */
+  /** The words before the first watched move: whose line it is, and how to step through it. */
+  private sayWatchStart(eg: EndgameSession): void {
+    const what = eg.lichess
+      ? "Lichess Practice's line for this position"
+      : `the best line, from the Lichess tablebase (perfect play with this few pieces)${eg.chapter.goal === 'draw' ? ': its first moves of the held draw' : eg.study.topic === 'pawns' ? ', up to the promotion' : ', to mate'}`;
+    const marks = this.boxedSide(eg) ? " The green circles are the squares the king can still go to; red arrows show the squares each move takes away." : '';
+    this.say({ kind: 'phase', text: `${eg.chapter.name}. First, watch ${what}: tap Next to step through it, Back to go back. Then it's your turn from the start.${marks}`, mood: 'neutral', shapes: eg.lichess ? this.lichessShapes(eg.chapter) : [] });
+  }
+
+  /** The side whose king is being mated, when the king's squares are worth marking (a mate to give). */
+  private boxedSide(eg: EndgameSession): 'w' | 'b' | undefined {
+    if (eg.study.topic !== 'mates' || eg.chapter.goal !== 'win') return undefined;
+    return eg.chapter.side === 'white' ? 'b' : 'w';
+  }
+
+  /** Says the watched move just played (`fenBefore` → `uci`), with the king's squares in a mate. */
+  private sayWatched(eg: EndgameSession, fenBefore: string, uci: string, san: string): void {
+    const boxed = this.boxedSide(eg);
+    const last = eg.watched === eg.line.length;
+    let text = `${endgameMoveNumber(this.game.moves.length, eg.fen)}${san}.`;
+    let shapes: Shape[] = [];
+    const step = boxed ? boxStep(fenBefore, uci, boxed) : undefined;
+    if (boxed && step) {
+      const mate = new Chess(this.game.fen).isCheckmate();
+      text += ` ${boxWords(step, boxed, this.game.fen.split(' ')[1] as 'w' | 'b', mate)}`;
+      shapes = boxShapes(step) as Shape[];
+    }
+    if (last) text += ' That is the end of the line. Tap Next for your turn.';
+    this.say({ kind: 'line', text, mood: 'neutral', shapes });
+  }
+
+  /** Back while watching: one move back (the board is set again from the start). */
+  private endgameBack(): void {
+    const eg = this.endgame;
+    if (!eg || eg.phase !== 'watch' || eg.watched === 0) return;
+    eg.watched--;
+    const game = new Game(eg.chapter.side, eg.fen);
+    for (const u of eg.line.slice(0, eg.watched)) game.play(u);
+    this.game = game;
+    this.nav.reset(game.moves.length);
+    const last = game.lastMove;
+    this.board.set({ lastMove: last ? [last.from, last.to] : undefined });
+    // What was said about the later moves goes; the bubble and marks show this move's words again.
+    this.log.truncate(eg.watched);
+    const said = this.log.all.at(-1)?.remark;
+    this.board.setAutoShapes(said ? remarkShapes(said) : []);
+    this.renderBubble();
+    this.sync();
+  }
+
+  /** Next while watching: the line's next move; after the last one, back to the start for your turn. */
   private endgameNext(): void {
     const eg = this.endgame;
     if (!eg || eg.phase !== 'watch') return;
     if (eg.watched < eg.line.length) {
-      const m = this.played(this.game.play(eg.line[eg.watched++]));
+      const before = this.game.fen;
+      const uci = eg.line[eg.watched++];
+      const m = this.played(this.game.play(uci));
       this.nav.reset(this.game.moves.length);
-      const last = eg.watched === eg.line.length;
-      this.say({ kind: 'line', text: `${endgameMoveNumber(this.game.moves.length, eg.fen)}${m.san}${last ? '. That is the end of the line. Tap Next for your turn.' : ''}`, mood: 'neutral' });
+      this.sayWatched(eg, before, uci, m.san);
       this.sync();
       return;
     }
@@ -4685,12 +4757,14 @@ export class App {
     }
     this.el.choices.hidden = true;
     eg.hintStep = 0;
+    const fenBefore = this.game.fen;
     const move = this.played(this.game.play(from + to + promotion));
     eg.moves++;
     this.nav.reset(this.game.moves.length);
     this.board.setAutoShapes([]);
     this.el['bubble-box'].classList.add('stale');
     this.sync();
+    this.markKingSquares(eg, fenBefore, from + to + promotion);
     if (this.game.result.over) return this.endgameOver();
     this.thinking = true;
     this.status('Thinking…');
@@ -4734,11 +4808,13 @@ export class App {
     this.sync();
     const [best] = await Promise.all([uci ?? (await this.analyst).evaluate(this.game.fen, 1, ENDGAME_DEPTH).then((e) => e.lines[0]?.pv[0]), sleep(MIN_THINK_MS)]);
     if (id !== this.gameId || this.endgame !== eg || !best) return;
+    const fenBefore = this.game.fen;
     this.played(this.game.play(best));
     this.nav.reset(this.game.moves.length);
     this.thinking = false;
     this.board.setAutoShapes([]);
     this.sync();
+    this.markKingSquares(eg, fenBefore, best);
     if (this.game.result.over) return this.endgameOver();
     this.status('Your move.');
   }
@@ -4833,6 +4909,14 @@ export class App {
     }
   }
 
+  /** While the player plays a mate, with the setting on: the king's squares after a move (and what it took away). */
+  private markKingSquares(eg: EndgameSession, fenBefore: string, uci: string): void {
+    const boxed = this.boxedSide(eg);
+    if (!boxed || !this.settings.kingSquares || eg.phase !== 'play') return;
+    const step = boxStep(fenBefore, uci, boxed);
+    if (step) this.board.setAutoShapes(boxShapes(step) as DrawShape[]);
+  }
+
   /** The bar under the board in an endgame: the study and position, Next while watching, Restart, Back. */
   private renderEndgameBar(): void {
     const eg = this.endgame;
@@ -4842,6 +4926,9 @@ export class App {
     const pos = eg.study.chapters.indexOf(eg.chapter) + 1;
     this.el['endgame-text'].textContent = `${studyTitle(eg.study)} · ${eg.chapter.name} · ${pos} / ${eg.study.chapters.length}`;
     this.el['endgame-next'].hidden = eg.phase !== 'watch';
+    this.el['endgame-back'].hidden = eg.phase !== 'watch';
+    (this.el['endgame-back'] as HTMLButtonElement).disabled = eg.watched === 0;
+    this.el['endgame-watch'].hidden = eg.phase === 'watch' || !eg.line.length;
     this.el['endgame-next'].textContent = eg.watched >= eg.line.length ? 'Your turn ›' : 'Next ›';
     (this.el['endgame-restart'] as HTMLButtonElement).disabled = this.thinking;
   }

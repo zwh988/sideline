@@ -16,6 +16,8 @@ export interface EndgameChapter {
   /** The line Lichess Practice shows (SAN from `fen`), often empty for an exercise. */
   line: string[];
   shapes: { squares: { colour: string; square: string }[]; arrows: { colour: string; from: string; to: string }[] };
+  /** Best play from the start (UCI) from the Lichess tablebase: to mate, to the promotion, or a held draw's first moves. */
+  demo?: string[];
   /** Tablebase verdict for the side to move (dtm: moves to mate in plies, signed; null when unknown). */
   tb?: { category: string; dtm: number | null; dtz: number | null; best: string | null };
 }
