@@ -209,9 +209,11 @@ export class FriendScreen {
     const jrow = el('div', 'history-foot');
     const code = el('input', 'friend-code-input');
     code.type = 'text';
-    code.placeholder = 'Code, e.g. K7M-Q2P';
+    code.placeholder = 'Code, e.g. KRT-MZP';
     code.autocapitalize = 'characters';
     code.spellcheck = false;
+    code.autocomplete = 'off';
+    code.setAttribute('autocorrect', 'off');
     code.setAttribute('aria-label', 'Game code');
     if (this.joinCode) code.value = this.joinCode;
     const go = el('button', 'primary', 'Join');

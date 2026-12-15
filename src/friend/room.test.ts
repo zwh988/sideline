@@ -25,7 +25,9 @@ describe('room codes', () => {
       expect(c).toHaveLength(6);
       for (const ch of c) expect(CODE_ALPHABET).toContain(ch);
     }
-    expect(CODE_ALPHABET).not.toMatch(/[01OIL]/);
+    expect(CODE_ALPHABET).toMatch(/^[A-Z]+$/);
+    expect(CODE_ALPHABET).not.toMatch(/[AEIOUL]/);
+    expect(normalizeCode('krt-mzp')).toBe('KRTMZP');
     expect(formatCode('K7MQ2P')).toBe('K7M-Q2P');
   });
 

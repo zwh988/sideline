@@ -1406,7 +1406,7 @@ export class App {
 
   private async joinFriendGame(code: string): Promise<void> {
     const s = this.ensureFriendScreen();
-    if (!normalizeCode(code)) return s.say('That is not a game code. It has six letters and digits, like K7M-Q2P.');
+    if (!normalizeCode(code)) return s.say('That is not a game code. It has six letters, like KRT-MZP.');
     if (this.needName()) {
       s.joinCode = formatCode(normalizeCode(code)!);
       s.render(this.friendItems());

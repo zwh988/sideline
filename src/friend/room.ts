@@ -1,8 +1,11 @@
-// Room codes: 6 characters without look-alikes (no 0/O, 1/I/L), shown as "K7M-Q2P".
+// Room codes: 6 letters, shown as "KRT-MZP". Letters only (easy to type on a phone), no vowels (so a code
+// never spells a word) and no look-alikes (I, L, O). Codes made before Dec 2026 also had digits; they still join.
 // The code is the room's only secret: it gives the tag relays filter by (a hash, so the code isn't readable)
 // and the AES-GCM key every message is encrypted with.
 
-export const CODE_ALPHABET = '23456789ABCDEFGHJKMNPQRSTUVWXYZ';
+export const CODE_ALPHABET = 'BCDFGHJKMNPQRSTVWXYZ';
+/** What a typed code may contain: today's letters plus the digits older codes used. */
+export const JOIN_ALPHABET = '23456789ABCDEFGHJKMNPQRSTUVWXYZ';
 export const CODE_LENGTH = 6;
 
 export function newRoomCode(): string {
@@ -10,7 +13,7 @@ export function newRoomCode(): string {
   let out = '';
   // rejection sampling keeps the characters equally likely
   for (const b of bytes) {
-    if (b >= 248) continue; // 248 = 8 * 31
+    if (b >= 240) continue; // 240 = 12 * 20
     out += CODE_ALPHABET[b % CODE_ALPHABET.length];
     if (out.length === CODE_LENGTH) return out;
   }
@@ -32,7 +35,7 @@ export function normalizeCode(input: string): string | undefined {
   if (m) s = decodeURIComponent(m[1]);
   s = s.toUpperCase().replace(/[\s\-_.]/g, '');
   if (s.length !== CODE_LENGTH) return undefined;
-  for (const ch of s) if (!CODE_ALPHABET.includes(ch)) return undefined;
+  for (const ch of s) if (!JOIN_ALPHABET.includes(ch)) return undefined;
   return s;
 }
 
