@@ -4106,6 +4106,11 @@ cg-board square.v-wrong {
 }
 
 /* The board editor (decision 92) */
+/* A sheet row the code hides (the clock in Lesson) stays hidden: the rows' own display would win. */
+.sheet [hidden] {
+  display: none !important;
+}
+
 .sheet-link {
   align-self: flex-start;
   margin: 4px 0 8px;
