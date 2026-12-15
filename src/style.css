@@ -1588,14 +1588,41 @@ button.primary {
   min-width: 0;
 }
 
-.history-top {
+/* The tabs and Import on one row: Import is there on every tab */
+.history-tabrow {
   display: flex;
+  align-items: center;
   gap: var(--sp-2);
   margin-top: var(--sp-2);
 }
 
-.history-top[hidden] {
-  display: none;
+.history-tabrow .seg-item {
+  white-space: nowrap;
+}
+
+.history-tabrow .history-tabs {
+  margin: 0;
+  min-width: 0;
+}
+
+.history-tabrow #import-open {
+  flex: none;
+  min-height: var(--h-sm);
+  margin-left: auto;
+  padding-inline: var(--sp-3);
+  white-space: nowrap;
+}
+
+@media (max-width: 480px) {
+  .history-tabrow .seg-item {
+    padding-inline: 10px;
+    font-size: var(--fs-sm);
+  }
+
+  .history-tabrow #import-open {
+    padding-inline: 10px;
+    font-size: var(--fs-sm);
+  }
 }
 
 .history-list .h-graph {

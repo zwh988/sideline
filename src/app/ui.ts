@@ -902,12 +902,14 @@ export class App {
         </div>
         <dialog id="history" class="history" aria-label="Game review">
           <div class="history-head"><h2>Game review</h2><button id="history-close" class="ghost">Back to play</button></div>
-          <div class="history-tabs seg" role="tablist" aria-label="Which games">
-            <button id="htab-played" class="seg-item" role="tab" aria-selected="true">Coach games</button>
-            <button id="htab-friends" class="seg-item" role="tab" aria-selected="false">Friends</button>
-            <button id="htab-imported" class="seg-item" role="tab" aria-selected="false">Imported</button>
+          <div class="history-tabrow">
+            <div class="history-tabs seg" role="tablist" aria-label="Which games">
+              <button id="htab-played" class="seg-item" role="tab" aria-selected="true">Coach games</button>
+              <button id="htab-friends" class="seg-item" role="tab" aria-selected="false">Friends</button>
+              <button id="htab-imported" class="seg-item" role="tab" aria-selected="false">Imported</button>
+            </div>
+            <button id="import-open" class="primary" aria-label="Import games">＋ Import</button>
           </div>
-          <div class="history-top" id="history-top"><button id="import-open" class="primary">Import games</button></div>
           <p id="history-note" class="history-note" aria-live="polite">Saved on this device only.</p>
           <div id="sparring-record" class="sparring-table" hidden></div>
           <ol id="history-list" class="history-list"></ol>
@@ -981,7 +983,7 @@ export class App {
         </aside>
       </main>`;
 
-    for (const id of ['board', 'promotion', 'bubble', 'bubble-box', 'mood', 'portrait', 'react-props', 'choices', 'status', 'moves', 'level', 'mode', 'color', 'takeback', 'hint', 'board-area', 'viewbar', 'viewtext', 'nav-start', 'nav-back', 'nav-forward', 'nav-live', 'back-to-game', 'cap-top', 'cap-bottom', 'clock-top', 'clock-bottom', 'name-top', 'name-bottom', 'friend-bar', 'rail-friends', 'rail-dot', 'clock', 'ng-clock', 'ng-clock-row', 'ng-clock-note', 'board-note', 'ask', 'ask-menu', 'sideline', 'sideline-bar', 'chart', 'chart-wrap', 'sideline-arrows', 'sideline-undo', 'sideline-hint', 'focus-back', 'history', 'history-open', 'history-close', 'history-note', 'history-list', 'rail-play', 'rail-settings', 'newgame', 'ng-level', 'ng-mode', 'plain', 'sound', 'ng-color', 'ng-cancel', 'ng-start', 'settings-screen', 'settings-close', 'review-bar', 'review-text', 'review-strip', 'review-dots', 'review-timeline', 'review-next', 'review-prev', 'review-here', 'review-here-label', 'review-moments', 'review-play', 'review-head', 'review-count', 'import-open', 'data-note', 'sync-note', 'sync-off', 'sync-on', 'sync-token', 'sync-connect', 'sync-now', 'sync-disconnect', 'backup', 'restore', 'restore-file', 'rail-train', 'train-screen', 'train-close', 'train-list', 'puzzles-screen', 'puzzles-close', 'puzzles-note', 'puzzles-list', 'puzzle-bar', 'puzzle-text', 'puzzle-skip', 'puzzle-exit', 'openings-screen', 'openings-close', 'openings-note', 'openings-list', 'openings-title', 'lesson-bar', 'lesson-text', 'lesson-exit', 'endgames-screen', 'endgames-title', 'endgames-close', 'endgames-list', 'endgames-note', 'endgame-bar', 'endgame-text', 'endgame-back', 'endgame-next', 'endgame-watch', 'endgame-restart', 'endgame-exit', 'king-squares', 'ng-record', 'sparring-record', 'ng-inc', 'clock-inc', 'htab-played', 'htab-friends', 'htab-imported', 'history-top', 'ng-setup']) {
+    for (const id of ['board', 'promotion', 'bubble', 'bubble-box', 'mood', 'portrait', 'react-props', 'choices', 'status', 'moves', 'level', 'mode', 'color', 'takeback', 'hint', 'board-area', 'viewbar', 'viewtext', 'nav-start', 'nav-back', 'nav-forward', 'nav-live', 'back-to-game', 'cap-top', 'cap-bottom', 'clock-top', 'clock-bottom', 'name-top', 'name-bottom', 'friend-bar', 'rail-friends', 'rail-dot', 'clock', 'ng-clock', 'ng-clock-row', 'ng-clock-note', 'board-note', 'ask', 'ask-menu', 'sideline', 'sideline-bar', 'chart', 'chart-wrap', 'sideline-arrows', 'sideline-undo', 'sideline-hint', 'focus-back', 'history', 'history-open', 'history-close', 'history-note', 'history-list', 'rail-play', 'rail-settings', 'newgame', 'ng-level', 'ng-mode', 'plain', 'sound', 'ng-color', 'ng-cancel', 'ng-start', 'settings-screen', 'settings-close', 'review-bar', 'review-text', 'review-strip', 'review-dots', 'review-timeline', 'review-next', 'review-prev', 'review-here', 'review-here-label', 'review-moments', 'review-play', 'review-head', 'review-count', 'import-open', 'data-note', 'sync-note', 'sync-off', 'sync-on', 'sync-token', 'sync-connect', 'sync-now', 'sync-disconnect', 'backup', 'restore', 'restore-file', 'rail-train', 'train-screen', 'train-close', 'train-list', 'puzzles-screen', 'puzzles-close', 'puzzles-note', 'puzzles-list', 'puzzle-bar', 'puzzle-text', 'puzzle-skip', 'puzzle-exit', 'openings-screen', 'openings-close', 'openings-note', 'openings-list', 'openings-title', 'lesson-bar', 'lesson-text', 'lesson-exit', 'endgames-screen', 'endgames-title', 'endgames-close', 'endgames-list', 'endgames-note', 'endgame-bar', 'endgame-text', 'endgame-back', 'endgame-next', 'endgame-watch', 'endgame-restart', 'endgame-exit', 'king-squares', 'ng-record', 'sparring-record', 'ng-inc', 'clock-inc', 'htab-played', 'htab-friends', 'htab-imported', 'ng-setup']) {
       this.el[id] = this.root.querySelector(`#${id}`)!;
     }
     this.clockView = new ClockView(this.el['clock-top'], this.el['clock-bottom']);
@@ -3978,7 +3980,6 @@ export class App {
     const tab = this.historyTab;
     const imported = tab === 'imported';
     for (const t of ['played', 'friends', 'imported'] as const) this.el[`htab-${t}`].setAttribute('aria-selected', String(t === tab));
-    this.el['history-top'].hidden = !imported;
     this.renderSparringRecord();
     if (tab !== 'played') this.el['sparring-record'].hidden = true;
     const all = this.store.list().filter((g) => (g.imported ? 'imported' : g.friend ? 'friends' : 'played') === tab);
