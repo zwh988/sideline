@@ -30,6 +30,8 @@ export interface ImportDeps {
   onAnalysed?: (message: string) => void;
   /** Start a game with the coach from this position (a pasted FEN), the player on the side to move. */
   playFrom: (fen: string) => void;
+  /** Open the board editor instead (a position without a FEN: from a video or a book). */
+  setUp?: () => void;
   fetcher?: Fetch;
 }
 
@@ -101,6 +103,7 @@ export class ImportDialog {
           <button data-id="choose">Open a .pgn file</button>
           <input data-id="file" type="file" accept=".pgn,.txt,text/plain,application/x-chess-pgn" hidden>
         </div>
+        <button data-id="setup" class="link">No FEN? Set up the position on a board</button>
       </section>
       <section data-id="position" hidden>
         <h3>A position</h3>
@@ -133,6 +136,7 @@ export class ImportDialog {
     this.dialog.addEventListener('close', () => this.abort?.abort());
     this.q('read').addEventListener('click', () => this.readText(this.q<HTMLTextAreaElement>('paste').value));
     this.q('choose').addEventListener('click', () => this.q('file').click());
+    this.q('setup').addEventListener('click', () => this.deps.setUp?.());
     this.q('file').addEventListener('change', () => void this.readFile());
     this.q('fetch').addEventListener('click', () => void this.fetchGames());
     this.q('service').addEventListener('change', () => this.fillName());

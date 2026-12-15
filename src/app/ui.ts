@@ -3,11 +3,12 @@
 // status line under the bubble carries routine game information.
 import { Chessground } from '@lichess-org/chessground';
 import { VisionScreen } from './vision-screen';
+import { BoardEditor } from './board-editor';
 import { VisionResults, formatTime } from './vision';
 import type { Api } from '@lichess-org/chessground/api';
 import type { DrawShape } from '@lichess-org/chessground/draw';
 import type { Key } from '@lichess-org/chessground/types';
-import { Chess, type Square } from 'chess.js';
+import { Chess, DEFAULT_POSITION, type Square } from 'chess.js';
 import { Analyst } from '../coach/analyst';
 import { loadOpeningBook, openingBookIfLoaded, type OpeningBook } from '../coach/openings';
 import { FriendTalk, clockRemark, friendSummary, longThink } from '../coach/friendtalk';
@@ -672,6 +673,9 @@ export class App {
   /** Board vision rounds (task 8.2) and its screen, made with the page. */
   private visionResults = new VisionResults();
   private vision?: VisionScreen;
+  /** The board editor (decision 92), and where it was opened from (Cancel and back return there). */
+  private editor?: BoardEditor;
+  private editorFrom?: 'newgame' | 'import';
   /** Endgames (task 8.4): positions solved, the study open on the Endgames screen, the position on the board. */
   private endgameSolved = new EndgameSolved();
   private sparring = new SparringRecord();
@@ -786,6 +790,7 @@ export class App {
             <option value="random">Random</option>
           </select>
         </label>
+        <button id="ng-setup" class="link sheet-link">Set up a position…</button>
         <div class="sheet-buttons">
           <button id="ng-cancel" class="ghost">Cancel</button>
           <button id="ng-start" class="primary">Start</button>
@@ -976,7 +981,7 @@ export class App {
         </aside>
       </main>`;
 
-    for (const id of ['board', 'promotion', 'bubble', 'bubble-box', 'mood', 'portrait', 'react-props', 'choices', 'status', 'moves', 'level', 'mode', 'color', 'takeback', 'hint', 'board-area', 'viewbar', 'viewtext', 'nav-start', 'nav-back', 'nav-forward', 'nav-live', 'back-to-game', 'cap-top', 'cap-bottom', 'clock-top', 'clock-bottom', 'name-top', 'name-bottom', 'friend-bar', 'rail-friends', 'rail-dot', 'clock', 'ng-clock', 'ng-clock-row', 'ng-clock-note', 'board-note', 'ask', 'ask-menu', 'sideline', 'sideline-bar', 'chart', 'chart-wrap', 'sideline-arrows', 'sideline-undo', 'sideline-hint', 'focus-back', 'history', 'history-open', 'history-close', 'history-note', 'history-list', 'rail-play', 'rail-settings', 'newgame', 'ng-level', 'ng-mode', 'plain', 'sound', 'ng-color', 'ng-cancel', 'ng-start', 'settings-screen', 'settings-close', 'review-bar', 'review-text', 'review-strip', 'review-dots', 'review-timeline', 'review-next', 'review-prev', 'review-here', 'review-here-label', 'review-moments', 'review-play', 'review-head', 'review-count', 'import-open', 'data-note', 'sync-note', 'sync-off', 'sync-on', 'sync-token', 'sync-connect', 'sync-now', 'sync-disconnect', 'backup', 'restore', 'restore-file', 'rail-train', 'train-screen', 'train-close', 'train-list', 'puzzles-screen', 'puzzles-close', 'puzzles-note', 'puzzles-list', 'puzzle-bar', 'puzzle-text', 'puzzle-skip', 'puzzle-exit', 'openings-screen', 'openings-close', 'openings-note', 'openings-list', 'openings-title', 'lesson-bar', 'lesson-text', 'lesson-exit', 'endgames-screen', 'endgames-title', 'endgames-close', 'endgames-list', 'endgames-note', 'endgame-bar', 'endgame-text', 'endgame-back', 'endgame-next', 'endgame-watch', 'endgame-restart', 'endgame-exit', 'king-squares', 'ng-record', 'sparring-record', 'ng-inc', 'clock-inc', 'htab-played', 'htab-friends', 'htab-imported', 'history-top']) {
+    for (const id of ['board', 'promotion', 'bubble', 'bubble-box', 'mood', 'portrait', 'react-props', 'choices', 'status', 'moves', 'level', 'mode', 'color', 'takeback', 'hint', 'board-area', 'viewbar', 'viewtext', 'nav-start', 'nav-back', 'nav-forward', 'nav-live', 'back-to-game', 'cap-top', 'cap-bottom', 'clock-top', 'clock-bottom', 'name-top', 'name-bottom', 'friend-bar', 'rail-friends', 'rail-dot', 'clock', 'ng-clock', 'ng-clock-row', 'ng-clock-note', 'board-note', 'ask', 'ask-menu', 'sideline', 'sideline-bar', 'chart', 'chart-wrap', 'sideline-arrows', 'sideline-undo', 'sideline-hint', 'focus-back', 'history', 'history-open', 'history-close', 'history-note', 'history-list', 'rail-play', 'rail-settings', 'newgame', 'ng-level', 'ng-mode', 'plain', 'sound', 'ng-color', 'ng-cancel', 'ng-start', 'settings-screen', 'settings-close', 'review-bar', 'review-text', 'review-strip', 'review-dots', 'review-timeline', 'review-next', 'review-prev', 'review-here', 'review-here-label', 'review-moments', 'review-play', 'review-head', 'review-count', 'import-open', 'data-note', 'sync-note', 'sync-off', 'sync-on', 'sync-token', 'sync-connect', 'sync-now', 'sync-disconnect', 'backup', 'restore', 'restore-file', 'rail-train', 'train-screen', 'train-close', 'train-list', 'puzzles-screen', 'puzzles-close', 'puzzles-note', 'puzzles-list', 'puzzle-bar', 'puzzle-text', 'puzzle-skip', 'puzzle-exit', 'openings-screen', 'openings-close', 'openings-note', 'openings-list', 'openings-title', 'lesson-bar', 'lesson-text', 'lesson-exit', 'endgames-screen', 'endgames-title', 'endgames-close', 'endgames-list', 'endgames-note', 'endgame-bar', 'endgame-text', 'endgame-back', 'endgame-next', 'endgame-watch', 'endgame-restart', 'endgame-exit', 'king-squares', 'ng-record', 'sparring-record', 'ng-inc', 'clock-inc', 'htab-played', 'htab-friends', 'htab-imported', 'history-top', 'ng-setup']) {
       this.el[id] = this.root.querySelector(`#${id}`)!;
     }
     this.clockView = new ClockView(this.el['clock-top'], this.el['clock-bottom']);
@@ -1174,12 +1179,48 @@ export class App {
         this.showScreen('play');
         void this.newGame(undefined, fen);
       },
+      setUp: () => {
+        this.leavingImport = true;
+        this.root.querySelector<HTMLDialogElement>('dialog.import')?.close();
+        this.openEditor('import');
+      },
     });
     // Import opens from the Game review screen, so closing it returns there (not when it started a game from a FEN).
     this.root.querySelector('dialog.import')?.addEventListener('close', () => {
       if (this.leavingImport) this.leavingImport = false;
       else this.showScreen('review');
     });
+
+    this.editor = new BoardEditor(this.root, {
+      play: (fen, color) => {
+        if (this.editorFrom === 'newgame') {
+          // The sheet's coach, mode and clock, as Start would take them (the side comes from the editor).
+          this.updateSettings({
+            level: Number((this.el['ng-level'] as HTMLSelectElement).value),
+            mode: modeInfo((this.el['ng-mode'] as HTMLSelectElement).value).id,
+            clock: readClock(this.el['ng-clock'] as HTMLSelectElement, this.el['ng-inc'] as HTMLSelectElement),
+          }, true);
+        }
+        this.editorFrom = undefined;
+        this.showScreen('play');
+        void this.newGame(undefined, undefined, { startFen: fen, moves: [], color });
+      },
+      cancel: () => {
+        const from = this.editorFrom;
+        this.editorFrom = undefined;
+        if (from === 'import') {
+          this.showScreen('review');
+          this.importDialog.open();
+        } else if (from === 'newgame') {
+          (this.el.newgame as HTMLDialogElement).showModal();
+          this.screenCoach();
+        }
+        this.railCurrent();
+      },
+      // The game on the board, if it has gone anywhere (moves, or a position of its own).
+      currentFen: () => (this.game && (this.game.moves.length || this.game.startFen !== DEFAULT_POSITION) ? this.game.fen : undefined),
+    });
+    this.el['ng-setup'].addEventListener('click', () => this.openEditor('newgame'));
 
     // The same four buttons step through a sideline, one move per tap.
     this.el['nav-start'].addEventListener('click', () => (this.sideline ? this.sideStep('start') : this.quiz ? this.quizNav('start') : this.navigate(() => this.nav.start())));
@@ -1244,6 +1285,15 @@ export class App {
     this.screenCoach();
   }
 
+  /** Opens the board editor over the screen it came from (the New game sheet or Import). */
+  private openEditor(from: 'newgame' | 'import'): void {
+    if (from === 'newgame') (this.el.newgame as HTMLDialogElement).close();
+    this.editorFrom = from;
+    this.editor?.open();
+    this.screenCoach();
+    this.railCurrent();
+  }
+
   /** The sheet's line on your Sparring record against the coach picked. */
   private sheetRecord(): void {
     const lv = levelInfo(Number((this.el['ng-level'] as HTMLSelectElement).value));
@@ -1262,6 +1312,10 @@ export class App {
 
   /** Switches screen: Play is the game itself; Game review and Settings are full screens over it (not modal, so the rail stays usable). */
   private showScreen(screen: Screen): void {
+    if (this.editor?.isOpen) {
+      this.editor.close();
+      this.editorFrom = undefined;
+    }
     if (screen !== 'play') this.backGuardSpent = undefined; // back on Play catches the first press again
     const history = this.el.history as HTMLDialogElement;
     const settings = this.el['settings-screen'] as HTMLDialogElement;
@@ -1331,6 +1385,7 @@ export class App {
   /** How many back presses lead to the Play screen with nothing open. */
   private backDepth(): number {
     const open = (id: string) => (this.el[id] as HTMLDialogElement).open;
+    if (this.editor?.isOpen) return this.editorFrom === 'import' ? 3 : this.boardDepth() + (this.editorFrom === 'newgame' ? 2 : 1);
     if ((this.root.querySelector('dialog.import') as HTMLDialogElement | null)?.open) return 2;
     if (open('newgame')) return this.boardDepth() + 1;
     if (this.vision?.isOpen) return this.vision.inRound ? 3 : 2;
@@ -1360,6 +1415,7 @@ export class App {
   /** One back press: closes the top level (the app's own Back, Close and Cancel do the same). */
   private async backStep(): Promise<void> {
     const open = (id: string) => (this.el[id] as HTMLDialogElement).open;
+    if (this.editor?.isOpen) return this.editor.leave();
     const importer = this.root.querySelector('dialog.import') as HTMLDialogElement | null;
     if (importer?.open) return importer.close();
     if (open('newgame')) {
@@ -3058,6 +3114,7 @@ export class App {
     this.el.newgame.querySelector('h2')!.textContent = course ? `Play the ${courseTitle(course.tree.id)}` : 'New game';
     (this.el['ng-level'] as HTMLSelectElement).disabled = !!course;
     (this.el['ng-color'] as HTMLSelectElement).disabled = !!course;
+    this.el['ng-setup'].hidden = !!course;
   }
 
   /** The course node the game is at (undefined once it left the course or the course has no more moves there). */

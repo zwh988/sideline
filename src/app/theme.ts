@@ -97,7 +97,7 @@ function applyTheme(t: Theme, base: string): void {
     .flatMap(([letter, role]) =>
       (['w', 'b'] as const).map(
         (c) =>
-          `.cg-wrap piece.${role}.${c === 'w' ? 'white' : 'black'} { background-image: url('${base}${t.pieces.folder}/${c}${letter}.${t.pieces.format}'); }`,
+          `.cg-wrap piece.${role}.${c === 'w' ? 'white' : 'black'}, .piece-icon.${role}.${c === 'w' ? 'white' : 'black'} { background-image: url('${base}${t.pieces.folder}/${c}${letter}.${t.pieces.format}'); }`,
       ),
     )
     .join('\n');
