@@ -568,6 +568,8 @@ export class App {
     /** After the answer: the line played out on the board from the moment's position, and how far. */
     line: string[];
     at: number;
+    /** The coach's words at the line's first move (the verdict with them), for stepping back to it. */
+    head?: string;
     /** The player found another good move: the engine's line can still be shown. */
     alt: boolean;
     /** The move the review showed before the quiz, to come back to. */
@@ -1061,10 +1063,10 @@ export class App {
     });
 
     // The same four buttons step through a sideline, one move per tap.
-    this.el['nav-start'].addEventListener('click', () => (this.sideline ? this.sideStep('start') : this.navigate(() => this.nav.start())));
-    this.el['nav-back'].addEventListener('click', () => (this.sideline ? this.sideStep('back') : this.navigate(() => this.nav.back())));
-    this.el['nav-forward'].addEventListener('click', () => (this.sideline ? this.sideStep('forward') : this.navigate(() => this.nav.forward())));
-    this.el['nav-live'].addEventListener('click', () => (this.sideline ? this.sideStep('end') : this.navigate(() => this.nav.goLive())));
+    this.el['nav-start'].addEventListener('click', () => (this.sideline ? this.sideStep('start') : this.quiz ? this.quizNav('start') : this.navigate(() => this.nav.start())));
+    this.el['nav-back'].addEventListener('click', () => (this.sideline ? this.sideStep('back') : this.quiz ? this.quizNav('back') : this.navigate(() => this.nav.back())));
+    this.el['nav-forward'].addEventListener('click', () => (this.sideline ? this.sideStep('forward') : this.quiz ? this.quizNav('forward') : this.navigate(() => this.nav.forward())));
+    this.el['nav-live'].addEventListener('click', () => (this.sideline ? this.sideStep('end') : this.quiz ? this.quizNav('end') : this.navigate(() => this.nav.goLive())));
     this.el['back-to-game'].addEventListener('click', () => this.navigate(() => this.nav.goLive()));
     this.el.moves.addEventListener('click', (e) => {
       const cell = (e.target as HTMLElement).closest<HTMLElement>('[data-ply]');
@@ -2234,6 +2236,13 @@ export class App {
     (this.el['nav-back'] as HTMLButtonElement).disabled = !nav.canBack;
     (this.el['nav-forward'] as HTMLButtonElement).disabled = !nav.canForward;
     (this.el['nav-live'] as HTMLButtonElement).disabled = !nav.canForward;
+    const q = this.reviewing ? this.quiz : undefined;
+    if (q) {
+      // In a quiz the arrows step through the shown line only.
+      const shown = this.quizLineShown(q);
+      for (const id of ['nav-start', 'nav-back']) (this.el[id] as HTMLButtonElement).disabled = !shown || q.at <= 1;
+      for (const id of ['nav-forward', 'nav-live']) (this.el[id] as HTMLButtonElement).disabled = !shown || q.at >= q.line.length;
+    }
     this.el.viewbar.hidden = !nav.viewing || !!this.reviewing; // the review bar takes its place
     this.el['board-area'].classList.toggle('viewing', nav.viewing);
     this.el.viewtext.textContent = nav.viewing
@@ -2264,6 +2273,14 @@ export class App {
       if (steps[e.key]) {
         e.preventDefault();
         this.sideStep(steps[e.key]);
+      }
+      return;
+    }
+    if (this.quiz) {
+      const steps: Record<string, 'start' | 'back' | 'forward' | 'end'> = { ArrowLeft: 'back', ArrowRight: 'forward', Home: 'start', End: 'end' };
+      if (steps[e.key]) {
+        e.preventDefault();
+        this.quizNav(steps[e.key]);
       }
       return;
     }
@@ -3360,6 +3377,25 @@ export class App {
     const step = quizStep(this.record!, m, line, 1);
     q.text = step.text ? `${before} ${step.text}` : before;
     if (line.length === 1 && m.text && !q.alt) q.text += ` In the game: ${m.text}`;
+    q.head = q.text;
+  }
+
+  /** The line is shown (solved or answer shown): the four arrows step through it, from its first move to its end. */
+  private quizLineShown(q: NonNullable<typeof this.quiz>): boolean {
+    return (q.state === 'solved' || q.state === 'shown') && q.line.length > 0 && q.at >= 1;
+  }
+
+  /** The arrows (buttons and keys) during a quiz: back and forth through the shown line; nothing while it asks. */
+  private quizNav(step: 'start' | 'back' | 'forward' | 'end'): void {
+    const q = this.quiz;
+    if (!q || !this.quizLineShown(q)) return;
+    const want = step === 'start' ? 1 : step === 'back' ? q.at - 1 : step === 'forward' ? q.at + 1 : q.line.length;
+    const to = Math.max(1, Math.min(q.line.length, want));
+    if (to === q.at) return;
+    const m = q.items[q.i];
+    q.at = to;
+    q.text = to === 1 && q.head ? q.head : quizStepText(m, quizStep(this.record!, m, q.line, to), to, q.line.length);
+    this.sync();
   }
 
   /** The next move of the quiz line, with the coach's words for it. */
