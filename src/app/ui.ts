@@ -127,6 +127,16 @@ function friendResultText(r: FriendResult, myColor: Color, me: string, them: str
       return 'a draw by the fifty-move rule';
   }
 }
+/**
+ * A live friend game's clock left after each move (the mover's own report, increment included); the first two
+ * moves are free (the clocks start after both), so they count as the full base time.
+ */
+function friendClocks(v: FriendView): number[] | undefined {
+  if (v.tc.kind !== 'live') return undefined;
+  const base = v.tc.base;
+  return v.moves.map((m, i) => (i < 2 ? base : (m.left ?? NaN)));
+}
+
 /** A move's time taken: "0.8s" under 10 s, "12s", "1:05". */
 function spentText(ms: number): string {
   const s = Math.max(0, ms) / 1000;
@@ -883,6 +893,7 @@ export class App {
           <div class="history-head"><h2>Game review</h2><button id="history-close" class="ghost">Back to play</button></div>
           <div class="history-tabs seg" role="tablist" aria-label="Which games">
             <button id="htab-played" class="seg-item" role="tab" aria-selected="true">Coach games</button>
+            <button id="htab-friends" class="seg-item" role="tab" aria-selected="false">Friends</button>
             <button id="htab-imported" class="seg-item" role="tab" aria-selected="false">Imported</button>
           </div>
           <div class="history-top" id="history-top"><button id="import-open" class="primary">Import games</button></div>
@@ -959,7 +970,7 @@ export class App {
         </aside>
       </main>`;
 
-    for (const id of ['board', 'promotion', 'bubble', 'bubble-box', 'mood', 'portrait', 'react-props', 'choices', 'status', 'moves', 'level', 'mode', 'color', 'takeback', 'hint', 'board-area', 'viewbar', 'viewtext', 'nav-start', 'nav-back', 'nav-forward', 'nav-live', 'back-to-game', 'cap-top', 'cap-bottom', 'clock-top', 'clock-bottom', 'name-top', 'name-bottom', 'friend-bar', 'rail-friends', 'rail-dot', 'clock', 'ng-clock', 'ng-clock-row', 'ng-clock-note', 'board-note', 'ask', 'ask-menu', 'sideline', 'sideline-bar', 'chart', 'chart-wrap', 'sideline-arrows', 'sideline-undo', 'sideline-hint', 'focus-back', 'history', 'history-open', 'history-close', 'history-note', 'history-list', 'rail-play', 'rail-settings', 'newgame', 'ng-level', 'ng-mode', 'plain', 'sound', 'ng-color', 'ng-cancel', 'ng-start', 'settings-screen', 'settings-close', 'review-bar', 'review-text', 'review-strip', 'review-dots', 'review-timeline', 'review-next', 'review-prev', 'review-here', 'review-here-label', 'review-moments', 'review-play', 'review-head', 'review-count', 'import-open', 'data-note', 'sync-note', 'sync-off', 'sync-on', 'sync-token', 'sync-connect', 'sync-now', 'sync-disconnect', 'backup', 'restore', 'restore-file', 'rail-train', 'train-screen', 'train-close', 'train-list', 'puzzles-screen', 'puzzles-close', 'puzzles-note', 'puzzles-list', 'puzzle-bar', 'puzzle-text', 'puzzle-skip', 'puzzle-exit', 'openings-screen', 'openings-close', 'openings-note', 'openings-list', 'openings-title', 'lesson-bar', 'lesson-text', 'lesson-exit', 'endgames-screen', 'endgames-title', 'endgames-close', 'endgames-list', 'endgames-note', 'endgame-bar', 'endgame-text', 'endgame-back', 'endgame-next', 'endgame-watch', 'endgame-restart', 'endgame-exit', 'king-squares', 'ng-record', 'sparring-record', 'ng-inc', 'clock-inc', 'htab-played', 'htab-imported', 'history-top']) {
+    for (const id of ['board', 'promotion', 'bubble', 'bubble-box', 'mood', 'portrait', 'react-props', 'choices', 'status', 'moves', 'level', 'mode', 'color', 'takeback', 'hint', 'board-area', 'viewbar', 'viewtext', 'nav-start', 'nav-back', 'nav-forward', 'nav-live', 'back-to-game', 'cap-top', 'cap-bottom', 'clock-top', 'clock-bottom', 'name-top', 'name-bottom', 'friend-bar', 'rail-friends', 'rail-dot', 'clock', 'ng-clock', 'ng-clock-row', 'ng-clock-note', 'board-note', 'ask', 'ask-menu', 'sideline', 'sideline-bar', 'chart', 'chart-wrap', 'sideline-arrows', 'sideline-undo', 'sideline-hint', 'focus-back', 'history', 'history-open', 'history-close', 'history-note', 'history-list', 'rail-play', 'rail-settings', 'newgame', 'ng-level', 'ng-mode', 'plain', 'sound', 'ng-color', 'ng-cancel', 'ng-start', 'settings-screen', 'settings-close', 'review-bar', 'review-text', 'review-strip', 'review-dots', 'review-timeline', 'review-next', 'review-prev', 'review-here', 'review-here-label', 'review-moments', 'review-play', 'review-head', 'review-count', 'import-open', 'data-note', 'sync-note', 'sync-off', 'sync-on', 'sync-token', 'sync-connect', 'sync-now', 'sync-disconnect', 'backup', 'restore', 'restore-file', 'rail-train', 'train-screen', 'train-close', 'train-list', 'puzzles-screen', 'puzzles-close', 'puzzles-note', 'puzzles-list', 'puzzle-bar', 'puzzle-text', 'puzzle-skip', 'puzzle-exit', 'openings-screen', 'openings-close', 'openings-note', 'openings-list', 'openings-title', 'lesson-bar', 'lesson-text', 'lesson-exit', 'endgames-screen', 'endgames-title', 'endgames-close', 'endgames-list', 'endgames-note', 'endgame-bar', 'endgame-text', 'endgame-back', 'endgame-next', 'endgame-watch', 'endgame-restart', 'endgame-exit', 'king-squares', 'ng-record', 'sparring-record', 'ng-inc', 'clock-inc', 'htab-played', 'htab-friends', 'htab-imported', 'history-top']) {
       this.el[id] = this.root.querySelector(`#${id}`)!;
     }
     this.clockView = new ClockView(this.el['clock-top'], this.el['clock-bottom']);
@@ -1093,6 +1104,7 @@ export class App {
     this.el['history-close'].addEventListener('click', () => this.showScreen('play'));
     this.el['history-list'].addEventListener('click', (e) => this.onHistoryClick(e));
     this.el['htab-played'].addEventListener('click', () => this.historyTabTo('played'));
+    this.el['htab-friends'].addEventListener('click', () => this.historyTabTo('friends'));
     this.el['htab-imported'].addEventListener('click', () => this.historyTabTo('imported'));
     this.el['import-open'].addEventListener('click', () => {
       (this.el.history as HTMLDialogElement).close();
@@ -2162,6 +2174,7 @@ export class App {
     r.opening = openingBookIfLoaded()?.openingOf(r.startFen, r.moves) ?? r.opening;
     r.remarks = this.log.all.map((e) => ({ ply: e.ply, remark: e.remark }));
     if (this.clock) r.clock = this.clock.snapshot();
+    if (this.friend && r.clock) r.clocks = friendClocks(this.friend.fg.view); // each move's time left, for its time taken
     const res = this.game.result;
     r.result = res.over ? { winner: res.winner, reason: res.reason } : undefined;
     if (this.store.save(r) && !this.friend) this.store.setCurrent(res.over ? undefined : r.id);
@@ -2507,12 +2520,14 @@ export class App {
     };
     // A timed game: the time control on top and each move's time taken (from the clock left after it).
     const tc = this.record?.clock?.tc;
-    const left = tc ? this.record?.clocks : undefined;
+    const left = tc ? (this.friend ? friendClocks(this.friend.fg.view) : this.record?.clocks) : undefined;
+    // Free moves, before the clocks start: the first against the coach, both sides' first against a friend.
+    const free = this.record?.friend ? 2 : 1;
     const spentMs = (ply: number): number | undefined => {
       const now = left?.[ply - 1];
-      if (now === undefined || ply === 1) return undefined; // the first move is free: its clock hadn't started
+      if (now === undefined || now === null || ply <= free) return undefined; // null: a report missing (saved as JSON)
       const before = ply > 2 ? left![ply - 3] : tc!.base;
-      return before === undefined ? undefined : Math.max(0, before - now + tc!.inc);
+      return !Number.isFinite(before) || !Number.isFinite(now) ? undefined : Math.max(0, before - now + tc!.inc);
     };
     // A bar under each move, as long as its think against the game's longest (square root, so short thinks still
     // show); a long think (over twice the side's average and 10 s) stands out in colour.
@@ -3823,24 +3838,24 @@ export class App {
       '</tbody></table>';
   }
 
-  /** Game review's tab: games played here (the coach, friends; the Sparring record) or imported ones. */
-  private historyTab: 'played' | 'imported' = 'played';
+  /** Game review's tab: games against the coach (with the Sparring record), against friends, or imported. */
+  private historyTab: 'played' | 'friends' | 'imported' = 'played';
   /** What Game review says next time it opens, instead of its usual line (after an import). */
   private historyNote?: string;
 
-  private historyTabTo(tab: 'played' | 'imported'): void {
+  private historyTabTo(tab: 'played' | 'friends' | 'imported'): void {
     this.historyTab = tab;
     this.renderHistory();
   }
 
   private renderHistory(): void {
-    const imported = this.historyTab === 'imported';
-    this.el['htab-played'].setAttribute('aria-selected', String(!imported));
-    this.el['htab-imported'].setAttribute('aria-selected', String(imported));
+    const tab = this.historyTab;
+    const imported = tab === 'imported';
+    for (const t of ['played', 'friends', 'imported'] as const) this.el[`htab-${t}`].setAttribute('aria-selected', String(t === tab));
     this.el['history-top'].hidden = !imported;
     this.renderSparringRecord();
-    if (imported) this.el['sparring-record'].hidden = true;
-    const all = this.store.list().filter((g) => !!g.imported === imported);
+    if (tab !== 'played') this.el['sparring-record'].hidden = true;
+    const all = this.store.list().filter((g) => (g.imported ? 'imported' : g.friend ? 'friends' : 'played') === tab);
     const games = reviewableGames(all);
     const list = this.el['history-list'];
     // A card's open "more" panel stays open when the list is drawn again (the background analysis redraws it).
@@ -3849,7 +3864,9 @@ export class App {
     if (!games.length) {
       const li = document.createElement('li');
       li.className = 'history-empty';
-      li.textContent = imported
+      li.textContent = tab === 'friends'
+        ? 'No finished games with a friend yet. Start one from Friends, and when it ends the coach looks it over with you here.'
+        : imported
         ? 'No imported games yet. Import your games from Chess.com (or Lichess, or a PGN), and the coach goes through them with you here.'
         : all.length
           ? 'No finished games yet. Finish a game with the coach, and it shows up here to review.'
