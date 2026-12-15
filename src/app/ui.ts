@@ -2455,6 +2455,8 @@ export class App {
       for (const id of ['nav-forward', 'nav-live']) (this.el[id] as HTMLButtonElement).disabled = !shown || q.at >= q.line.length;
     }
     this.el.viewbar.hidden = !nav.viewing || !!this.reviewing; // the review bar takes its place
+    // In Review only ‹ › step; the chart and the move list jump (decision 90).
+    this.el['nav-start'].hidden = this.el['nav-live'].hidden = !!this.reviewing;
     this.el['board-area'].classList.toggle('viewing', nav.viewing);
     this.el.viewtext.textContent = nav.viewing
       ? `Viewing ${plyLabel(this.game.startFen, nav.ply, san)}${nav.hasNewMove ? ' · new move played' : ''}`
@@ -3484,7 +3486,7 @@ export class App {
     bar.hidden = !r || !!this.sideline;
     if (!r) this.quiz = undefined;
     const q = this.quiz;
-    this.el['review-moments'].hidden = !r || !!this.sideline || !!q;
+    this.el['review-moments'].hidden = true; // one main button, the chart's dots and ‹ › do its job (decision 90)
     document.documentElement.classList.toggle('quizzing', !!q);
     const box = this.el.choices;
     if (!r) return;
@@ -3501,8 +3503,8 @@ export class App {
     this.el['review-text'].textContent = busy
       ? `Looking at the game… move ${busy.done} of ${busy.total}`
       : reviewBarText(r.index, r.moments.length, revealed, m);
-    // The count lives on the moment control; the text line is for the analysis in progress, or a game with no moments.
-    this.el['review-head'].hidden = !busy && r.moments.length > 0;
+    // The text line: the analysis in progress, which moment this is, or a game with no moments.
+    this.el['review-head'].hidden = !busy && r.moments.length > 0 && !here;
     const n = r.moments.length;
     this.el['review-here-label'].textContent = r.index >= 0 ? 'Moment' : n === 1 ? 'Moment' : 'Moments';
     this.el['review-count'].textContent = r.index >= 0 ? `${r.index + 1}/${n}` : `${n}`;
@@ -3518,7 +3520,7 @@ export class App {
     } else if (this.nav.ply === 0 && n) {
       // The start: walk through the moments, or be quizzed on them before seeing any answers.
       const quizN = quizMoments(r.moments).length;
-      box.innerHTML = `<button data-choice="walk" class="primary">Go through them</button>${quizN ? `<button data-choice="quiz">Quiz me first (${quizN})</button>` : ''}`;
+      box.innerHTML = `<button data-choice="walk" class="primary">Go through the ${n === 1 ? 'moment' : `${n} moments`}</button>${quizN ? `<button data-choice="quiz" class="link">Quiz me instead</button>` : ''}`;
       box.hidden = false;
       box.onclick = (e) => {
         const choice = (e.target as HTMLElement).closest('button')?.dataset.choice;
@@ -3528,17 +3530,30 @@ export class App {
     } else if (revealed && here) {
       // One button for the moment: the line. Your own idea is a move on the board (it opens a sideline).
       const good = here.kind === 'found-tactic' || here.kind === 'their-tactic' || !!here.label;
-      const line = here.line?.length || here.answer?.length ? `<button data-choice="line" class="primary">${good ? 'Show the line' : 'Show the better line'}</button>` : '';
+      const last = r.index === n - 1;
+      const next = last ? `<button data-choice="done" class="primary">Done</button>` : `<button data-choice="next" class="primary">Next moment ›</button>`;
+      const line = here.line?.length || here.answer?.length ? `<button data-choice="line">${good ? 'Show the line' : 'Show the better line'}</button>` : '';
       // The last moment: the walk is done; the quiz on the ones that went wrong is offered.
-      const quizN = r.index === n - 1 ? quizMoments(r.moments).length : 0;
-      const quiz = quizN ? `<button data-choice="quiz">Practise ${quizN === 1 ? 'it' : `them (${quizN})`}</button>` : '';
-      const end = r.index === n - 1 ? `That's all ${n === 1 ? 'of it' : n}.${quizN ? ` Want to practise the ${quizN === 1 ? 'one' : quizN} that went wrong?` : ''} ` : '';
-      box.innerHTML = `${line}${quiz}<p class="choices-hint">${end}Move any piece to try your own idea.</p>`;
+      const quizN = last ? quizMoments(r.moments).length : 0;
+      const quiz = quizN ? `<button data-choice="quiz" class="link">Practise the ${quizN === 1 ? 'one' : quizN} that went wrong</button>` : '';
+      box.innerHTML = `${next}${line}${quiz}<p class="choices-hint">Move any piece to try your own idea.</p>`;
       box.hidden = false;
       box.onclick = (e) => {
         const choice = (e.target as HTMLElement).closest('button')?.dataset.choice;
         if (choice === 'line') void this.showMomentLine(here);
+        else if (choice === 'next') this.gotoMoment(r.index + 1);
+        else if (choice === 'done') this.showScreen('review');
         else if (choice === 'quiz') this.startQuiz();
+      };
+    } else if (!this.asking() && n) {
+      // Between moments (stepping, or the chart): the next one ahead, if any.
+      const ahead = r.moments.findIndex((x) => x.ply > this.nav.ply);
+      box.innerHTML = ahead >= 0 ? `<button data-choice="next" class="primary">${r.index < 0 ? `Go through the ${n === 1 ? 'moment' : `${n} moments`}` : 'Next moment ›'}</button>` : `<button data-choice="done" class="primary">Done</button>`;
+      box.hidden = false;
+      box.onclick = (e) => {
+        const choice = (e.target as HTMLElement).closest('button')?.dataset.choice;
+        if (choice === 'next') this.gotoMoment(ahead);
+        else if (choice === 'done') this.showScreen('review');
       };
     } else {
       box.hidden = true;

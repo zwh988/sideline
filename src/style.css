@@ -1313,6 +1313,16 @@ button.primary {
   min-height: var(--h-md);
 }
 
+/* A quieter choice beside the main one (Review's "Quiz me instead") */
+.choices button.link {
+  border: 0;
+  background: transparent;
+  color: var(--muted);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  padding-inline: var(--sp-2);
+}
+
 /* Sideline ("Try a sideline"): the chart and its buttons; the board's tinted squares say we are off the game */
 .sidelinebar {
   margin-top: 8px;
