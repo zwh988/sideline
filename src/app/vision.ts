@@ -1,11 +1,15 @@
-// Board vision trainer (task 8.2, reworked Dec 4): a round of squares to find, or moves to name, and the results
+// Board vision trainer (task 8.2, reworked Dec 4): a round of squares to find, moves to name or moves to make
+// (Dec 16: a move written in notation, played on the board), and the results
 // kept on the device. Pure state, no DOM. Untimed: a round only measures its time, shown at the end (agreed Dec 2).
 // Each coach is a stage: the same drills, a faster target time up the ladder (agreed Dec 4).
 import { Chess } from 'chess.js';
 import type { StorageLike } from './store';
 
-/** 'name' is the old Name it drill (dropped Dec 4: Moves covers it); its rounds stay readable in old backups. */
-export type VisionDrill = 'find' | 'moves' | 'name';
+/**
+ * 'moves' is Name the move (a move is played, you name it), 'make' is Make the move (a move is written, you play
+ * it). 'name' is the old Name it drill (dropped Dec 4); its rounds stay readable in old backups.
+ */
+export type VisionDrill = 'find' | 'moves' | 'make' | 'name';
 export type VisionSide = 'white' | 'black' | 'mixed';
 export type Orientation = 'white' | 'black';
 
@@ -20,10 +24,40 @@ export interface VisionQuestion {
   orientation: Orientation;
   /** Moves: the position before, the move (UCI, SAN) and the moved piece ('p', 'n', 'b', 'r', 'q', 'k'). */
   move?: { fen: string; uci: string; san: string; piece: string };
+  /** Make the move: the move is shown written and played on the board (the answer is its from and to squares). */
+  make?: boolean;
 }
 
 /** The answer a question expects: the square, or for a move the piece letter then the square ('nf3', 'pe4'). */
-export const expected = (q: VisionQuestion): string => (q.move ? q.move.piece + q.square : q.square);
+export const expected = (q: VisionQuestion): string => (q.move ? (q.make ? q.move.uci.slice(0, 4) : q.move.piece + q.square) : q.square);
+
+/** A SAN that names which piece moves (Nbd2, R1e7, Qh4e1): the reading people get wrong. */
+export const disambiguated = (san: string): boolean => /^[NBRQK][a-h1-8]{1,2}x?[a-h][1-8]/.test(san);
+/** Share of Make the move questions taken from such moves when the position has one. */
+export const DISAMBIGUATED_SHARE = 0.4;
+
+/**
+ * Make the move questions: a random position from `fens` with the side to move matching `side` (any for mixed),
+ * seen from the side to move, and a random legal move of it, more often one that names its piece (Nbd2). No
+ * underpromotions: a promotion is played by its squares and becomes a queen.
+ */
+export function makeMakeQuestions(side: VisionSide, fens: string[], count = ROUND_SIZE, rand: () => number = Math.random): VisionQuestion[] {
+  const turn = side === 'white' ? 'w' : side === 'black' ? 'b' : undefined;
+  const matching = turn ? fens.filter((f) => f.split(' ')[1] === turn) : fens;
+  const pool = matching.length ? matching : fens;
+  const out: VisionQuestion[] = [];
+  for (let tries = 0; out.length < count && tries < count * 20 && pool.length; tries++) {
+    const fen = pool[Math.floor(rand() * pool.length)];
+    const moves = new Chess(fen).moves({ verbose: true }).filter((m) => !m.promotion || m.promotion === 'q');
+    if (!moves.length) continue;
+    const named = moves.filter((m) => disambiguated(m.san));
+    const from = named.length && rand() < DISAMBIGUATED_SHARE ? named : moves;
+    const m = from[Math.floor(rand() * from.length)];
+    const orientation: Orientation = fen.split(' ')[1] === 'b' ? 'black' : 'white';
+    out.push({ square: m.to, orientation, make: true, move: { fen, uci: m.from + m.to + (m.promotion ?? ''), san: m.san, piece: m.piece } });
+  }
+  return out;
+}
 
 /**
  * Moves questions: a random position from `fens` (real game positions, the puzzle pool) and a random legal move
@@ -53,7 +87,7 @@ export const PASS_RIGHT = 18;
 
 /** A stage's target time for a whole round, in ms. */
 export function targetMs(drill: VisionDrill, level: number, total = ROUND_SIZE): number {
-  const secs = STAGE_SECONDS[drill === 'moves' ? 'moves' : 'find'][Math.min(Math.max(level, 1), 6) - 1];
+  const secs = STAGE_SECONDS[drill === 'moves' || drill === 'make' ? 'moves' : 'find'][Math.min(Math.max(level, 1), 6) - 1];
   return secs * total * 1000;
 }
 
@@ -160,7 +194,7 @@ const KEEP = 50;
 
 function isResult(r: unknown): r is VisionResult {
   const v = r as VisionResult;
-  return !!v && (v.drill === 'find' || v.drill === 'name' || v.drill === 'moves') && (v.side === 'white' || v.side === 'black' || v.side === 'mixed')
+  return !!v && (v.drill === 'find' || v.drill === 'name' || v.drill === 'moves' || v.drill === 'make') && (v.side === 'white' || v.side === 'black' || v.side === 'mixed')
     && Number.isFinite(v.right) && Number.isFinite(v.total) && Number.isFinite(v.ms) && Number.isFinite(v.at);
 }
 

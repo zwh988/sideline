@@ -1,22 +1,24 @@
 // The Board vision screen (task 8.2, reworked Dec 4): pick a drill, a side and a coach's stage, play a round of 20,
 // see the result against the stage's pass mark. Its own dialog and its own board, so it leaves the game screen alone.
 //   Find it: an empty board without coordinates; the square to tap shows large and faint over the board.
-//   Moves:   a real position from the puzzle pool, a random legal move played on it; you build the move on pads
-//            (piece, then file and rank in compact blocks that do not line up with the board).
+//   Name the move: a real position from the puzzle pool, a random legal move played on it; you build the move on
+//            pads (piece, then file and rank in compact blocks that do not line up with the board).
+//   Make the move: a real position and a move written in notation (Nbd2, Bxf7+); you play it on the board.
 import { Chess } from 'chess.js';
 import { Chessground } from '@lichess-org/chessground';
 import type { Api } from '@lichess-org/chessground/api';
-import type { Key } from '@lichess-org/chessground/types';
+import type { Dests, Key } from '@lichess-org/chessground/types';
 import { LEVELS } from './levels';
 import { bandsFor, loadBand } from './puzzlepool';
 import {
-  FILES, PASS_RIGHT, RANKS, ROUND_SIZE, STAGE_SECONDS, VisionResults, VisionRound, expected, formatTime, makeMoveQuestions, makeQuestions, passes, targetMs,
+  FILES, PASS_RIGHT, RANKS, ROUND_SIZE, STAGE_SECONDS, VisionResults, VisionRound, expected, formatTime, makeMakeQuestions, makeMoveQuestions, makeQuestions, passes, targetMs,
   type VisionDrill, type VisionResult, type VisionSide,
 } from './vision';
 
 const DRILLS: { id: VisionDrill; name: string; how: string }[] = [
   { id: 'find', name: 'Find it', how: 'I name a square, you tap it.' },
-  { id: 'moves', name: 'Moves', how: 'A move is played in a real position: you say which, piece and square (N f3).' },
+  { id: 'moves', name: 'Name the move', how: 'A move is played in a real position: you say which, piece and square (N f3).' },
+  { id: 'make', name: 'Make the move', how: 'A move is written (Nbd2, Bxf7+, O-O): you play it on the board, the piece then its square.' },
 ];
 const SIDES: { id: VisionSide; name: string }[] = [
   { id: 'white', name: 'As White' },
@@ -121,9 +123,9 @@ export class VisionScreen {
     const seg = (items: { id: string; name: string }[], attr: string, current: string) =>
       `<div class="v-seg" role="group">${items.map((i) => `<button type="button" data-${attr}="${i.id}" aria-pressed="${i.id === current}">${i.name}</button>`).join('')}</div>`;
     const ladder = LEVELS.map((l) => {
-      const ticks = (['find', 'moves'] as const).map((dr) => {
+      const ticks = (['find', 'moves', 'make'] as const).map((dr) => {
         const on = this.results.passed(dr, l.level);
-        return `<span class="v-tick${on ? ' on' : ''}">${on ? '✓ ' : ''}${dr === 'find' ? 'Find' : 'Moves'}</span>`;
+        return `<span class="v-tick${on ? ' on' : ''}">${on ? '✓ ' : ''}${dr === 'find' ? 'Find' : dr === 'moves' ? 'Name' : 'Make'}</span>`;
       }).join('');
       return `<button type="button" class="v-stage" data-vstage="${l.level}" aria-pressed="${l.level === stage}"><span class="v-stage-name">${l.coach.name}</span><span class="v-ticks">${ticks}</span></button>`;
     }).join('');
@@ -145,7 +147,7 @@ export class VisionScreen {
       </section>`;
     this.body.querySelector('.v-how')!.textContent = drill.how;
     const name = LEVELS[stage - 1].coach.name;
-    const secs = STAGE_SECONDS[this.drill === 'moves' ? 'moves' : 'find'][stage - 1];
+    const secs = STAGE_SECONDS[this.drill === 'find' ? 'find' : 'moves'][stage - 1];
     this.body.querySelector('.v-target')!.textContent = `${name}'s stage: ${PASS_RIGHT} of ${ROUND_SIZE} right within ${formatTime(targetMs(this.drill, stage))} (${secs} s each).${this.results.passed(this.drill, stage) ? ' Passed ✓' : ''}`;
     this.body.querySelector('.v-best')!.textContent = best ? `Your best (${drill.name}, ${SIDES.find((s) => s.id === this.side)!.name.toLowerCase()}): ${bestText(best)}` : 'No rounds yet with this drill and side.';
   }
@@ -157,14 +159,15 @@ export class VisionScreen {
     const token = this.token;
     const stage = this.stage ?? 1;
     let questions;
-    if (this.drill === 'moves') {
+    if (this.drill === 'moves' || this.drill === 'make') {
       this.body.innerHTML = '<p class="p-meta">Loading positions…</p>';
       try {
         // Real game positions near the stage coach's rating (the puzzle pool's start positions).
         const rating = LEVELS[stage - 1].shownRating;
         const [band] = bandsFor([rating, rating + 1]);
         const pool = await loadBand(band);
-        questions = makeMoveQuestions(this.side, pool.map((p) => p.fen));
+        const fens = pool.map((p) => p.fen);
+        questions = this.drill === 'make' ? makeMakeQuestions(this.side, fens) : makeMoveQuestions(this.side, fens);
       } catch {
         if (token === this.token) this.body.innerHTML = '<p class="p-meta">The positions could not be loaded. Check your connection and try again.</p><button type="button" data-vsetup>Back</button>';
         return;
@@ -192,11 +195,12 @@ export class VisionScreen {
       fen: '8/8/8/8/8/8/8/8',
       coordinates: false,
       viewOnly: this.drill === 'moves',
-      movable: { free: false, color: undefined },
-      draggable: { enabled: false },
+      // Make the move: the side to move plays (tap the piece, then its square; dragging works too).
+      movable: { free: false, color: undefined, showDests: false, events: { after: (orig, dest) => this.onMade(orig, dest) } },
+      draggable: { enabled: this.drill === 'make' },
       premovable: { enabled: false },
       highlight: { lastMove: true, check: false },
-      animation: { enabled: this.drill === 'moves', duration: 250 },
+      animation: { enabled: this.drill !== 'find', duration: 250 },
       events: { select: (key) => this.onSquare(key) },
     });
     // Chessground measures once: re-measure when the board's box changes (CLAUDE.md gotcha).
@@ -218,6 +222,17 @@ export class VisionScreen {
     const ask = this.body.querySelector('.v-ask')!;
     const overlay = this.body.querySelector<HTMLElement>('.v-overlay')!;
     this.body.querySelector('.v-count')!.textContent = `${r.index + 1} / ${r.questions.length}`;
+    if (q.move && q.make) {
+      // The written move over the position; the side to move may play any legal move (a wrong one counts as wrong).
+      const chess = new Chess(q.move.fen);
+      const dests: Dests = new Map();
+      for (const m of chess.moves({ verbose: true })) dests.set(m.from as Key, [...(dests.get(m.from as Key) ?? []), m.to as Key]);
+      this.cg.set({ orientation: q.orientation, fen: q.move.fen, lastMove: undefined, turnColor: q.orientation, movable: { color: q.orientation, dests } });
+      overlay.textContent = q.move.san;
+      ask.innerHTML = `Play <strong>${q.move.san}</strong>`;
+      this.waiting = false;
+      return;
+    }
     if (q.move) {
       // The position first, then the move with the last-move highlight; answers wait until it has been played.
       this.waiting = true;
@@ -248,6 +263,7 @@ export class VisionScreen {
   }
 
   private onSquare(key: Key): void {
+    if (this.drill === 'make') return; // a piece picked up stays picked up: the move is made on the board
     this.cg?.selectSquare(null);
     if (this.drill !== 'find' || this.waiting) return;
     this.submit(key);
@@ -269,11 +285,18 @@ export class VisionScreen {
     set('vrank', this.picked.rank);
   }
 
+  /** Make the move: the player moved `orig` to `dest` on the board. */
+  private onMade(orig: Key, dest: Key): void {
+    if (this.drill !== 'make' || this.waiting) return;
+    this.submit(orig + dest);
+  }
+
   private submit(given: string): void {
     const r = this.round;
     const a = r?.answer(given);
     if (!r || !a || !this.cg) return;
     this.waiting = true;
+    if (a.make && a.move) return this.madeFeedback(a, given, r.done);
     const givenSquare = given.slice(-2);
     const marks = new Map<Key, string>([[a.square as Key, 'v-right']]);
     if (!a.right && givenSquare !== a.square) marks.set(givenSquare as Key, 'v-wrong');
@@ -287,6 +310,27 @@ export class VisionScreen {
         ? `It was <strong>${a.move.san}</strong> (${say(expected(a))}); you said ${say(given)}.`
         : `That was <strong>${a.given}</strong>. This is <strong>${a.square}</strong>.`;
     this.timer = window.setTimeout(() => (r.done ? this.finish() : this.show()), a.right ? SHOW_MS.right : SHOW_MS.wrong);
+  }
+
+  /** Make the move's answer: right, the move stays; wrong, the board shows the written move instead. */
+  private madeFeedback(a: { right: boolean; square: string; move?: { fen: string; uci: string; san: string } }, given: string, done: boolean): void {
+    if (!this.cg || !a.move) return;
+    this.cg.set({ movable: { color: undefined, dests: new Map() } });
+    this.body.querySelector<HTMLElement>('.v-overlay')!.textContent = '';
+    const ask = this.body.querySelector('.v-ask')!;
+    const from = a.move.uci.slice(0, 2) as Key;
+    if (a.right) {
+      this.mark(new Map([[from, 'v-right'], [a.square as Key, 'v-right']]));
+      ask.innerHTML = `<strong>${a.move.san}</strong> ✓`;
+    } else {
+      const playedSan = sanOf(a.move.fen, given);
+      const after = new Chess(a.move.fen);
+      after.move(a.move.san);
+      this.cg.set({ fen: after.fen(), lastMove: [from, a.square as Key] });
+      this.mark(new Map([[from, 'v-right'], [a.square as Key, 'v-right']]));
+      ask.innerHTML = `<strong>${a.move.san}</strong> is this move${playedSan ? `; you played ${playedSan}` : ''}.`;
+    }
+    this.timer = window.setTimeout(() => (done ? this.finish() : this.show()), a.right ? SHOW_MS.right : SHOW_MS.wrong);
   }
 
   private finish(): void {
@@ -317,9 +361,18 @@ export class VisionScreen {
     for (const m of misses) {
       const li = document.createElement('li');
       const view = this.side === 'mixed' ? ` (as ${m.orientation === 'white' ? 'White' : 'Black'})` : '';
-      li.textContent = m.move ? `${m.move.san}: you said ${pieceLabel(m.given[0])} ${m.given.slice(1)}${view}` : `${m.square}: you tapped ${m.given}${view}`;
+      li.textContent = m.make && m.move ? `${m.move.san}: you played ${sanOf(m.move.fen, m.given) ?? m.given}${view}` : m.move ? `${m.move.san}: you said ${pieceLabel(m.given[0])} ${m.given.slice(1)}${view}` : `${m.square}: you tapped ${m.given}${view}`;
       list?.append(li);
     }
+  }
+}
+
+/** The SAN of a move given by its squares in `fen` (a pawn reaching the last rank becomes a queen). */
+function sanOf(fen: string, squares: string): string | undefined {
+  try {
+    return new Chess(fen).move({ from: squares.slice(0, 2), to: squares.slice(2, 4), promotion: 'q' }).san;
+  } catch {
+    return undefined;
   }
 }
 
